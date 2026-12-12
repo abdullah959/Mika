@@ -236,3 +236,9 @@ app/src/main at inspection). Keep LICENSE/NOTICE and third-party notices
 intact. Add a CI/check script that fails if Chinese characters appear in
 user-facing resources or new code, so upstream syncs cannot quietly bring
 them back.
+
+## App name (Abdullah, 2026-12-12)
+
+The fork's agent name is **Nusai Agent**; the display name shown in the app
+and launcher is simply **Nusai**. Keep the dev package side-by-side during
+development; rename display strings/branding to Nusai, no Chinese text.
