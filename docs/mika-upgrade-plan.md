@@ -222,3 +222,17 @@ limits for RAM/battery, checkpoint/resume, audit log, kill switches.
    reason and next action, never a silent loop.
 6. Toolchain packs stay out of the first proof: ACP core first, heavy packs
    (Java/Kotlin, Rust) only after the prototype passes.
+
+## Language rule (Abdullah, 2026-12-12)
+
+No Chinese language anywhere in Abdullah's Mika fork. The app UI, prompts,
+cards, errors, and settings must be English/Bangla/Banglish only. Remove the
+Chinese locale resources (`values-zh`, `values-b+zh+Hant`) and replace any
+hardcoded Chinese user-facing strings, system prompts, and default content
+with English (Bangla where Abdullah-facing). Code comments/docs in Chinese
+are cleaned up as files are touched; a full sweep is its own task because
+upstream Mika is Chinese-heavy (about 1,315 files / 32,712 lines under
+app/src/main at inspection). Keep LICENSE/NOTICE and third-party notices
+intact. Add a CI/check script that fails if Chinese characters appear in
+user-facing resources or new code, so upstream syncs cannot quietly bring
+them back.
