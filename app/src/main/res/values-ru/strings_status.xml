@@ -34,6 +34,7 @@
     <string name="notif_result_when">Когда задача завершена</string>
     <string name="notif_progress_when">Пока идёт задача; всегда в шторке</string>
     <string name="notif_footer">Нажмите на пункт, чтобы открыть его системные настройки и изменить всплывающие окна и звук.</string>
+    <string name="notif_not_popping">Не всплывает, легко пропустить. Нажмите, чтобы включить</string>
     <string name="channel_result">Результаты задач</string>
     <string name="heads_up_action">Включить</string>
     <string name="heads_up_title">Уведомления «%1$s» не всплывают</string>

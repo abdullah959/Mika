@@ -83,9 +83,9 @@
     <string name="all_ready">一切就緒</string>
     <string name="drawer_plans">定時任務</string>
     <string name="drawer_browser">瀏覽器</string>
-    <string name="drawer_all_features">全部功能</string>
+    <string name="drawer_all_features">更多</string>
     <string name="drawer_nav_pinned_hint">在側邊欄顯示</string>
-    <string name="drawer_nav_more_hint">收在全部功能裡</string>
+    <string name="drawer_nav_more_hint">收在更多裡</string>
     <string name="drawer_nav_move_up">上移</string>
     <string name="drawer_nav_move_down">下移</string>
     <string name="drawer_nav_pin">放到側邊欄</string>
@@ -335,4 +335,6 @@
     <string name="chat_hide_edits">收合編輯</string>
     <string name="recommendations_home_group">新對話首頁</string>
     <string name="recommendations_edit_list">編輯</string>
+    <string name="drawer_nav_drag_hint">長按拖動排序</string>
+    <string name="drawer_update">更新</string>
 </resources>

@@ -653,6 +653,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             runGoal = { taskState.run(it)?.shownGoal },
             runState = { taskState.run(it)?.state },
             runStage = { taskState.run(it)?.takeoverStage },
+            runActivities = { taskState.run(it)?.activities },
             runNotes = memory.notes,
             learning = AppLearningActions(app, memory),
             memoryItems = memory.items(),

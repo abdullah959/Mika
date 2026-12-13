@@ -17,7 +17,7 @@
     <string name="show">نمایش</string>
     <string name="model_setup_title">تنظیم مدل</string>
     <string name="model_setup_lead">میکا با سرویس مدل شما فکر می‌کند. ابتدا یک ارائه‌دهنده متصل کنید، سپس برای هر نقش یک مدل انتخاب کنید.</string>
-    <string name="model_setup_onboarding_note">فقط مدل اصلی لازم است؛ دو مدل دیگر را می‌توانید بعداً تنظیم کنید.</string>
+    <string name="model_setup_onboarding_note">فقط مدل اصلی لازم است؛ مدل بینایی را می‌توانید بعداً تنظیم کنید.</string>
     <string name="model_kind">نوع API</string>
     <string name="model_base_url">نشانی پایه</string>
     <string name="model_provider_name">نام</string>

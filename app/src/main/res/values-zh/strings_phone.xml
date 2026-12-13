@@ -214,6 +214,7 @@
     <string name="phone_trouble_wireless_wifi">不需要能上网，连着 Wi-Fi 就行</string>
     <string name="phone_success_sub">Mika 可以替你操作 App 了</string>
     <string name="phone_ops_group_during">平时</string>
+    <string name="phone_ops_advanced_sub">保持在线的几项授权</string>
     <string name="phone_via_usb">USB 调试</string>
     <string name="phone_wireless_paired">已配对</string>
     <string name="phone_wireless_not_paired">没配对</string>

@@ -17,7 +17,7 @@
     <string name="show">Show</string>
     <string name="model_setup_title">Set up a model</string>
     <string name="model_setup_lead">Mika thinks with your own model service. Connect a provider first, then pick a model for each job.</string>
-    <string name="model_setup_onboarding_note">Only the main model is required; the other two can wait.</string>
+    <string name="model_setup_onboarding_note">Only the main model is required; the vision model can wait.</string>
     <string name="model_kind">API type</string>
     <string name="model_base_url">Base URL</string>
     <string name="model_provider_name">Name</string>

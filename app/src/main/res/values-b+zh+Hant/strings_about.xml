@@ -128,4 +128,6 @@
     <string name="licenses_note_onnx">由 sherpa-onnx 靜態連結，離線辨識的推論引擎。%1$s</string>
     <string name="licenses_note_voice_pack">不隨安裝包發布，下載語音包後存在手機上。%1$s</string>
     <string name="licenses_note_models_dev">內建的模型資料（上下文、看圖、工具呼叫、思考）由它的資料產生。%1$s</string>
+    <string name="about_update_download_size">下載更新 · %1$s</string>
+    <string name="about_update_wifi_hint">連上 Wi-Fi 會自動下載</string>
 </resources>

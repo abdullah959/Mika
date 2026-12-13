@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -62,15 +65,15 @@ import com.wangzan101.mika.ui.theme.MikaType
 @Composable
 internal fun ProjectsHeader(onNewProject: () -> Unit) {
     val c = MikaTheme.colors
-    Row(Modifier.fillMaxWidth().padding(end = 12.dp), verticalAlignment = Alignment.Bottom) {
+    Row(Modifier.fillMaxWidth().padding(end = SectionActionEnd), verticalAlignment = Alignment.Bottom) {
         Box(Modifier.weight(1f)) { SectionLabel(stringResource(R.string.drawer_projects)) }
         Row(
             Modifier.clip(NavShape).clickable(role = Role.Button, onClick = onNewProject)
-                .padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 4.dp).testTag("drawer-projects-new"),
+                .padding(start = 10.dp, end = SectionActionInner, top = 8.dp, bottom = 4.dp).testTag("drawer-projects-new"),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            Icon(MikaIcons.Plus, null, Modifier.size(13.dp), tint = c.ink3)
+            Icon(MikaIcons.Plus, null, Modifier.size(12.dp), tint = c.ink2)
             Text(stringResource(R.string.drawer_project_new_short), style = MikaType.Hint, color = c.ink2)
         }
     }
@@ -91,7 +94,7 @@ internal fun ProjectGroupHeader(
     val haptic = LocalHapticFeedback.current
     val bounds = remember { mutableStateOf(Rect.Zero) }
     Row(
-        Modifier.padding(horizontal = 12.dp).fillMaxWidth()
+        Modifier.padding(horizontal = DrawerRowOuter).fillMaxWidth()
             .onGloballyPositioned { bounds.value = Rect(it.positionInWindow(), it.size.toSize()) }
             .clip(NavShape)
             .combinedClickable(
@@ -99,29 +102,35 @@ internal fun ProjectGroupHeader(
                 onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onActions(bounds.value) },
                 onClick = onToggle,
             )
-            .padding(horizontal = 10.dp, vertical = 7.dp)
+            .height(DrawerRowHeight)
+            // 右边留 4:加号的点按区 32、图标 16,图标右边正好落在右线上
+            .padding(start = DrawerRowInner, end = DrawerRowInner - (ProjectAddTarget - 16.dp) / 2)
             .testTag("project-header"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(
-            MikaIcons.Chevron, null,
-            Modifier.size(12.dp).rotate(if (collapsed) 0f else 90f),
-            tint = c.ink3,
-        )
-        Icon(MikaIcons.Folder, null, Modifier.size(15.dp), tint = c.ink2)
-        Text(project.name, Modifier.weight(1f), style = ConversationTitle, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (count > 0) Text("$count", style = MikaType.Hint, color = c.ink3, maxLines = 1, softWrap = false)
+        // 文件夹放进图标列,项目名落在第二条线上,比下面的对话略重,像组标题
+        Box(Modifier.size(DrawerIconColumn), contentAlignment = Alignment.Center) {
+            Icon(MikaIcons.Folder, null, Modifier.size(16.dp), tint = c.ink)
+        }
+        Spacer(Modifier.width(DrawerIconGap))
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(project.name, Modifier.weight(1f, fill = false).testTag("project-name"), style = ConversationTitleCurrent, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Icon(MikaIcons.Chevron, null, Modifier.size(12.dp).rotate(if (collapsed) 0f else 90f), tint = c.ink3)
+            // 展开时下面一眼能数清,只在收起时写有几条
+            if (collapsed && count > 0) Text("$count", style = MikaType.Hint, color = c.ink3, maxLines = 1, softWrap = false)
+        }
         Box(
-            Modifier.size(26.dp).clip(CircleShape)
+            Modifier.size(ProjectAddTarget).clip(CircleShape)
                 .clickable(role = Role.Button, onClickLabel = stringResource(R.string.drawer_project_new_chat), onClick = onNewChat)
                 .testTag("project-new-chat"),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(MikaIcons.Plus, stringResource(R.string.drawer_project_new_chat), Modifier.size(14.dp), tint = c.ink2)
+            Icon(MikaIcons.Plus, stringResource(R.string.drawer_project_new_chat), Modifier.size(16.dp), tint = c.ink2)
         }
     }
 }
+
+private val ProjectAddTarget = 32.dp
 
 /** 新建 / 重命名项目的输入弹窗。 */
 @Composable

@@ -49,7 +49,8 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.memory.ui.Link
 
 /**
- * 设置 › 手机操作:Mika 经什么操作这台手机(无障碍、内置助手、手机数据、文件夹)、怎么保持在线、操作时的行为。
+ * 设置 › 手机操作:Mika 经什么操作这台手机(无障碍、内置助手、手机数据、文件夹)、平时顺手做的;
+ * 「保持在线」那组默认全开、平时不用碰,在最下面的「高级设置」里,见 [PhoneOpsAdvancedScreen]。
  * 内置助手怎么连的在 [HelperScreen]。
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -68,13 +69,13 @@ fun PhoneOpsScreen(
     /** Mika 能读的文件夹(名字);为空时不显示这一行。 */
     folders: List<String>? = null,
     onOpenFolders: () -> Unit = {},
-    /** 「保持在线」一组;安卓 12 以上才有,由设置页给进来(要接真实的手机服务)。 */
-    keepOnline: (@Composable () -> Unit)? = null,
+    /** 进「高级设置」(保持在线一组);安卓 12 以上才有,为空时不显示这一行。 */
+    onOpenAdvanced: (() -> Unit)? = null,
     scrollState: ScrollState = rememberScrollState(),
 ) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { onRefreshShizuku() }
     val check = Prerequisites.check(status, hasMainModel = true)
-    // 从上往下:能不能用(状态)→ 能多做什么(手机数据)→ 怎么保持在线 → 平时顺手做的(跳过开屏广告);怎么连上的在内置助手页
+    // 从上往下:能不能用(状态)→ 能多做什么(手机数据)→ 平时顺手做的(跳过开屏广告)→ 高级设置;怎么连上的在内置助手页
     PageScaffold(stringResource(R.string.settings_phone_ops), onBack, scrollState = scrollState) {
         val modern = status.sdkInt >= Prerequisites.MIN_SDK
         // 一组说清 Mika 经什么操作这台手机:无障碍(界面)、内置助手(shell)、手机数据(直接读写)
@@ -127,7 +128,6 @@ fun PhoneOpsScreen(
                 }
             }
         }
-        if (modern) keepOnline?.invoke()
         if (modern) {
             onSplashSkip?.let { change ->
                 GroupLabel(stringResource(R.string.phone_ops_group_during))
@@ -142,11 +142,27 @@ fun PhoneOpsScreen(
                     }
                 }
             }
+            onOpenAdvanced?.let { open ->
+                GroupCard {
+                    ListRow(
+                        MikaIcons.More, stringResource(R.string.models_advanced),
+                        subtitle = stringResource(R.string.phone_ops_advanced_sub), first = true,
+                        onClick = open, modifier = Modifier.testTag("phone-advanced"),
+                    ) { RowChevron() }
+                }
+            }
         }
     }
 }
 
-// ---------- 通知 ----------
+/** 设置 › 手机操作 › 高级设置:「保持在线」一组,由设置页给进来(要接真实的手机服务)。 */
+@Composable
+fun PhoneOpsAdvancedScreen(onBack: () -> Unit, scrollState: ScrollState = rememberScrollState(), keepOnline: @Composable () -> Unit) {
+    PageScaffold(stringResource(R.string.models_advanced), onBack, scrollState = scrollState) {
+        keepOnline()
+        FooterNote(stringResource(R.string.models_advanced_note))
+    }
+}
 
 /** 内置助手此刻经哪条路连着(手机操作页和内置助手页共用):Shizuku 就绪且没限定只用无线调试时走它,否则看它是怎么起的;说不准就不写。 */
 @Composable

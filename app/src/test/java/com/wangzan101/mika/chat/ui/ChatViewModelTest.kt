@@ -2407,6 +2407,38 @@ class ChatViewModelTest {
         assertEquals(fresh, vm.ui.value.conversationId)
     }
 
+    // 前台派出去的子对话不直接出现在界面上:从哪个入口打开都是它所属的聊天;侧栏「进行中」列的也是那条聊天,下面写在办什么
+    @Test fun deskChildAlwaysShownAsItsParent() = runTest {
+        val store = ConversationStore(tmp.newFolder())
+        store.append("p", Turn("比比哪家便宜", "我来对比", "desk"))
+        store.append("a", Turn("查天气", "晴", "succeeded"))
+        store.setDeskParent("b", "p")
+        val vm = parallelVm(store)
+        val opens: List<(String) -> Unit> = listOf(
+            vm::switchTo, vm::openConversation, vm::openWorkflowConversation,
+            { id -> vm.openConversationAt(id, ChatTarget.Message(0, null)) },
+        )
+        opens.forEach { open ->
+            vm.switchTo("a")
+            open("b")
+            assertEquals("p", vm.ui.value.conversationId)
+            assertEquals(CurrentChat.Open("p"), store.currentChat())
+        }
+        vm.switchTo("a")
+        active.value = listOf("b")
+        runCurrent()
+        assertEquals(listOf("p"), vm.otherRunning.value)
+        val sections = drawerSections(store.list(), CurrentConversation("a", false, "查天气", ""), vm.otherRunning.value, vm::runningGoal, 0L,
+            otherSubtitle = { id -> deskWorkLine(id, vm.runningByShown.value, vm::runningGoal) })
+        assertEquals(listOf("p"), sections.running.map { it.id })
+        assertEquals(listOf("查快递"), sections.running.map { it.subtitle })
+        // 屏上就是这条聊天:不算「别的对话在跑」,但它自己在进行中
+        vm.switchTo("p")
+        runCurrent()
+        assertEquals(emptyList<String>(), vm.otherRunning.value)
+        assertEquals("查快递", deskWorkLine("p", vm.runningByShown.value, vm::runningGoal))
+    }
+
     @Test fun otherRunningExcludesCurrent() = runTest {
         val vm = parallelVm(ConversationStore(tmp.newFolder()))
         vm.switchTo("a")
@@ -3982,6 +4014,23 @@ class ChatViewModelTest {
         assertEquals(p1.id, deletedProjectId)
         assertTrue(vm.ui.value.conversationId != draftId)
         assertNull(vm.ui.value.projectId)
+    }
+
+    @Test fun deletingProjectImmediatelyMarksItsHiddenConversationForDeletion() = runTest {
+        val store = ConversationStore(tmp.newFolder())
+        store.append("parent", Turn("安排任务", "已完成", "desk"))
+        store.setProject("parent", "project")
+        store.append("member", Turn("办任务", "已完成", "succeeded"))
+        store.setDeskParent("member", "parent")
+        store.setProject("member", "project")
+        store.append("legacy", Turn("旧任务", "已完成", "succeeded"))
+        store.setDeskParent("legacy", "parent")
+        val vm = vm(store)
+
+        assertEquals(listOf("parent"), store.list().map { it.id })
+        vm.deleteProject("project")
+
+        assertEquals(setOf("parent", "member"), vm.deleted.value)
     }
 
     @Test fun choosingMainModelWaitsForFirstMessageBeforeWritingSidecar() = runTest {

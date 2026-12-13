@@ -214,6 +214,7 @@
     <string name="phone_trouble_wireless_wifi">No internet needed, just Wi-Fi</string>
     <string name="phone_success_sub">Mika can now use apps for you</string>
     <string name="phone_ops_group_during">Everyday</string>
+    <string name="phone_ops_advanced_sub">Permissions that keep Mika online</string>
     <string name="phone_via_usb">USB debugging</string>
     <string name="phone_wireless_paired">Paired</string>
     <string name="phone_wireless_not_paired">Not paired</string>

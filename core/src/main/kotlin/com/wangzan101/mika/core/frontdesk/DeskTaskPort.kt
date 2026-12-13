@@ -39,6 +39,12 @@ interface DeskTaskPort {
 
     /** 取消任务;已经收尾或不认识时返回 false。 */
     fun cancel(taskId: String): Boolean
+
+    /**
+     * 这件任务以 [end] 收尾后,在它自己的会话里补写的交代:停下的是停下前做到了哪一步,没办成的是失败前已确认做完的进度。
+     * 交代是收尾之后才写的,这里等它写好(或写不成)再返回;没有为 null。前台靠它把交代带回所属的聊天,子会话本身不给用户看。
+     */
+    suspend fun closingNote(taskId: String, end: TaskState.Terminal): String? = null
 }
 
 /** 派单的结果:开始了、排在后面([position] 从 1 起)、或者没派成。 */

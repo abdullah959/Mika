@@ -128,4 +128,6 @@
     <string name="licenses_note_onnx">sherpa-onnx に静的リンクされた、オフライン認識の推論エンジン。%1$s</string>
     <string name="licenses_note_voice_pack">パッケージには含まれず、音声パックをダウンロードすると端末に保存されます。%1$s</string>
     <string name="licenses_note_models_dev">内蔵のモデル情報（コンテキスト、画像理解、ツール呼び出し、思考）はこのデータから生成しています。%1$s</string>
+    <string name="about_update_download_size">アップデートをダウンロード · %1$s</string>
+    <string name="about_update_wifi_hint">Wi-Fi に接続すると自動でダウンロードします</string>
 </resources>

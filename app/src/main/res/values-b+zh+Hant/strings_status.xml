@@ -28,6 +28,7 @@
     <string name="notif_result_when">任務做完時</string>
     <string name="notif_progress_when">任務進行中，一直顯示在通知欄</string>
     <string name="notif_footer">點一項打開它的系統設定，在那裡改彈出和響鈴。</string>
+    <string name="notif_not_popping">不會彈出，容易錯過。點這裡去開啟</string>
     <string name="channel_result">任務結果</string>
     <string name="heads_up_action">去開啟</string>
     <string name="heads_up_title">「%1$s」的通知不會彈出</string>

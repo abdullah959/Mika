@@ -1,5 +1,9 @@
 package com.wangzan101.mika.chat.ui
 
+import com.wangzan101.mika.core.frontdesk.DeskStep
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
+import com.wangzan101.mika.core.run.record.RunEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -47,8 +50,9 @@ private const val CARD_STEPS_SHOWN = 6
 
 /**
  * 前台派出的每件事在发起它那一轮下面一张卡片(行 key 见 [deskCardKey]):
- * 在做、排队时是状态点、名字、阶段、此刻这一步和用时,点卡头展开最近几步;要你处理时卡片描橙边,
- * 问题和按钮就在卡里([DeskNeedCard] 画成内嵌的一块);办完(办好、没办成、取消)收成一行,结果接在后面的回话里。
+ * 在做、排队时是状态点、名字、此刻这一步和用时,有步骤时点卡头展开最近几步;步骤是任务实际做过的事
+ * (和运行过程页同一套说法,见 [deskActionSteps]),不是模型边做边说的话。只有要你处理时带颜色:橙点、橙描边、橙字,
+ * 问题和按钮就在卡里([DeskNeedCard] 画成内嵌的一块);办完(办好、没办成、取消)收成灰色一行,结果接在后面的回话里。
  */
 internal fun LazyListScope.deskTaskCards(
     cards: List<DeskTaskView>, highlightKey: String?, reduceMotion: Boolean, vm: ChatViewModel, onDetail: (String) -> Unit,
@@ -71,6 +75,10 @@ private fun DeskTaskCard(view: DeskTaskView, key: String, reduceMotion: Boolean,
     val needsYou = view.state == DeskTaskPhase.NeedsYou && view.need != null
     var expanded by rememberSaveable(view.taskId) { mutableStateOf(true) }
     val now = rememberNow(view.startedAt != null)
+    // 任务实际做过的事;任务不在跑(排队、刚收尾)时没有
+    val source = remember(view.taskId) { vm.runActivities(view.taskId) }
+    val activities = source?.collectAsState()?.value.orEmpty()
+    val steps = remember(activities) { deskActionSteps(activities, vm.toolLabels::label, vm.appLabel) }
     val shape = MikaShapes.Card
     Column(
         Modifier.fillMaxWidth().padding(bottom = ReplyGap).testTag(key)
@@ -81,6 +89,7 @@ private fun DeskTaskCard(view: DeskTaskView, key: String, reduceMotion: Boolean,
         Row(
             Modifier.fillMaxWidth()
                 .clickable(
+                    enabled = steps.isNotEmpty(),
                     role = Role.Button,
                     onClickLabel = stringResource(if (expanded) R.string.desk_tray_collapse else R.string.desk_tray_expand),
                 ) { expanded = !expanded }
@@ -95,14 +104,16 @@ private fun DeskTaskCard(view: DeskTaskView, key: String, reduceMotion: Boolean,
                         view.title, Modifier.weight(1f, fill = false), style = MikaType.BodyStrong.copy(fontSize = 15.sp, lineHeight = 20.sp),
                         color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
-                        style.label, Modifier.background(style.bg, RoundedCornerShape(6.dp)).padding(horizontal = 7.dp),
-                        style = MikaType.Micro, fontWeight = FontWeight.Medium, color = style.fg, maxLines = 1,
-                    )
                 }
-                // 此刻这一步;还没有步骤时写交给后台的原话(不重复阶段名),都没有就不写。等手机座位时点这一句跳到占着手机的那个对话
-                val step = view.line ?: view.steps.lastOrNull()?.text ?: view.goal?.takeIf { it.isNotBlank() }
-                if (step != null) Text(
+                // 第二行只写此刻:要你处理写在等你做什么,排队写排第几,在做写最近做的那件事,还没做事写「正在准备」。
+                // 不退回原话(上面的气泡就是它)。等手机座位时点这一句跳到占着手机的那个对话
+                val step = when {
+                    view.jumpTo != null && view.line != null -> view.line!!
+                    view.state == DeskTaskPhase.NeedsYou -> view.line ?: style.label
+                    view.state == DeskTaskPhase.Queued -> style.label
+                    else -> steps.lastOrNull()?.text ?: stringResource(R.string.desk_card_preparing)
+                }
+                Text(
                     step,
                     Modifier.padding(top = 1.dp).then(view.jumpTo?.let { to -> Modifier.clickable(role = Role.Button) { vm.openConversation(to) } } ?: Modifier),
                     style = TrayText, color = if (view.state == DeskTaskPhase.NeedsYou) c.warn else c.ink2,
@@ -110,7 +121,8 @@ private fun DeskTaskCard(view: DeskTaskView, key: String, reduceMotion: Boolean,
                 )
             }
             view.startedAt?.let { Text(ChatCopy.clock((now - it).coerceAtLeast(0L)), style = ClockText, color = c.ink3, maxLines = 1) }
-            Icon(MikaIcons.Chevron, null, Modifier.size(16.dp).rotate(if (expanded) 90f else -90f), tint = c.ink3)
+            // 有步骤才有东西可展开
+            if (steps.isNotEmpty()) Icon(MikaIcons.Chevron, null, Modifier.size(16.dp).rotate(if (expanded) 90f else -90f), tint = c.ink3)
         }
         if (needsYou) {
             Box(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 10.dp)) {
@@ -119,8 +131,8 @@ private fun DeskTaskCard(view: DeskTaskView, key: String, reduceMotion: Boolean,
                 }
             }
         }
-        if (expanded && view.steps.isNotEmpty()) {
-            val earlier = (view.steps.size - CARD_STEPS_SHOWN).coerceAtLeast(0)
+        if (expanded && steps.isNotEmpty()) {
+            val earlier = (steps.size - CARD_STEPS_SHOWN).coerceAtLeast(0)
             Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 6.dp)) {
                 if (earlier > 0) {
                     Text(
@@ -128,7 +140,7 @@ private fun DeskTaskCard(view: DeskTaskView, key: String, reduceMotion: Boolean,
                         style = MikaType.Hint, color = c.ink3,
                     )
                 }
-                val shown = view.steps.takeLast(CARD_STEPS_SHOWN)
+                val shown = steps.takeLast(CARD_STEPS_SHOWN)
                 shown.forEachIndexed { i, step ->
                     val last = i == shown.lastIndex
                     val kind = when {
@@ -145,7 +157,7 @@ private fun DeskTaskCard(view: DeskTaskView, key: String, reduceMotion: Boolean,
             Text(
                 stringResource(R.string.desk_tray_stop),
                 Modifier.clip(MikaShapes.Pill).clickable(role = Role.Button) { vm.cancelDeskTask(view.taskId) }.padding(vertical = 9.dp),
-                style = TrayText, fontWeight = FontWeight.Medium, color = c.bad,
+                style = TrayText, fontWeight = FontWeight.Medium, color = c.ink2,
             )
             Text(
                 stringResource(R.string.desk_card_detail),
@@ -156,29 +168,36 @@ private fun DeskTaskCard(view: DeskTaskView, key: String, reduceMotion: Boolean,
     }
 }
 
-/** 办完的一件收成一行:✓/✕ 名字 · 阶段 · 几步 · 用时,右边「查看过程」。 */
+/** 办完的一件收成灰色一行:✓/✕ 名字 · 结局,右边「查看过程」;步数、用时在过程页里看,长名字也不会把结局挤掉。 */
 @Composable
 private fun DeskTaskDone(view: DeskTaskView, key: String, onDetail: () -> Unit) {
     val c = MikaTheme.colors
     val style = deskPhaseStyle(view)
     val ok = view.state == DeskTaskPhase.Done
-    val took = view.startedAt?.let { (view.updatedAt - it).takeIf { d -> d > 0L } }
-    val facts = buildList {
-        add(view.title)
-        add(style.label)
-        if (view.steps.isNotEmpty()) add(stringResource(R.string.desk_card_steps, view.steps.size))
-        took?.let { add(ChatCopy.clock(it)) }
-    }.joinToString(" · ")
+    val facts = "${view.title} · ${style.label}"
     Row(
         Modifier.fillMaxWidth().padding(start = 2.dp, bottom = ReplyGap - 4.dp).testTag(key)
             .clip(MikaShapes.Chip).clickable(role = Role.Button, onClick = onDetail).padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(Modifier.size(18.dp).background(style.bg, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(if (ok) MikaIcons.Check else MikaIcons.Close, null, Modifier.size(11.dp), tint = style.fg)
+        Box(Modifier.size(18.dp).background(c.fill, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(if (ok) MikaIcons.Check else MikaIcons.Close, null, Modifier.size(11.dp), tint = c.ink2)
         }
         Text(facts, Modifier.weight(1f), style = TrayText, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(stringResource(R.string.desk_card_detail), style = TrayText, color = c.ink2, maxLines = 1)
     }
+}
+
+/**
+ * 任务实际做过的事列成卡片上的几步:用聊天页一问一答同一套说法([ChatReduce.rows],也是运行过程页的工具说法),
+ * 每步带这一步开始的时间。没做过事为空。
+ */
+internal fun deskActionSteps(
+    activities: List<RunEvent.Activity>, toolLabel: (String) -> String, appLabel: (String) -> String,
+): List<DeskStep> {
+    if (activities.isEmpty()) return emptyList()
+    val startedAt = activities.groupBy { it.step }.mapValues { (_, list) -> list.first().atMs }
+    val ex = Exchange("", emptyList(), ExchangeStatus.Working, live = true, activities = activities)
+    return ChatReduce.rows(ex, toolLabel, appLabel).map { DeskStep(it.title, startedAt[it.step] ?: 0L) }
 }

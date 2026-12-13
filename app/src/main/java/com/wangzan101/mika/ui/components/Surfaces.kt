@@ -128,7 +128,7 @@ fun MikaCard(modifier: Modifier = Modifier, shape: Shape = if (LocalPlainList.cu
 }
 
 /**
- * 分组卡片:一组 [ListRow]。下面自带 12dp 间距,和下一组的 [GroupLabel](上 8)合起来是分组之间的 20。
+ * 分组卡片:一组 [ListRow]。下面自带 8dp 间距,和下一组的 [GroupLabel](上 6、字高 18、下 8)合起来,两张卡片之间是 40。
  * 行与行的分隔线由行自己画,从文字处开始。
  * [note] 非空时在卡片底部内嵌一条说明带,和卡片圆角、描边融为一体。
  */
@@ -140,7 +140,7 @@ fun GroupCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (!LocalPlainList.current) {
-        MikaCard(modifier.padding(bottom = 12.dp)) {
+        MikaCard(modifier.padding(bottom = 8.dp)) {
             content()
             if (!note.isNullOrBlank()) AttachedCardNote(note, noteColor)
         }
@@ -149,7 +149,7 @@ fun GroupCard(
     // 简约列表:各行(ListRow / RadioRow)的说明收进 CardNotes,和 GroupCard 自己的 note 一起画在卡片底部。
     // 各行是在 SideEffect 里交的,组合到这里时这一帧的还没到:脚注放到测量时再组合,第一帧就在,卡片不会下一帧再长高。
     val notes = remember { CardNotes() }
-    MikaCard(modifier.padding(bottom = 12.dp)) {
+    MikaCard(modifier.padding(bottom = 8.dp)) {
         CompositionLocalProvider(LocalCardNotes provides notes) {
             content()
         }

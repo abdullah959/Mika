@@ -214,6 +214,7 @@
     <string name="phone_trouble_wireless_wifi">اینترنت لازم نیست، فقط Wi-Fi</string>
     <string name="phone_success_sub">میکا اکنون می‌تواند برایتان با برنامه‌ها کار کند</string>
     <string name="phone_ops_group_during">در استفادهٔ روزمره</string>
+    <string name="phone_ops_advanced_sub">مجوزهایی که Mika را آنلاین نگه می‌دارند</string>
     <string name="phone_via_usb">اشکال‌زدایی USB</string>
     <string name="phone_wireless_paired">جفت شده</string>
     <string name="phone_wireless_not_paired">جفت نشده</string>

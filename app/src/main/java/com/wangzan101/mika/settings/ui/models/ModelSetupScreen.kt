@@ -95,6 +95,8 @@ fun ModelSetupScreen(
     onOpenVoiceCatalog: (() -> Unit)? = null,
     /** 设置里打开「语音通话」选择页;上手流程不传。 */
     onOpenCallMode: (() -> Unit)? = null,
+    /** 打开「网页搜索」;为 null 时模型页不显示这一行(上手流程)。 */
+    onOpenWebSearch: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -133,6 +135,8 @@ fun ModelSetupScreen(
     var openDecision by rememberSaveable { mutableStateOf(false) }
     var fallbacksOpen by rememberSaveable { mutableStateOf(false) }
     var showProviders by rememberSaveable { mutableStateOf(false) }
+    // 「高级设置」开着时,从它进去的各页返回落回它
+    var advancedOpen by rememberSaveable { mutableStateOf(false) }
     // 账号登录的面板:在添加表单和服务商详情里都能打开,登录中关掉也不打断登录
     var signInSheet by rememberSaveable { mutableStateOf<SignInKind?>(null) }
 
@@ -177,6 +181,7 @@ fun ModelSetupScreen(
         openVoice = onOpenVoice, openImage = onOpenImage, openVideo = onOpenVideo, openUsage = onOpenUsage,
         openVoiceCatalog = onOpenVoiceCatalog, openCallMode = onOpenCallMode,
         openDecision = { openDecision = true }, openSignIn = { signInSheet = it },
+        openAdvanced = { advancedOpen = true }, openWebSearch = onOpenWebSearch,
         setReasoningEffort = vm::setReasoningEffort, setModelContext = vm::setModelContext,
     )
     // 内部子页:标识稳定(换数据不重演动画)、带着层级(决定滑动方向)
@@ -190,6 +195,7 @@ fun ModelSetupScreen(
         pickingFallbackSlot != null -> ModelSubPage.FallbackPick(pickingFallbackRole ?: ModelRole.Main, pickingFallbackSlot!!, fallbacksOpen)
         fallbacksOpen -> ModelSubPage.Fallbacks
         role != null -> ModelSubPage.RolePick(role)
+        advancedOpen -> ModelSubPage.Advanced
         else -> ModelSubPage.Main
     }
     val subPage = if (ui.formOpen) ModelSubPage.AddProvider(origin.depth + 1) else origin
@@ -252,6 +258,12 @@ fun ModelSetupScreen(
                     BackHandler { openProvider = null }
                     ProviderDetailContent(ui, p, detailActions, onBack = { openProvider = null })
                 }
+            }
+        }
+        is ModelSubPage.Advanced -> {
+            BackHandler { advancedOpen = false }
+            Page(stringResource(R.string.models_advanced), onBack = { advancedOpen = false }) {
+                AdvancedModelsContent(ui, actions)
             }
         }
         is ModelSubPage.Fallbacks -> {
@@ -377,18 +389,21 @@ fun ModelSetupScreen(
  */
 private sealed class ModelSubPage(val depth: Int) {
     data object Main : ModelSubPage(0)
-    data object Decision : ModelSubPage(1)
+    /** 「高级设置」:轻量模型、思考强度、上下文、备用模型、模型组、决策模型的入口。 */
+    data object Advanced : ModelSubPage(1)
+    data object Decision : ModelSubPage(2)
     data object Providers : ModelSubPage(1)
-    data object Groups : ModelSubPage(1)
+    data object Groups : ModelSubPage(2)
     /** id 为空串表示新建组。 */
-    data class GroupEdit(val id: String) : ModelSubPage(2)
+    data class GroupEdit(val id: String) : ModelSubPage(3)
     data class AddProvider(val level: Int) : ModelSubPage(level)
     data class Detail(val id: String, val fromProviders: Boolean) : ModelSubPage(if (fromProviders) 2 else 1)
     data class AllModels(val id: String, val fromProviders: Boolean) : ModelSubPage(if (fromProviders) 3 else 2)
     /** 「备用模型」:各用途的故障转移链。 */
-    data object Fallbacks : ModelSubPage(1)
-    data class FallbackPick(val role: ModelRole, val slot: Int, val fromFallbacks: Boolean = false) : ModelSubPage(if (fromFallbacks) 2 else 1)
-    data class RolePick(val role: ModelRole) : ModelSubPage(1)
+    data object Fallbacks : ModelSubPage(2)
+    data class FallbackPick(val role: ModelRole, val slot: Int, val fromFallbacks: Boolean = false) : ModelSubPage(if (fromFallbacks) 3 else 1)
+    /** 轻量模型从「高级设置」里选,比主页直进的两个用途深一层。 */
+    data class RolePick(val role: ModelRole) : ModelSubPage(if (role == ModelRole.Light) 2 else 1)
 }
 
 /** 主页面上的全部动作。 */
@@ -440,6 +455,10 @@ class ModelSetupActions(
     val openSignIn: (SignInKind) -> Unit = {},
     /** 打开模型组管理页;上手流程不显示入口。 */
     val openGroups: () -> Unit = {},
+    /** 打开「高级设置」子页。 */
+    val openAdvanced: () -> Unit = {},
+    /** 打开「网页搜索」;为 null 时不显示这一行(上手流程)。 */
+    val openWebSearch: (() -> Unit)? = null,
     val setReasoningEffort: (ModelRole, String?) -> Unit = { _, _ -> },
     val setModelContext: (String, ModelContextSettings) -> Boolean = { _, _ -> false },
 )
@@ -472,8 +491,7 @@ fun ModelSetupContent(
                 // 上手时先连服务商再选模型;设置里先看用途
                 if (onboarding) {
                     ProvidersSection(ui, actions)
-                    // 上手时不放「上下文与压缩」,设置里再调
-                    RolesSection(ui, onPick, actions.setReasoningEffort)
+                    RolesSection(ui, onPick)
                     FooterNote(ModelSetupCopy.ONBOARDING_NOTE)
                 } else {
                     // 服务商入口的副标题:写服务商数,池里有多把 Key 时再带上 Key 数
@@ -499,7 +517,7 @@ fun ModelSetupContent(
                     val hubOpen = voiceCatalog != null && actions.openSpeech != null && actions.openVoice != null &&
                         actions.openCallMode != null && actions.openVoiceCatalog != null
                     if (voiceCatalog != null && hubOpen) {
-                        RolesSection(ui, onPick, actions.setReasoningEffort, actions.setModelContext)
+                        RolesSection(ui, onPick)
                         GenerateSection(actions.openImage, actions.openVideo)
                         VoiceHubSection(
                             voiceCatalog, ui.providers, readAloudOn,
@@ -507,30 +525,16 @@ fun ModelSetupContent(
                             onCallMode = actions.openCallMode!!, onServices = actions.openVoiceCatalog!!,
                         )
                     } else {
-                        RolesSection(ui, onPick, actions.setReasoningEffort, actions.setModelContext, actions.openVoice, voiceChoice)
+                        RolesSection(ui, onPick, actions.openVoice, voiceChoice)
                         SpeechSection(ui, actions.openSpeech)
                         GenerateSection(actions.openImage, actions.openVideo)
                         VoiceCatalogSection(actions.openVoiceCatalog)
                     }
-                    // 「更多」:模型组、决策模型、备用模型,和别的行一样右边写状态
-                    GroupLabel(stringResource(R.string.models_group_more))
+                    WebSearchSection(actions.openWebSearch)
+                    // 不设也能正常用的调法(轻量模型、思考强度、上下文、备用模型、模型组、决策模型)收在一页里
                     GroupCard {
-                        ListRow(MikaIcons.Copy, ModelsCopy.GROUPS, first = true, onClick = actions.openGroups) { RowChevron() }
-                        actions.openDecision?.let { openDecision ->
-                            val context = LocalContext.current
-                            val decision by remember { DecisionSettings.get(context) }.state.collectAsState()
-                            ListRow(MikaIcons.Route, stringResource(R.string.models_decision), onClick = openDecision,
-                                modifier = Modifier.testTag("models-decision")) {
-                                RowValue(stringResource(if (decision.enabled) R.string.state_on else R.string.state_turned_off))
-                                RowChevron()
-                            }
-                        }
-                        val anyFallback = ModelRole.entries.any { ui.roles.fallbacks(it).isNotEmpty() }
-                        ListRow(ModelsCopy.FALLBACK_ICON, stringResource(R.string.models_fallbacks), onClick = actions.openFallbacks,
-                            modifier = Modifier.testTag("models-fallbacks")) {
-                            RowValue(if (anyFallback) stringResource(R.string.state_on) else ModelsCopy.UNSET)
-                            RowChevron()
-                        }
+                        ListRow(MikaIcons.More, stringResource(R.string.models_advanced), stringResource(R.string.models_advanced_sub),
+                            first = true, onClick = actions.openAdvanced, modifier = Modifier.testTag("models-advanced")) { RowChevron() }
                     }
                 }
                 Spacer(Modifier.height(16.dp))

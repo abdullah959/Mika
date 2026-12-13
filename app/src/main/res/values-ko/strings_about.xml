@@ -128,4 +128,6 @@
     <string name="licenses_note_onnx">sherpa-onnx에 정적 링크된 오프라인 인식용 추론 엔진. %1$s</string>
     <string name="licenses_note_voice_pack">설치 패키지에 포함되지 않으며 음성 팩을 내려받으면 휴대폰에 저장됩니다. %1$s</string>
     <string name="licenses_note_models_dev">내장 모델 정보(컨텍스트, 이미지 이해, 도구 호출, 추론)는 이 데이터로 생성합니다. %1$s</string>
+    <string name="about_update_download_size">업데이트 다운로드 · %1$s</string>
+    <string name="about_update_wifi_hint">Wi-Fi에 연결되면 자동으로 다운로드됩니다</string>
 </resources>

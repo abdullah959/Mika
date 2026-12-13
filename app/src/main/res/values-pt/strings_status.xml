@@ -32,6 +32,7 @@
     <string name="notif_result_when">Quando uma tarefa termina</string>
     <string name="notif_progress_when">Enquanto uma tarefa roda, sempre na barra</string>
     <string name="notif_footer">Toque em um item para abrir as configurações do sistema e mudar pop-ups e som.</string>
+    <string name="notif_not_popping">Não aparece na tela e é fácil perder. Toque para ativar</string>
     <string name="channel_result">Resultados de tarefas</string>
     <string name="heads_up_action">Ativar</string>
     <string name="heads_up_title">As notificações “%1$s” não aparecem na tela</string>

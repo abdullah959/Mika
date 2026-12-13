@@ -17,7 +17,7 @@
     <string name="show">표시</string>
     <string name="model_setup_title">모델 설정</string>
     <string name="model_setup_lead">Mika는 직접 연결한 모델 서비스로 생각해요. 먼저 제공업체를 연결한 다음, 역할마다 모델을 고르세요.</string>
-    <string name="model_setup_onboarding_note">메인 모델만 필수예요. 나머지 둘은 나중에 해도 돼요.</string>
+    <string name="model_setup_onboarding_note">메인 모델만 필수예요. 비전 모델은 나중에 해도 돼요.</string>
     <string name="model_kind">API 유형</string>
     <string name="model_base_url">기본 URL</string>
     <string name="model_provider_name">이름</string>

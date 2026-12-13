@@ -1,10 +1,14 @@
 package com.wangzan101.mika.chat.ui
 
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
+import dev.chrisbanes.haze.HazeState
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.ui.components.DirectionalIcon
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
@@ -226,21 +230,41 @@ internal fun NavEntry(
     }
 }
 
-/** 侧栏右上角的设置:圆形齿轮按钮;有要处理的问题或有新版时右上角一个小红点。 */
+/** 有新版时在设置左边:侧栏里唯一一块实心黑,写「更新」两个字;点开是新版说明和下载/安装,装上新版前一直在。 */
 @Composable
-internal fun SettingsButton(dot: Boolean, onClick: () -> Unit) {
+internal fun UpdateButton(onClick: () -> Unit) {
+    val c = MikaTheme.colors
+    Row(
+        Modifier.height(36.dp).clip(CircleShape).background(c.ink)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 11.dp, end = 14.dp)
+            .testTag("drawer-update"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(MikaIcons.Up, null, Modifier.size(16.dp), tint = c.surface)
+        Text(stringResource(R.string.drawer_update), style = MikaType.Body.copy(fontWeight = FontWeight.Medium), color = c.surface, maxLines = 1)
+    }
+}
+
+/** 侧栏右上角的设置:玻璃圆按钮,和底部「新对话」同一种材质、上下对齐;有要处理的问题时右上角一个小红点(有新版走旁边的 [UpdateButton])。 */
+@Composable
+internal fun SettingsButton(haze: HazeState, dot: Boolean, onClick: () -> Unit) {
     val c = MikaTheme.colors
     val label = stringResource(R.string.settings_title)
-    Box(
-        Modifier.size(46.dp).clip(CircleShape)
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-            .testTag("drawer-settings"),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(MikaIcons.Gear, label, Modifier.size(22.dp), tint = c.ink)
+    val source = remember { MutableInteractionSource() }
+    Box(contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(DrawerBottomHeight).glass(haze, CircleShape, source)
+                .clickable(source, indication = null, role = Role.Button, onClickLabel = label, onClick = onClick)
+                .testTag("drawer-settings"),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(MikaIcons.Gear, label, Modifier.size(20.dp), tint = c.ink)
+        }
         if (dot) {
             Box(
-                Modifier.align(Alignment.TopEnd).padding(top = 9.dp, end = 9.dp).size(12.dp)
+                Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp).size(12.dp)
                     .background(c.bg, CircleShape).padding(2.dp)
                     .background(c.bad, CircleShape).testTag("drawer-settings-dot"),
             )
@@ -248,29 +272,14 @@ internal fun SettingsButton(dot: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** 「进行中」的段标题,右边一个「后台屏 ›」进后台屏页(只有有任务在跑时才有这一段)。 */
-@Composable
-internal fun RunningLabel(onScreens: () -> Unit) {
-    val c = MikaTheme.colors
-    Row(Modifier.fillMaxWidth().padding(end = 12.dp), verticalAlignment = Alignment.Bottom) {
-        Box(Modifier.weight(1f)) { SectionLabel(stringResource(R.string.drawer_running)) }
-        Row(
-            Modifier.clip(NavShape).clickable(role = Role.Button, onClick = onScreens)
-                .padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 4.dp).testTag("drawer-screens"),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Icon(MikaIcons.Screens, null, Modifier.size(14.dp), tint = c.ink3)
-            Text(stringResource(R.string.drawer_screens), style = MikaType.Hint, color = c.ink2)
-            DirectionalIcon(MikaIcons.Chevron, null, Modifier.size(10.dp), tint = c.ink3)
-        }
-    }
-}
+// 段标题右边的小按钮(新建):按下的浅灰底里留 6,字的右边落在右线上
+internal val SectionActionInner = 6.dp
+internal val SectionActionEnd = DrawerEdge - SectionActionInner
 
 @Composable
 internal fun SectionLabel(text: String) {
     Text(
-        text, Modifier.padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 6.dp),
+        text, Modifier.padding(start = DrawerEdge, end = DrawerEdge, top = DrawerSectionTop, bottom = 6.dp),
         style = SectionText, color = MikaTheme.colors.ink3,
     )
 }

@@ -31,4 +31,5 @@
     <string name="desk_card_detail">Ver processo ›</string>
     <string name="desk_pill_many">%1$d em andamento</string>
     <string name="desk_pill_waiting">· %1$d precisam de você</string>
+    <string name="desk_card_preparing">Preparando</string>
 </resources>

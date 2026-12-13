@@ -78,7 +78,7 @@ class ChatDrawerScrollTest {
         override fun decline(key: Int) {}
     }
 
-    // 侧栏功能列表的展开与否、顺序存在本机;别的测试展开过「全部功能」会把对话挤到下面,这里从默认状态开始
+    // 侧栏功能列表的展开与否、顺序存在本机;别的测试展开过「更多」会把对话挤到下面,这里从默认状态开始
     @Before fun resetDrawerNav() {
         context.getSharedPreferences("drawer_nav", android.content.Context.MODE_PRIVATE).edit().clear().commit()
     }
@@ -112,6 +112,15 @@ class ChatDrawerScrollTest {
             )
         }
         return active + archived
+    }
+
+    /**
+     * 滚到最底下的「已归档」入口并点开。滚动只保证它进了列表的可见范围,可能正好停在悬浮的玻璃底栏下面,
+     * 按坐标点会点到底栏;这里像读屏一样直接触发它的点击。
+     */
+    private fun openArchiveEntry() {
+        drawerList().performScrollToNode(hasTestTag("drawer-archive"))
+        compose.onNodeWithTag("drawer-archive").performSemanticsAction(SemanticsActions.OnClick)
     }
 
     private fun drawerList() = compose.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag("drawer")))
@@ -240,8 +249,7 @@ class ChatDrawerScrollTest {
         compose.onNode(hasTestTag("conversation-row") and hasText("历史对话 22")).assertIsDisplayed()
 
         // 滚到底部进入归档视图:归档页从顶部开始,退出后普通列表仍留在底部附近
-        drawerList().performScrollToNode(hasTestTag("drawer-archive"))
-        compose.onNodeWithTag("drawer-archive").performClick()
+        openArchiveEntry()
         compose.waitForIdle()
         compose.onNodeWithTag("drawer-archive-back").assertIsDisplayed()
         compose.onNode(hasTestTag("conversation-row") and hasText("归档对话 01")).assertIsDisplayed()
@@ -293,8 +301,7 @@ class ChatDrawerScrollTest {
         compose.onNodeWithTag("drawer-archive-selected").assertIsEnabled()
         compose.onNodeWithTag("drawer-select-cancel").performClick()
 
-        drawerList().performScrollToNode(hasTestTag("drawer-archive"))
-        compose.onNodeWithTag("drawer-archive").performClick()
+        openArchiveEntry()
         select("归档对话 01")
         assertCount(1)
         compose.onNodeWithTag("drawer-unarchive-selected").assertIsEnabled()

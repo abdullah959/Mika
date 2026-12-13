@@ -232,7 +232,7 @@ class SettingsScreenTest {
                 ready.copy(attentionImportance = 4, resultImportance = 2, progressImportance = 0), onFix = { fixes += it }, onBack = {},
             )
         }
-        compose.onNodeWithText("已允许").assertIsDisplayed()
+        compose.onNodeWithTag("notif-allow-switch").assertIsOn()
         compose.onNodeWithText("需要你接管、确认、回答时").assertIsDisplayed()
         compose.onNodeWithText("会弹出").assertIsDisplayed()
         compose.onNodeWithText("只进通知栏").assertIsDisplayed()
@@ -258,8 +258,11 @@ class SettingsScreenTest {
     fun notificationsPageWhenAppOff() {
         val fixes = mutableListOf<Fix>()
         compose.setContent { NotificationsScreen(ready.copy(notificationsAllowed = false), onFix = { fixes += it }, onBack = {}) }
-        compose.onAllNodesWithText("已关闭").assertCountEquals(3)
-        compose.onNodeWithText("去打开").performClick()
+        // 关着时只留「允许通知」开关:三类通知和免打扰都用不上,不摆出来;点开关去授权
+        compose.onNodeWithTag("notif-allow-switch").assertIsOff()
+        compose.onAllNodesWithText("需要你处理").assertCountEquals(0)
+        compose.onAllNodesWithTag("scheduled-quiet-switch").assertCountEquals(0)
+        compose.onNodeWithTag("notif-allow-switch").performClick()
         assertEquals(listOf(Fix.AllowNotifications), fixes)
     }
 
@@ -286,7 +289,7 @@ class SettingsScreenTest {
     @Test
     fun parallelDisabledShowsReason() {
         compose.setContent {
-            DuringWorkScreen(
+            DuringWorkAdvancedScreen(
                 keepScreenOn = true, onKeepScreenOn = {}, muteTarget = true, onMuteTarget = {},
                 parallel = ParallelSetting(2, ParallelCapability.detect(33, lowRam = false, userMax = 2)),
                 onParallelMax = {}, onBack = {},
@@ -303,7 +306,7 @@ class SettingsScreenTest {
         val picked = mutableListOf<Int>()
         var max by mutableStateOf(2)
         compose.setContent {
-            DuringWorkScreen(
+            DuringWorkAdvancedScreen(
                 keepScreenOn = true, onKeepScreenOn = {}, muteTarget = true, onMuteTarget = {},
                 parallel = ParallelSetting(max, ParallelCapability.detect(34, lowRam = false, userMax = max)),
                 onParallelMax = { max = it; picked += it }, onBack = {},
@@ -323,7 +326,7 @@ class SettingsScreenTest {
     fun duringWorkTogglesCanBeTurnedOff() {
         val changes = mutableListOf<String>()
         compose.setContent {
-            DuringWorkScreen(
+            DuringWorkAdvancedScreen(
                 keepScreenOn = true, onKeepScreenOn = { changes += "screen:$it" },
                 muteTarget = true, onMuteTarget = { changes += "mute:$it" },
                 parallel = seats, onParallelMax = {}, onBack = {},
@@ -339,7 +342,7 @@ class SettingsScreenTest {
     fun operatingPaceIsOneChoiceOfThree() {
         val picked = mutableListOf<OperatingPace>()
         compose.setContent {
-            DuringWorkScreen(true, {}, true, {}, parallel = seats, onParallelMax = {}, onBack = {}, onOperatingPace = { picked += it })
+            DuringWorkAdvancedScreen(true, {}, true, {}, parallel = seats, onParallelMax = {}, onBack = {}, onOperatingPace = { picked += it })
         }
         // 操作节奏在口袋一组下面,先滚进视口
         compose.onNodeWithText("操作节奏").performScrollTo().assertIsDisplayed()
@@ -487,10 +490,7 @@ class SettingsScreenTest {
         val toggled = mutableListOf<Boolean>()
         var on by mutableStateOf(false)
         compose.setContent {
-            DuringWorkScreen(
-                keepScreenOn = true, onKeepScreenOn = {}, muteTarget = true, onMuteTarget = {},
-                parallel = seats, onParallelMax = {}, onBack = {}, autonomous = on, onAutonomous = { toggled += it; on = it },
-            )
+            DuringWorkScreen(onBack = {}, autonomous = on, onAutonomous = { toggled += it; on = it })
         }
         compose.onNodeWithText(AutonomyCopy.GROUP).assertIsDisplayed()
         compose.onNodeWithText(AutonomyCopy.TITLE).assertIsDisplayed()
@@ -679,13 +679,16 @@ class SettingsScreenTest {
         compose.setContent {
             PhoneOpsScreen(
                 ready.copy(shizuku = ShizukuPlatformState(installed = true, running = false, permissionGranted = false)), "14",
-                onProblem = {}, onBack = {}, onOpenHelper = { opened++ },
+                onProblem = {}, onBack = {}, onOpenHelper = { opened++ }, onOpenAdvanced = { opened += 10 },
             )
         }
         compose.onAllNodesWithTag("phone-shizuku-status").assertCountEquals(0)
         compose.onAllNodesWithTag("phone-wireless").assertCountEquals(0)
         compose.onNodeWithTag("phone-helper").performScrollTo().performClick()
-        assertEquals(1, opened)
+        // 「保持在线」一组在本页的「高级设置」里
+        compose.onAllNodesWithText("保持在线").assertCountEquals(0)
+        compose.onNodeWithTag("phone-advanced").performScrollTo().performClick()
+        assertEquals(11, opened)
     }
 
     /** 用量和上限:直白开关与费用说明的副标题删掉;4 个上限值仍显示(在行尾)。 */
@@ -705,7 +708,7 @@ class SettingsScreenTest {
     fun duringWorkMovesLimitsToASubPageAndDropsSelfSwitches() {
         var opened = 0
         compose.setContent {
-            DuringWorkScreen(true, {}, true, {}, parallel = seats, onParallelMax = {}, onBack = {}, onOpenUsageLimits = { opened++ })
+            DuringWorkScreen(onBack = {}, onOpenUsageLimits = { opened++ }, onOpenAdvanced = { opened += 10 })
         }
         for (t in listOf("屏幕不熄灭", "不出声", "在小窗里点")) {
             compose.onAllNodesWithText(t, substring = true).assertCountEquals(0)
@@ -713,10 +716,13 @@ class SettingsScreenTest {
         compose.onAllNodesWithText("允许 Mika 操作自己的界面").assertCountEquals(0)
         compose.onAllNodesWithText("允许 Mika 改自己的设置").assertCountEquals(0)
         compose.onAllNodesWithText("每个任务的步数上限").assertCountEquals(0)
-        compose.onNodeWithTag("work-pip-operate").performScrollTo().assertIsOn()
+        // 怎么操作的那些收进了本页的「高级设置」,第一层不再有
+        compose.onAllNodesWithText("屏幕保持常亮").assertCountEquals(0)
+        compose.onAllNodesWithText("操作节奏").assertCountEquals(0)
         compose.onNodeWithText("步数、时长、Token、文件大小").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("work-usage-limits").performClick()
-        assertEquals(1, opened)
+        compose.onNodeWithTag("work-advanced").performScrollTo().performClick()
+        assertEquals(11, opened)
     }
 
     /** 通知:总开关与免打扰的复述说明删掉,频道触发时机保留。 */
@@ -737,18 +743,13 @@ class SettingsScreenTest {
         compose.onNodeWithText("有任务时显示").assertIsDisplayed()
     }
 
-    /** 网页搜索在首页模型组里,右边写开没开,点了进子页。 */
+    /** 网页搜索的入口收进了「模型」页,设置首页不再有这一行。 */
     @Test
-    fun webSearchRowSitsUnderModel() {
-        var opened = false
+    fun webSearchRowIsNotOnHome() {
         compose.setContent {
-            SettingsContent(
-                status = ready, androidRelease = "14", mainModel = "DeepSeek", onBack = {}, onProblem = {}, onOpenModels = {},
-                webSearch = WebSearchConfig(), onOpenWebSearch = { opened = true },
-            )
+            SettingsContent(status = ready, androidRelease = "14", mainModel = "DeepSeek", onBack = {}, onProblem = {}, onOpenModels = {})
         }
-        compose.onNode(hasText("网页搜索") and hasText("已关闭")).assertIsDisplayed().performClick()
-        assertTrue(opened)
+        compose.onNodeWithText("网页搜索").assertDoesNotExist()
     }
 
     /** 网页搜索子页:关着只有开关;开了列出服务商。缺必填的密钥时写明、不存,填上就存。 */

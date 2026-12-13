@@ -17,7 +17,7 @@
     <string name="show">顯示</string>
     <string name="model_setup_title">設定模型</string>
     <string name="model_setup_lead">Mika 用你自己的模型服務來思考。先連一家服務商，再給每件事選模型。</string>
-    <string name="model_setup_onboarding_note">只有主模型必須選，另外兩個可以以後再說。</string>
+    <string name="model_setup_onboarding_note">只有主模型必須選，看圖模型可以以後再說。</string>
     <string name="model_kind">介面</string>
     <string name="model_base_url">介面網址</string>
     <string name="model_provider_name">名稱</string>

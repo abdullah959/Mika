@@ -38,8 +38,8 @@
     <string name="settings_system_version">Sistem sürümü</string>
     <string name="settings_android_focus">Android %1$s · Android 12–13\'te arka plan çalışması ekranınızdan odağı çalabilir; Android 14+ önerilir</string>
     <string name="settings_android">Android %1$s</string>
-    <string name="settings_notif_master">Tüm bildirimler</string>
-    <string name="settings_allowed">İzin verildi</string>
+    <string name="settings_notif_master">Bildirimlere izin verin</string>
+    <string name="settings_notif_off_note">Açtığınızda Mika, onay veya yanıt gerektiğinde ve bir görev bittiğinde size haber verir.</string>
     <string name="settings_task_notifs">Görev bildirimleri</string>
     <string name="settings_live_task_updates">Canlı görev güncellemeleri</string>
     <string name="settings_live_task_updates_detail">Çalışan görevlerinizin durum çubuğunda gösterilip gösterilmeyeceğini seçin</string>
@@ -154,6 +154,7 @@
     <string name="skin_accent_follow_sub">Yukarıdaki vurgu rengi yerine, varsa görüntüdeki ana rengi kullanır</string>
     <string name="settings_work_group_operating">Çalışırken</string>
     <string name="settings_work_group_more">Daha fazla</string>
+    <string name="settings_work_advanced_sub">Çalışırken ekran ve ses, tempo ve diğerleri</string>
     <string name="settings_usage_limits">Kullanım ve sınırlar</string>
     <string name="settings_usage_limits_sub">Adım, süre, token, dosya boyutu</string>
     <string name="settings_step_limit">Görev başına adım sınırı</string>

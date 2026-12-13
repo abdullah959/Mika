@@ -63,6 +63,7 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -70,6 +71,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -417,7 +420,15 @@ class TaskRun(
         internal set
     /** 已接上的手机侧;浮层恢复声音据此找到当前目标 App,收尾时清空。 */
     @Volatile internal var phone: PhoneSide? = null
+    @Volatile private var workflowJudge: Job? = null
+
     fun cancel() {
+        // 回答已交出时，只撤掉工作流的判定，后续还要写回步骤、释放运行槽。
+        if (workflowAttemptId != null && state.value is TaskState.Succeeded) {
+            stopPressed = true
+            workflowJudge?.cancel()
+            return
+        }
         runControl.cancel()
         if (manualControl.state.value != com.wangzan101.mika.core.run.ManualControl.State.Automatic) {
             scope.launch { manualControl.close() }
@@ -546,13 +557,13 @@ class TaskRun(
      */
     internal val imageSettings by lazy { com.wangzan101.mika.settings.ImageModelSettings.get(service) }
 
-    /** 本任务的图片端口:用户配置并打开了图片模型、且这是机主自己的任务时才建。 */
+    /** 本任务的图片端口:用户选了图片服务和模型、且这是机主自己的任务时才建。 */
     internal val imagePort by lazy {
         val state = imageSettings.state.value
         val choice = state.choice
-        if (!state.enabled || choice == null || !OriginCapabilities.of(provenance).media) null
+        if (!state.active || choice == null || !OriginCapabilities.of(provenance).media) null
         else imageSettings.capabilities()?.let { caps ->
-            com.wangzan101.mika.settings.ProviderStore.get(service).imageModel(choice, caps)?.let { model ->
+            com.wangzan101.mika.settings.ProviderStore.get(service).imageModel(choice, caps, imageSettings)?.let { model ->
                 com.wangzan101.mika.media.AndroidImagePort(service, conversationId, model, caps, onGenerated = runState::addPhoto, onSaved = runState::addSaved)
             }
         }
@@ -608,13 +619,13 @@ class TaskRun(
     internal val videoSettings by lazy { com.wangzan101.mika.settings.VideoSettings.get(service) }
 
     /**
-     * 本任务的视频生成端口:用户打开了视频生成、选的服务商现在仍能生成视频、且这是机主自己的任务时才建。
+     * 本任务的视频生成端口:用户选了视频服务和模型、选的服务现在仍能生成视频、且这是机主自己的任务时才建。
      * 哪家、什么协议由 [com.wangzan101.mika.settings.videoModel] 按服务商的声明决定;选择对不上时不建,工具也就不出现。
      */
     internal val videoGenerationPort by lazy {
         val state = videoSettings.state.value
-        if (!state.enabled || !OriginCapabilities.of(provenance).media) null
-        else com.wangzan101.mika.settings.ProviderStore.get(service).videoModel(state.choice)?.let { model ->
+        if (!state.active || !OriginCapabilities.of(provenance).media) null
+        else com.wangzan101.mika.settings.ProviderStore.get(service).videoModel(state.choice, videoSettings)?.let { model ->
             com.wangzan101.mika.media.AndroidVideoGenerationPort(
                 service, conversationId, model,
                 com.wangzan101.mika.settings.ProviderStore.modelHttp,
@@ -855,6 +866,13 @@ class TaskRun(
      */
     suspend fun settleOutcome(end: TaskState, conversations: ConversationStore): JudgedOutcome? = runTeardown.settleOutcome(end, conversations)
 
+    internal suspend fun settleWorkflowOutcome(end: TaskState.Succeeded, conversations: ConversationStore): JudgedOutcome? =
+        runCancellableWorkflowJudge(
+            alreadyStopped = { stopPressed },
+            register = { workflowJudge = it },
+            judge = { settleOutcome(end, conversations) },
+        )
+
     /**
      * 结果通知发出之后调用:记下用到的个人技能的结果、提取记忆、起草技能,提示挂到这一轮的结果卡片上并存进对话。
      * 在进程级的作用域里跑,服务退出也不中断。
@@ -910,5 +928,31 @@ class TaskRun(
         val NO_PHONE_HELPER_USB: String get() = tr(R.string.task_no_phone_helper_usb)
         val NO_PHONE_HELPER_SHIZUKU: String get() = tr(R.string.task_no_phone_helper_shizuku)
         const val TAG = "MikaTask"
+    }
+}
+
+internal suspend fun runCancellableWorkflowJudge(
+    alreadyStopped: () -> Boolean,
+    register: (Job?) -> Unit,
+    judge: suspend () -> JudgedOutcome?,
+): JudgedOutcome? = coroutineScope {
+    val task = async(start = CoroutineStart.LAZY) {
+        try {
+            judge()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+    register(task)
+    if (alreadyStopped()) task.cancel()
+    try {
+        task.await()
+    } catch (_: CancellationException) {
+        ensureActive()
+        null
+    } finally {
+        register(null)
     }
 }

@@ -17,7 +17,7 @@
     <string name="show">显示</string>
     <string name="model_setup_title">配置模型</string>
     <string name="model_setup_lead">Mika 用你自己的模型服务来思考。先连一家服务商，再给每件事选模型。</string>
-    <string name="model_setup_onboarding_note">只有主模型必须选，另外两个可以以后再说。</string>
+    <string name="model_setup_onboarding_note">只有主模型必须选，看图模型可以以后再说。</string>
     <string name="model_kind">接口</string>
     <string name="model_base_url">接口地址</string>
     <string name="model_provider_name">名称</string>

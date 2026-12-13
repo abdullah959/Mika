@@ -31,4 +31,5 @@
     <string name="desk_card_detail">Süreci gör ›</string>
     <string name="desk_pill_many">%1$d devam ediyor</string>
     <string name="desk_pill_waiting">· %1$d sizi bekliyor</string>
+    <string name="desk_card_preparing">Hazırlanıyor</string>
 </resources>

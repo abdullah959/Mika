@@ -77,7 +77,7 @@ Step 2 · Pair your Slack DM:
 1. Copy the pairing code shown on the page (`!pair` followed by a one-time code).
 2. Open your Mika app DM in Slack, paste and send it.
 
-- Supported: text messages and follow-up replies, images and file uploads, auto-split long replies, remote phone tasks.
+- Supported: text messages and follow-up replies, sending and receiving images, auto-split long replies, remote phone tasks.
 - If the page asks you to enable Socket Mode, turn it on under Settings → Socket Mode in your Slack app; Mika reconnects by itself.
 
 ## Use Mika in groups (Telegram, Discord, Slack)

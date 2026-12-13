@@ -214,6 +214,7 @@
     <string name="phone_trouble_wireless_wifi">인터넷은 필요 없어요. Wi-Fi에만 연결되면 돼요</string>
     <string name="phone_success_sub">이제 Mika가 앱을 대신 사용할 수 있어요</string>
     <string name="phone_ops_group_during">평소</string>
+    <string name="phone_ops_advanced_sub">온라인 상태를 유지하는 권한</string>
     <string name="phone_via_usb">USB 디버깅</string>
     <string name="phone_wireless_paired">페어링됨</string>
     <string name="phone_wireless_not_paired">페어링 안 됨</string>

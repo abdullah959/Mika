@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.wangzan101.mika.ui.components.FooterNote
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.ListRow
@@ -39,26 +40,19 @@ import com.wangzan101.mika.core.cap.phone.OperatingPace
 import com.wangzan101.mika.device.ui.DeviceAccessSection
 
 /**
- * 设置 › 任务运行:最上面是自主模式(默认关);「操作时」放屏幕常亮、小画面直接操作、静音、关动画、
- * 同时操作手机的任务数([parallel] 是手机座位)和口袋防误触;下面是操作节奏:快(默认) / 标准 / 像人,
- * 选了下一个任务起生效。[deviceAccess] 非空时挂「锁屏时」一组:与「连接电脑」的远程开关互不影响,凭据编辑区共用。
- * 「更多」里是进「用量和上限」子页的一行和外部脚本建定时的开关。
+ * 设置 › 任务运行:只放要用户拿主意的——自主模式(默认关)、放在口袋里、锁屏时([deviceAccess] 非空时挂这一组,
+ * 与「连接电脑」的远程开关互不影响,凭据编辑区共用)、进「用量和上限」子页的一行;
+ * 怎么操作的那些(亮屏、静音、动画、节奏等)在最下面的「高级设置」里,见 [DuringWorkAdvancedScreen]。
  * [scrollState] 由切页的一方给进来,从子页回来才停在原来的位置。
  */
 @Composable
 fun DuringWorkScreen(
-    keepScreenOn: Boolean, onKeepScreenOn: (Boolean) -> Unit,
-    muteTarget: Boolean, onMuteTarget: (Boolean) -> Unit,
-    parallel: ParallelSetting, onParallelMax: (Int) -> Unit, onBack: () -> Unit,
+    onBack: () -> Unit,
     pocketGuard: Boolean = false, onPocketGuard: (Boolean) -> Unit = {},
     pocketCompletionLock: Boolean = false, onPocketCompletionLock: (Boolean) -> Unit = {},
     autonomous: Boolean = false, onAutonomous: (Boolean) -> Unit = {},
-    animationsOff: Boolean = false, onAnimationsOff: (Boolean) -> Unit = {},
-    operatingPace: OperatingPace = OperatingPace.DEFAULT, onOperatingPace: (OperatingPace) -> Unit = {},
-    onOpenAppPace: () -> Unit = {},
-    pipOperate: Boolean = true, onPipOperate: (Boolean) -> Unit = {},
-    externalSchedule: Boolean = false, onExternalSchedule: (Boolean) -> Unit = {},
     onOpenUsageLimits: () -> Unit = {},
+    onOpenAdvanced: () -> Unit = {},
     deviceAccess: DeviceAccessSettings? = null,
     scrollState: ScrollState = rememberScrollState(),
 ) {
@@ -74,6 +68,68 @@ fun DuringWorkScreen(
                 MikaSwitch(autonomous, onAutonomous, Modifier.testTag("work-autonomous"))
             }
         }
+        // 放在口袋里:防误触和做完锁屏都靠距离、光线传感器
+        GroupLabel(stringResource(R.string.settings_work_group_pocket))
+        GroupCard {
+            val pocketAvailable = remember { com.wangzan101.mika.pocket.PocketGuardManager.sensorsAvailable(context) }
+            ListRow(
+                MikaIcons.Shield, stringResource(R.string.pocket_guard_title),
+                stringResource(if (pocketAvailable) R.string.pocket_guard_summary else R.string.pocket_guard_unavailable),
+                first = true,
+                onClick = { if (pocketAvailable || pocketGuard) onPocketGuard(!pocketGuard) },
+                modifier = Modifier.focusHighlightTarget(SettingsFocusKey.POCKET_GUARD),
+            ) {
+                MikaSwitch(pocketGuard, onPocketGuard, Modifier.testTag("work-pocket-guard"), enabled = pocketAvailable || pocketGuard)
+            }
+            ListRow(
+                MikaIcons.Lock, stringResource(R.string.pocket_completion_lock_title),
+                stringResource(if (pocketAvailable) R.string.pocket_completion_lock_summary else R.string.pocket_guard_unavailable),
+                onClick = { if (pocketAvailable || pocketCompletionLock) onPocketCompletionLock(!pocketCompletionLock) },
+                modifier = Modifier.focusHighlightTarget(SettingsFocusKey.POCKET_COMPLETION_LOCK),
+            ) {
+                MikaSwitch(pocketCompletionLock, onPocketCompletionLock, Modifier.testTag("work-pocket-completion-lock"), enabled = pocketAvailable || pocketCompletionLock)
+            }
+        }
+        // 锁屏时:运行本机任务的独立开关 + 共用的锁屏凭据编辑区(脚注说清与远程开关互不影响)
+        deviceAccess?.let { DeviceAccessSection(it, localTasks = true) }
+        GroupLabel(stringResource(R.string.settings_work_group_more))
+        GroupCard {
+            ListRow(
+                MikaIcons.Chart, stringResource(R.string.settings_usage_limits),
+                subtitle = stringResource(R.string.settings_usage_limits_sub), first = true,
+                onClick = onOpenUsageLimits,
+                modifier = Modifier.testTag("work-usage-limits"),
+            ) { RowChevron() }
+        }
+        GroupCard {
+            ListRow(
+                MikaIcons.More, stringResource(R.string.models_advanced),
+                subtitle = stringResource(R.string.settings_work_advanced_sub), first = true,
+                onClick = onOpenAdvanced,
+                modifier = Modifier.testTag("work-advanced"),
+            ) { RowChevron() }
+        }
+    }
+}
+
+/**
+ * 设置 › 任务运行 › 高级设置:不改也能正常用的那些。「操作时」放屏幕常亮、静音、关动画、小画面直接操作、
+ * 同时操作手机的任务数([parallel] 是手机座位);下面是操作节奏:快(默认) / 标准 / 像人,选了下一个任务起生效;
+ * 最后是外部脚本建定时的开关。
+ */
+@Composable
+fun DuringWorkAdvancedScreen(
+    keepScreenOn: Boolean, onKeepScreenOn: (Boolean) -> Unit,
+    muteTarget: Boolean, onMuteTarget: (Boolean) -> Unit,
+    parallel: ParallelSetting, onParallelMax: (Int) -> Unit, onBack: () -> Unit,
+    animationsOff: Boolean = false, onAnimationsOff: (Boolean) -> Unit = {},
+    operatingPace: OperatingPace = OperatingPace.DEFAULT, onOperatingPace: (OperatingPace) -> Unit = {},
+    onOpenAppPace: () -> Unit = {},
+    pipOperate: Boolean = true, onPipOperate: (Boolean) -> Unit = {},
+    externalSchedule: Boolean = false, onExternalSchedule: (Boolean) -> Unit = {},
+    scrollState: ScrollState = rememberScrollState(),
+) {
+    PageScaffold(stringResource(R.string.models_advanced), onBack, scrollState = scrollState) {
         GroupLabel(stringResource(R.string.settings_work_group_operating))
         GroupCard {
             ListRow(
@@ -109,28 +165,6 @@ fun DuringWorkScreen(
             }
             ParallelRow(parallel, onParallelMax, Modifier.focusHighlightTarget(SettingsFocusKey.PARALLEL_TASKS))
         }
-        // 放在口袋里:防误触和做完锁屏都靠距离、光线传感器
-        GroupLabel(stringResource(R.string.settings_work_group_pocket))
-        GroupCard {
-            val pocketAvailable = remember { com.wangzan101.mika.pocket.PocketGuardManager.sensorsAvailable(context) }
-            ListRow(
-                MikaIcons.Shield, stringResource(R.string.pocket_guard_title),
-                stringResource(if (pocketAvailable) R.string.pocket_guard_summary else R.string.pocket_guard_unavailable),
-                first = true,
-                onClick = { if (pocketAvailable || pocketGuard) onPocketGuard(!pocketGuard) },
-                modifier = Modifier.focusHighlightTarget(SettingsFocusKey.POCKET_GUARD),
-            ) {
-                MikaSwitch(pocketGuard, onPocketGuard, Modifier.testTag("work-pocket-guard"), enabled = pocketAvailable || pocketGuard)
-            }
-            ListRow(
-                MikaIcons.Lock, stringResource(R.string.pocket_completion_lock_title),
-                stringResource(if (pocketAvailable) R.string.pocket_completion_lock_summary else R.string.pocket_guard_unavailable),
-                onClick = { if (pocketAvailable || pocketCompletionLock) onPocketCompletionLock(!pocketCompletionLock) },
-                modifier = Modifier.focusHighlightTarget(SettingsFocusKey.POCKET_COMPLETION_LOCK),
-            ) {
-                MikaSwitch(pocketCompletionLock, onPocketCompletionLock, Modifier.testTag("work-pocket-completion-lock"), enabled = pocketAvailable || pocketCompletionLock)
-            }
-        }
         GroupLabel(stringResource(R.string.settings_pace))
         GroupCard {
             Column(Modifier.fillMaxWidth().focusHighlightTarget(SettingsFocusKey.OPERATING_PACE)) {
@@ -144,26 +178,19 @@ fun DuringWorkScreen(
                 onClick = onOpenAppPace,
             ) { RowChevron() }
         }
-        // 锁屏时:运行本机任务的独立开关 + 共用的锁屏凭据编辑区(脚注说清与远程开关互不影响)
-        deviceAccess?.let { DeviceAccessSection(it, localTasks = true) }
-        GroupLabel(stringResource(R.string.settings_work_group_more))
+        GroupLabel(stringResource(R.string.settings_advanced_other))
         GroupCard {
-            ListRow(
-                MikaIcons.Chart, stringResource(R.string.settings_usage_limits),
-                subtitle = stringResource(R.string.settings_usage_limits_sub), first = true,
-                onClick = onOpenUsageLimits,
-                modifier = Modifier.testTag("work-usage-limits"),
-            ) { RowChevron() }
             // 允许外部脚本经广播建定时任务;默认关,开着时仍受每分钟限流并标记来源
             ListRow(
                 MikaIcons.Code, stringResource(R.string.settings_external_schedule),
-                stringResource(R.string.settings_external_schedule_sub),
+                stringResource(R.string.settings_external_schedule_sub), first = true,
                 onClick = { onExternalSchedule(!externalSchedule) },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.EXTERNAL_SCHEDULE),
             ) {
                 MikaSwitch(externalSchedule, onExternalSchedule, Modifier.testTag("work-external-schedule"))
             }
         }
+        FooterNote(stringResource(R.string.models_advanced_note))
     }
 }
 

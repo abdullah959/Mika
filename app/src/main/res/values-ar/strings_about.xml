@@ -128,4 +128,6 @@
     <string name="licenses_note_onnx">مربوط ثابتًا داخل sherpa-onnx؛ محرك الاستدلال للتعرّف دون اتصال. %1$s</string>
     <string name="licenses_note_voice_pack">غير مضمّن في الحزمة؛ يُحفظ على الهاتف بعد تنزيل حزمة الصوت. %1$s</string>
     <string name="licenses_note_models_dev">بيانات النماذج المضمّنة (السياق والرؤية واستدعاء الأدوات والتفكير) مولّدة من بياناته. %1$s</string>
+    <string name="about_update_download_size">تنزيل التحديث · %1$s</string>
+    <string name="about_update_wifi_hint">يُنزَّل تلقائيًا عند الاتصال بشبكة Wi-Fi</string>
 </resources>
