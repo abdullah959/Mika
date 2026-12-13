@@ -276,3 +276,111 @@ scroll, and reply latency before judging final speed.
 
 Confirmed spelling is **Nusa Agent**, display name **Nusa** (supersedes
 the earlier "Nusai" spelling everywhere).
+
+## Smart mode (Abdullah idea, 2026-12-13)
+
+One clear toggle: **Smart mode**. ON: OpenCode runtime starts and drives
+the work (Plan/Code and general tasks) through ACP, Nusa UI renders it.
+OFF: OpenCode stops/sleeps and Nusa's own native harness works alone,
+fast and light. Both engines must be good: native harness gets the loop
+fix and reliability work so it performs well and does not make mistakes
+when Smart is off; Smart ON must not be the only usable path.
+Caveat: OpenCode doing *everything* including phone control needs the
+MCP bridge exposing Nusa phone tools to OpenCode with per-tool approval;
+until that bridge exists, Smart ON covers coding/general/file/web work
+and phone-control tasks route to the native harness. Toggle state is
+visible in the chat bar, session survives toggling, and Smart ON shows
+runtime status + elapsed timer.
+
+## Abdullah feedback 2026-12-13 (after latest Mika update)
+
+- Biggest loop problem seems fixed upstream: work no longer stops.
+- But tool calls start slower than before.
+- When Abdullah names a specific/specialist tool, Mika does not use
+  it; it does something else instead.
+- Mika needs to verify itself first before acting/answering.
+Nusa requirements from this: fast tool-call start (measure time to
+first tool call), tool-choice obedience (a user-named tool is used, or
+Mika explains why not before substituting), and verify-before-act /
+verify-before-answer checks in the native harness. Sol should check
+what upstream changed in the loop during sync so Nusa keeps the fix.
+
+## Fix list from Abdullah screenshot/feedback 2026-12-13 17:35
+
+Evidence: Mika first confidently claimed it used its new fetch tool
+(not MCP), then in the next message said it has no record of the 15
+political news sources and cannot say whether fetch or MCP was used.
+Abdullah: fetch tool took very long to use; memory system feels weak.
+He is telling Muse everything because Muse will do the next work.
+
+Nusa fixes required:
+1. Tool audit trail: every tool call logged (tool name, time, duration,
+   result) and visible in a process card; the agent answers "which
+   tool did you use" from the log, never from guessing. No confident
+   claim then contradiction.
+2. Memory strength: durable memory file + search before answering
+   about past work; if no record, say so first, not after claiming.
+   Session/tool history must be retrievable across chats.
+3. Fetch speed: parallel fetch for many links, timeout + retry with
+   clear progress, cache; measure and show per-link status instead of
+   one long silent wait.
+4. Consistency check before answering: verify claim against tool log
+   and memory (verify-before-answer already in Task B criteria).
+
+## MCP connection reliability (Abdullah, 2026-12-13 17:43)
+
+Original Mika: connecting some MCP servers sometimes fails. Unknown
+yet how Nusa build behaves (untested). If it is a real problem, fix it:
+- Diagnose first: reproduce with Abdullah's MCP server configs (names/
+  transports only, no secrets in chat), check stdio vs HTTP/SSE,
+  auth headers, timeout, Alpine/proot process spawn, Node/npx cache.
+- MCP manager UX: test-connection button, clear error reason card
+  (not silent failure), retry with backoff, per-server status + logs,
+  tool list shown after connect, reconnect on app restart.
+- Acceptance: Abdullah's previously failing MCP servers connect, or
+  the exact external reason is proven with evidence.
+
+## Sol progress report 2026-12-13 17:47 (via Abdullah)
+
+Task A done/pushed: chore/upstream-sync-v0.1.59 commit db9088b,
+upstream ade9f0776, no conflicts, plan/LICENSE/NOTICE intact, sidebar
+shortcuts/reorder/pin/chat search present, 4 CI jobs pass (run
+49112425546). Task B phase1/loop-reliability commit 3a83be1:
+regression first (6 new tests failed among 5373 core tests), then fix:
+narration auto-continues in task mode, finish_task needs nonblank
+summary + successful tool-call evidence ID from this run (fabricated
+IDs rejected), max 3 nudges then explicit incomplete failure, 180s
+model timeout; 10 new tests, core/CLI/relay pass, Android check +
+independent review pending. Task C not started; no branch merged.
+Muse review still required before Abdullah tests.
+
+## Token burn (Abdullah screenshots 2026-12-13 18:57)
+
+"How it went" shows 22s / 4 steps / 214K tokens for a past-task search,
+and per-step model time ~20s while action time is milliseconds. Mika
+narrates at every step (hidden unless process opened) and apparently
+resends large context/tool results each step. Abdullah suspects heavy
+token burn — screenshots support it.
+Nusa fixes: minimal/no per-step narration in task mode (status card
+instead), batch parallel tool calls in one step, compact context
+(summarise tool results, don't resend full pages), cache, cheaper
+model for routine steps, visible token/cost counter per task with
+budget cap, and report model-time vs action-time in process card.
+Acceptance: same 15-source fetch task measured before/after tokens.
+Owner: Muse (Abdullah assigned 2026-12-13: "Ai fix ta tumi korbe").
+
+## Update 2026-12-13 evening
+- Review done: Task A PASS; Task B PASS-with-fixes (answer-only
+  no-evidence finish, Abdullah decided OpenChamber-style modes:
+  Build/Code = chat + action when needed; Plan = answer/plan only,
+  cannot act; tool call only when needed). Task C not started.
+- Button plan 1: remove top-right voice button, move new chat to
+  top-right (left menu only, right new chat + three-dot).
+- Button plan 2: Temporary chat in three-dot menu; visual
+  difference = C, banner under top bar. App close / leaving session
+  deletes it; no history/memory.
+- Templates: full-screen, original UI from source, not chat cards.
+  Approved template: nusa-chat-template.
+- Plan/Code mode implementation still needed (not in Mika):
+  mode toggle + permission rules native first, OpenCode engine
+  Phase 2.
