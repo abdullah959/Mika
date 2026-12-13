@@ -93,12 +93,20 @@ An independent follow-up review found two P1 risks before owner testing:
    fixture now provides `finishTask` with validation of successful evidence
    IDs, and affected tests use explicit completion where required.
 
-The local remediation also excludes `phone_wait`, `phone_event`, and
+CI run `49151919433` at remediation commit `e87c423ec` passed core and relay,
+but failed Android and CLI because the four new English-only fallback strings
+were incorrectly treated as required translations for every locale. They are
+now explicitly marked `translatable="false"`, following the project's
+existing resource convention; Android locale and translation checks can then
+use the default English text.
+
+The committed loop/test remediation also excludes `phone_wait`, `phone_event`, and
 `web_wait_for` from completion evidence, adds localized structured failures
 for stalled product tasks, records accepted/rejected `finish_task` calls in
-the run timeline, and adds focused regression tests. It is not yet committed,
-CI-validated, or re-reviewed. It must be committed and pass CI, then be sent
-for Muse review before Abdullah tests. Explicit remaining review follow-ups
+the run timeline, and adds focused regression tests. Commit `e87c423ec` is
+pushed, but its CI failed on the resource metadata described above. The locale
+metadata fix is still local and must be committed and pass CI before Muse
+re-review and Abdullah testing. Explicit remaining review follow-ups
 include `spawn_agent` and eval-run behavior; invalid/mixed-surface batch
 evidence; pending-goal rejection; steering immediately before acceptance;
 confirming legacy mode does not offer `finish_task`; and failed single-action
