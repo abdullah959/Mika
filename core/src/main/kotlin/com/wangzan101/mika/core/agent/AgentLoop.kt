@@ -648,7 +648,7 @@ class AgentLoop(
             track.after(null, ok = false, guard = false, changed = null, recovery = false, app = null)
             recordReply(null)
             // 模型给出最终回答时,先收下在途的用户插话,再决定是否交出回答。
-            if (keepFinished(history, inbox)) return null
+            if (keepFinished(history, inbox)) { completion.invalidateEvidence(); return null }
             if (explicitTaskCompletion && !explicit) return continueTask(step)
             // 空回复、被输出上限截断的半截话不是回答:提醒一次,再这样就结束
             if (text.isEmpty() || stopReason == StopReason.MaxTokens) {
@@ -699,7 +699,7 @@ class AgentLoop(
             val result = conclude(task, text, step, currentFacts, history)
             if (result != null) {
                 // 交出之前还有插话(核对、整理来源时到的):不收尾,带着它接着做;没有就关上收件箱,之后的话才是下一件事
-                if (inbox?.closeUnlessSteered() == false) { keepFinished(history, inbox); return null }
+                if (inbox?.closeUnlessSteered() == false) { keepFinished(history, inbox); completion.invalidateEvidence(); return null }
                 return result
             }
             return null
@@ -745,6 +745,10 @@ class AgentLoop(
                     noteVerdicts = { s, sub, v ->
                         // 和单步一样计卡住提醒与同一段字的重复输入
                         val typed = StuckAdvice.typedText(tools.verb(s.tool), parseArgs(s.argsJson), sub?.content)
+                        if (sub != null) {
+                            completion.actionExecuted()
+                            completion.observed(first, sub.content)
+                        }
                         stuckAdvice(v, typed)
                     })
                 if (end != null) return end

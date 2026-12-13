@@ -9,6 +9,8 @@ import com.wangzan101.mika.core.run.record.RunSink
 import com.wangzan101.mika.core.tool.FakeScreen
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
@@ -82,5 +84,29 @@ class TaskCompletionTest {
         val result = AgentLoop(m, toolDispatcher(FakeScreen()), "BASE").run("Hello")
         assertTrue(result is TaskState.Succeeded)
         assertEquals(1, m.requests.size)
+    }
+
+    @Test fun questionWaitsForOwnerInsteadOfWatchdogTimingOut() = runTest {
+        val m = FakeModel(call("question", "ask_user", """{"prompt":"Which app list do you need?"}"""),
+            call("apps", "phone_list_apps"), finish())
+        val agent = loop(m)
+        val pending = async { agent.run("List installed apps") }
+        runCurrent()
+        assertTrue(agent.state.value is TaskState.WaitingInput)
+        assertTrue(agent.answerInput("All installed apps"))
+        assertTrue(pending.await() is TaskState.Succeeded)
+    }
+
+    @Test fun actionResetsNarrationBudget() = runTest {
+        val m = FakeModel(text("Checking."), text("Checking."), text("Checking."),
+            call("apps", "phone_list_apps"), text("Preparing the result."), finish())
+        assertTrue(loop(m).run("List installed apps") is TaskState.Succeeded)
+        assertEquals(6, m.requests.size)
+    }
+
+    @Test fun progressOnlyCallsCannotAvoidNarrationCap() = runTest {
+        val m = FakeModel(call("progress", "task_progress", """{"complete":true}"""), repeatLast = true)
+        assertTrue(loop(m).run("List installed apps") is TaskState.Failed)
+        assertEquals(4, m.requests.size)
     }
 }

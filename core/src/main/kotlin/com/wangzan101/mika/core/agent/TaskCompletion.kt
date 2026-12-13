@@ -17,6 +17,8 @@ internal class TaskCompletion {
         if (content["ok"] == JsonPrimitive(true) && call.name !in NON_EVIDENCE) evidence += call.id
     }
 
+    fun invalidateEvidence() { evidence.clear() }
+
     fun actionExecuted() { nudges = 0 }
 
     fun summary(call: Part.ToolCall): String? = runCatching {
