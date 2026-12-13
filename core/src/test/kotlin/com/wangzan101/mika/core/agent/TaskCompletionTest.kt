@@ -67,7 +67,7 @@ class TaskCompletionTest {
 
     @Test fun stuckModelRequestSurfacesTimeout() = runTest {
         val m = object : com.wangzan101.mika.core.model.ChatModel {
-            override val capabilities = com.wangzan101.mika.core.model.Capabilities(toolCalls = true, vision = false)
+            override val capabilities = com.wangzan101.mika.core.model.Capabilities(toolCalls = true, vision = false, contextTokens = 128_000, reasoning = false)
             override suspend fun complete(system: String, messages: List<com.wangzan101.mika.core.model.Message>, tools: List<com.wangzan101.mika.core.model.ToolSpec>): ModelReply = awaitCancellation()
         }
         val events = mutableListOf<RunEvent>()
