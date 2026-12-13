@@ -7,6 +7,23 @@ import com.wangzan101.mika.core.model.StopReason
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.run.record.RunSink
 import com.wangzan101.mika.core.tool.FakeScreen
+import com.wangzan101.mika.core.model.Capabilities
+import com.wangzan101.mika.core.model.ChatModel
+import com.wangzan101.mika.core.model.Message
+import com.wangzan101.mika.core.model.ToolSpec
+import com.wangzan101.mika.core.run.RunInbox
+import com.wangzan101.mika.core.run.RunInput
+import com.wangzan101.mika.core.run.RunSpec
+import com.wangzan101.mika.core.run.RunId
+import com.wangzan101.mika.core.screen.uistate.ScreenPort
+import com.wangzan101.mika.core.screen.uistate.ScreenSnapshot
+import com.wangzan101.mika.core.screen.uistate.UiElement
+import com.wangzan101.mika.core.safety.gate.ConfirmationGate
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.async
@@ -108,5 +125,85 @@ class TaskCompletionTest {
         val m = FakeModel(call("progress", "task_progress", """{"complete":true}"""), repeatLast = true)
         assertTrue(loop(m).run("List installed apps") is TaskState.Failed)
         assertEquals(4, m.requests.size)
+    }
+
+    @Test fun steeringBetweenStepsRejectsEarlierEvidence() = runTest {
+        val inbox = RunInbox()
+        var steered = false
+        val sink = object : RunSink {
+            override fun event(e: RunEvent) {
+                if (!steered && e is RunEvent.ToolResult && e.callId == "apps") {
+                    steered = true
+                    runBlocking { inbox.send(RunInput.Steer("revision", "List only system apps instead")) }
+                }
+            }
+        }
+        val model = FakeModel(call("apps", "phone_list_apps"), finish(), repeatLast = true)
+        val agent = AgentLoop(model, toolDispatcher(FakeScreen()), "BASE", maxSteps = 8,
+            reviewFinalAnswer = false, explicitTaskCompletion = true, sink = sink)
+        val result = agent.run(RunSpec(RunId("steer-between"), "List installed apps", "thread"), inbox)
+        assertTrue(steered)
+        assertTrue("Old evidence must not finish a revised request: $result", result is TaskState.Failed)
+    }
+
+    @Test fun interruptedRequestRejectsEarlierEvidence() = runTest {
+        val inbox = RunInbox()
+        val entered = CompletableDeferred<Unit>()
+        var cancelled = false
+        var requests = 0
+        val model = object : ChatModel {
+            override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 128_000, reasoning = false)
+            override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply =
+                when (++requests) {
+                    1 -> call("apps", "phone_list_apps")
+                    2 -> { entered.complete(Unit); try { awaitCancellation() } finally { cancelled = true } }
+                    else -> finish()
+                }
+        }
+        val agent = loop(model, maxSteps = 8)
+        val pending = async { agent.run(RunSpec(RunId("steer-interrupted"), "List installed apps", "thread"), inbox) }
+        entered.await()
+        inbox.send(RunInput.Steer("revision", "List only system apps instead"))
+        val result = pending.await()
+        assertTrue(cancelled)
+        assertTrue("Interrupted request must invalidate previous evidence: $result", result is TaskState.Failed)
+    }
+
+    private fun batch(vararg steps: String) = call("batch", "do_steps", """{"steps":[${steps.joinToString(",")}]}""")
+    private fun batchLoop(model: ChatModel, screen: ScreenPort = FakeScreen(), events: MutableList<RunEvent> = mutableListOf()) =
+        AgentLoop(model, toolDispatcher(screen), "BASE", maxSteps = 8, flags = SpeedFlags(batchSteps = true),
+            confirmations = ConfirmationGate(), reviewFinalAnswer = false, explicitTaskCompletion = true,
+            sink = object : RunSink { override fun event(e: RunEvent) { events += e } })
+
+    @Test fun failedBatchCannotFinishUsingSuccessfulPrefix() = runTest {
+        val model = FakeModel(batch("""{"tool":"phone_back","args":{}}""",
+            """{"tool":"phone_back","args":{},"expect":"Never present","timeout_s":1}"""), finish("batch"), repeatLast = true)
+        val events = mutableListOf<RunEvent>()
+        val result = batchLoop(model, events = events).run("Go back twice and check the result")
+        val batchResult = events.filterIsInstance<RunEvent.ToolResult>().single { it.callId == "batch" }
+        assertEquals(JsonPrimitive(false), Json.parseToJsonElement(batchResult.resultJson).jsonObject["ok"])
+        assertTrue("Failed batch must not be completion evidence: $result", result is TaskState.Failed)
+    }
+
+    @Test fun permissionBlockedBatchCannotFinishUsingSuccessfulPrefix() = runTest {
+        val screen = object : ScreenPort by FakeScreen() {
+            private fun shown() = ScreenSnapshot("checkout", "com.shop", listOf(
+                UiElement("@e1", "button", "Submit order", 972, 2280, listOf(800, 900, 999, 999), null, true, false, false)
+            ), 1080, 2400)
+            override suspend fun snapshot() = shown()
+            override suspend fun peek() = shown()
+        }
+        val model = FakeModel(batch("""{"tool":"phone_back","args":{}}""",
+            """{"tool":"phone_tap","args":{"x":900,"y":950}}"""), finish("batch"), repeatLast = true)
+        val events = mutableListOf<RunEvent>()
+        val result = batchLoop(model, screen, events).run("Go back and submit the order")
+        val batchResult = events.filterIsInstance<RunEvent.ToolResult>().single { it.callId == "batch" }
+        assertEquals(JsonPrimitive("confirmation_required"), Json.parseToJsonElement(batchResult.resultJson).jsonObject["error"])
+        assertTrue("Permission-blocked batch must not be completion evidence: $result", result is TaskState.Failed)
+    }
+
+    @Test fun successfulBatchCanFinish() = runTest {
+        val model = FakeModel(batch("""{"tool":"phone_back","args":{}}"""), finish("batch"))
+        assertTrue(batchLoop(model).run("Go back") is TaskState.Succeeded)
     }
 }
