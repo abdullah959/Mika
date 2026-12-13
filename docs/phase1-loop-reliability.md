@@ -71,5 +71,14 @@ the shared steering-consumption helper (including interrupted requests), and
 admits the outer batch ID only from the final successful batch result. A
 successful prefix still resets the continuation budget but supplies no outer
 batch evidence. Existing permission gates are preserved.
-Corrected-head CI and follow-up review are pending. No device reliability claim
-is made before Muse review and Abdullah's testing.
+Follow-up source review of `df528a01a` confirmed both P1 findings resolved and
+found no new important issues. It checked shared steering consumption, final
+handoff races, complete batch results, permission gates and sequential run
+reuse. The reviewer ran no tests. Corrected-head CI run
+https://github.com/abdullah959/Mika/actions/runs/49125042536 is pending.
+That corrected run passed Android, CLI and relay; core reported 5,381 tests,
+one failure and one skipped. The remaining failure was the permission fixture:
+the existing English risk detector recognizes "Pay now", whereas "Submit order"
+did not activate a payment gate. The fixture now uses the recognized payment
+label, preserving the existing permission policy. A further CI run is required.
+No device reliability claim is made before Muse review and Abdullah's testing.

@@ -188,7 +188,7 @@ class TaskCompletionTest {
     @Test fun permissionBlockedBatchCannotFinishUsingSuccessfulPrefix() = runTest {
         val screen = object : ScreenPort by FakeScreen() {
             private fun shown() = ScreenSnapshot("checkout", "com.shop", listOf(
-                UiElement("@e1", "button", "Submit order", 972, 2280, listOf(800, 900, 999, 999), null, true, false, false)
+                UiElement("@e1", "button", "Pay now", 972, 2280, listOf(800, 900, 999, 999), null, true, false, false)
             ), 1080, 2400)
             override suspend fun snapshot() = shown()
             override suspend fun peek() = shown()
