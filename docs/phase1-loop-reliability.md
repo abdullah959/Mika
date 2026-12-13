@@ -1,0 +1,61 @@
+# Task B: loop reliability design and evidence
+
+## Intent and approach
+
+Implement the owner's supplied P0 requirement inside the existing Kotlin loop.
+Product task loops (`reviewFinalAnswer = false`) require an explicit completion
+call; legacy evaluation loops retain their current answer-review contract.
+The normal front-desk conversation remains unchanged. A session-local
+`finish_task` control call carries a nonblank summary and evidence references
+to successful tool-call IDs from this run. It performs no phone/file action.
+Existing permission gates and `ask_user` continue unchanged.
+
+Alternatives considered: intent-text matching is language-dependent and misses
+novel narration; accepting any nonempty text reproduces the current bug.
+An explicit control call makes completion deterministic without another model.
+
+Three consecutive non-action replies receive internal continuation notices.
+The fourth surfaces a clear Model failure and recorded stall event. This bounds
+extra model cost while allowing recovery from a single missed tool call.
+A 180-second model-request watchdog surfaces TimeLimit failure; it does not
+wrap legitimate user/permission waits or tool execution. Existing action guards
+and NewDataTracker retain responsibility for repeated ineffective tool actions.
+No silent model/provider switch, permission overhaul or runtime work is added.
+
+## Root cause at synced base db9088b27
+
+- `core/.../agent/AgentLoop.kt:587`: no action call routes to `handleAnswer`.
+- `AgentLoop.kt:613`: only empty/truncated replies receive the normal nudge.
+- `AgentLoop.kt:637`: `beforeAccept` defaults to acceptance.
+- `AgentLoop.kt:658`: plain nonempty narration reaches `conclude`.
+- `core/.../agent/AgentLoopFinish.kt:100–103`: when reviewFinalAnswer is false,
+  sources are collected and the text is returned as Succeeded without proving
+  an action or completion. The final-turn path at :176 can also do this.
+- `app/.../task/RunAgentStage.kt:126` and `RunToolStage.kt:130` select that
+  product path. Parent and child task loops both inherit the new control policy.
+
+## Implementation plan
+
+- [ ] Add regression tests using the real AgentLoop and scripted model boundary:
+  narration then action then explicit finish; explicit finish ends; four
+  narration replies fail; stalled request fails with virtual time; unsupported
+  evidence and step-limit closeout cannot claim success; legacy answer path works.
+- [ ] Push tests first and run core CI on GitHub to observe expected failures.
+- [ ] Add a focused TaskCompletion control/parser; offer it only in task mode,
+  guard no-tool completion and model waits, and keep explicit finish subject to
+  existing unread-result, language, steer and conclusion checks.
+- [ ] Run core and app checks on GitHub, report exact result/failures, verify
+  diff and source preservation, push reviewable branch. No merge.
+
+## Review focus
+
+Evidence IDs must originate in successful results of the current run; malformed
+finish, truncated replies, task_progress-only replies, exhausted step budgets,
+steering/cancellation and a real ask_user wait must not bypass the policy.
+Narration counters reset only after an executed action. Text arrival alone does
+not satisfy the watchdog: requests have a bounded total duration.
+
+## Validation
+
+Pending GitHub test runs. No device reliability claim is made before Muse review
+and Abdullah's testing.
