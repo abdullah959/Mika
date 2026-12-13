@@ -749,7 +749,7 @@ class AgentLoop(
                         // 和单步一样计卡住提醒与同一段字的重复输入
                         val typed = StuckAdvice.typedText(tools.verb(s.tool), parseArgs(s.argsJson), sub?.content)
                         if (sub != null) {
-                            completion.actionExecuted()
+                            completion.actionExecuted(s.tool)
                         }
                         stuckAdvice(v, typed)
                     })
@@ -827,7 +827,7 @@ class AgentLoop(
                 is ActionOutcome.Ran -> action
             }
             val exec = ran.exec
-            completion.actionExecuted()
+            completion.actionExecuted(first.name)
             completion.observed(first, exec.content)
             val noNewData = newData.after(verb, exec)
             if (noNewData) emit(RunEvent.State(now(), "no_new_data", NewDataTracker.LIMIT.toString()))

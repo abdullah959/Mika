@@ -222,6 +222,33 @@ class TaskCompletionTest {
         assertTrue(batchLoop(model).run("Go back") is TaskState.Succeeded)
     }
 
+    @Test fun answerOnlyTaskFinishesWithNoToolNeededReason() = runTest {
+        val m = FakeModel(call("finish", "finish_task",
+            """{"summary":"Dhaka is the capital of Bangladesh.","evidence":[],"no_tool_needed":"Plain knowledge question; no tool required."}"""))
+        val result = loop(m).run("What is the capital of Bangladesh?")
+        assertTrue(result is TaskState.Succeeded)
+        assertEquals("Dhaka is the capital of Bangladesh.", (result as TaskState.Succeeded).answer)
+        assertEquals(1, m.requests.size)
+    }
+
+    @Test fun answerOnlyFinishWithoutReasonIsRejected() = runTest {
+        val m = FakeModel(call("finish", "finish_task",
+            """{"summary":"Dhaka.","evidence":[]}"""), repeatLast = true)
+        assertTrue(loop(m).run("What is the capital of Bangladesh?") is TaskState.Failed)
+    }
+
+    @Test fun actionTakenWithoutEvidenceCannotUseAnswerOnlyFinish() = runTest {
+        val m = FakeModel(call("apps", "phone_list_apps"),
+            call("finish", "finish_task",
+                """{"summary":"Listed installed apps.","evidence":[],"no_tool_needed":"No tool needed."}"""),
+            repeatLast = true)
+        val events = mutableListOf<RunEvent>()
+        val result = loop(m, events).run("List installed apps")
+        assertTrue("Action taken must require evidence: $result", result is TaskState.Failed)
+        val finishEvent = events.filterIsInstance<RunEvent.ToolResult>().first { it.callId == "finish" }
+        assertEquals(JsonPrimitive(false), Json.parseToJsonElement(finishEvent.resultJson).jsonObject["ok"])
+    }
+
     @Test fun successfulWaitCallsAreNotCompletionEvidence() {
         for (tool in listOf("phone_wait", "phone_event", "web_wait_for", "wait")) {
             val completion = TaskCompletion()
