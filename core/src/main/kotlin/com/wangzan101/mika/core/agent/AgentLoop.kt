@@ -66,10 +66,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -186,6 +189,8 @@ class AgentLoop(
     /** 这一轮用的人格(名字 · 修订号);只写进运行记录,不参与提示词拼装。没有人格为 null。 */
     internal val personaLabel: String? = null,
     internal val stages: TaskStages? = null,
+    /** Product task mode requires explicit completion; chat/evaluation callers may keep text answers. */
+    internal val explicitTaskCompletion: Boolean = false,
 ) {
     init {
         require(maxSteps > 0) { "maxSteps must be positive" }
@@ -404,21 +409,24 @@ class AgentLoop(
 
         fun recordPromptVersion(): List<String> {
             // 提示词版本按每组都展开的样子算:同一版提示词不因这次展开了哪几组而不同
-            val everything = tools.offeredNow(extra, all = true).filter(::keep)
-            emit(RunEvent.PromptVersion(now(), PromptVersion.of(SystemPrompt.assemble(basePrompt, tools.promptSections(everything, all = true)), everything)))
+            val everything = tools.offeredNow(extra, all = true).filter(::keep) + completionSpecs()
+            emit(RunEvent.PromptVersion(now(), PromptVersion.of(SystemPrompt.assemble(taskPrompt(), tools.promptSections(everything, all = true)), everything)))
             return everything.map { it.name }
         }
 
         // 每次问模型之前:展开了新的组时,工具和系统提示词跟着换;没展开就一字不变
         fun refresh() {
-            val offer = tools.offeredNow(extra).filter(::keep)
+            val offer = tools.offeredNow(extra).filter(::keep) + completionSpecs()
             if (offer == current) return
             current = offer
-            caller.systemPrompt = SystemPrompt.assemble(basePrompt, tools.promptSections(current))
+            caller.systemPrompt = SystemPrompt.assemble(taskPrompt(), tools.promptSections(current))
             (tools.expanded - openGroups).forEach { emit(RunEvent.State(now(), "tools_opened", it)) }
             openGroups = tools.expanded
         }
     }
+
+    internal fun completionSpecs() = if (!explicitTaskCompletion) emptyList() else listOf(TaskCompletion.SPEC)
+    private fun taskPrompt() = if (!explicitTaskCompletion) basePrompt else "$basePrompt\n\n${TaskCompletion.INSTRUCTIONS}"
 
     internal suspend fun loop(raw: String, rawPrior: List<Turn>, inbox: RunInbox?): TaskState {
         openingMarks = mutableListOf("start" to now())
@@ -462,6 +470,17 @@ class AgentLoop(
         private var note = ""
         private var emptyNudged = false
         private var progressOnlyTurns = 0
+        private val completion = TaskCompletion()
+
+        private fun continueTask(step: Int): TaskState? {
+            val reminder = completion.nudge() ?: return stalled(
+                "Nusa made no progress after ${TaskCompletion.MAX_NUDGES} continuation reminders. " +
+                    "The task is incomplete. Retry with another model or clarify the next step.")
+            emit(RunEvent.State(now(), "task_continuing", reminder))
+            history += ctx.notice("task_continuing", reminder)
+            _state.value = TaskState.Running(step, "Continuing: waiting for an action or explicit completion.", progress = progress.state(step))
+            return null
+        }
         private var truncatedCallTurns = 0
         // 调过工具才有可核对的材料;交给用户付款和放行过对外动作一样,回答要另请核查
         private var acted = false
@@ -531,7 +550,13 @@ class AgentLoop(
             tools.manualControl?.awaitAutomatic()
             val controlVersion = tools.manualControl?.version
             val routed = try {
-                routedOrRedirect(inbox, history, offer.current, track, step, { asked = it }, previewFor(step))
+                if (!explicitTaskCompletion) routedOrRedirect(inbox, history, offer.current, track, step, { asked = it }, previewFor(step))
+                else withTimeout(TaskCompletion.MODEL_TIMEOUT_MS) {
+                    routedOrRedirect(inbox, history, offer.current, track, step, { asked = it }, previewFor(step))
+                }
+            } catch (e: TimeoutCancellationException) {
+                currentCoroutineContext().ensureActive()
+                return stalled("The model request made no progress to completion for 180 seconds. The task is incomplete; retry or change model.", FailKind.TimeLimit)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -584,6 +609,19 @@ class AgentLoop(
                 return null
             }
             truncatedCallTurns = 0
+            if (explicitTaskCompletion && first?.name == TaskCompletion.NAME) {
+                val summary = completion.summary(first)
+                val pendingGoals = progress.plan.criteria.isNotEmpty() && !progress.plan.complete
+                val accepted = summary != null && !pendingGoals && calls.actions.size == 1
+                history += calls.results(Part.ToolResult(first.id,
+                    buildJsonObject { put("ok", accepted); if (!accepted) put("error", "completion_requires_summary_and_current_evidence") }.toString(), !accepted))
+                if (!accepted) {
+                    recordReply(null)
+                    return continueTask(step)
+                }
+                history += ctx.notice("completion_evidence", "Completion references successful calls from this run: " + first.argsJson.let { parseArgs(it)["evidence"].toString() })
+                return handleAnswer(step, calls, summary!!, reply.stopReason, ::recordReply, explicit = true)
+            }
             return if (first == null) {
                 handleAnswer(step, calls, text, reply.stopReason, ::recordReply)
             } else {
@@ -598,10 +636,12 @@ class AgentLoop(
             text: String,
             stopReason: StopReason,
             recordReply: (String?) -> Unit,
+            explicit: Boolean = false,
         ): TaskState? {
-            if (!calls.isEmpty) {
+            if (!calls.isEmpty && !explicit) {
                 recordReply(null)
                 history += calls.results()
+                if (explicitTaskCompletion) return continueTask(step)
                 if (++progressOnlyTurns >= 3) return StopRules.noAnswer()
                 return null
             }
@@ -609,6 +649,7 @@ class AgentLoop(
             recordReply(null)
             // 模型给出最终回答时,先收下在途的用户插话,再决定是否交出回答。
             if (keepFinished(history, inbox)) return null
+            if (explicitTaskCompletion && !explicit) return continueTask(step)
             // 空回复、被输出上限截断的半截话不是回答:提醒一次,再这样就结束
             if (text.isEmpty() || stopReason == StopReason.MaxTokens) {
                 val n = TurnPolicy.afterEmpty(emptyNudged, truncated = text.isNotEmpty()) ?: return StopRules.noAnswer()
@@ -707,7 +748,7 @@ class AgentLoop(
                         stuckAdvice(v, typed)
                     })
                 if (end != null) return end
-                if (progress.plan.complete) return finalTurn(task, history, offer.current, step + 1, labels, place, recorder, facts(), inbox, progress, Closeout.Completed)
+                if (!explicitTaskCompletion && progress.plan.complete) return finalTurn(task, history, offer.current, step + 1, labels, place, recorder, facts(), inbox, progress, Closeout.Completed)
                 return null
             }
 
@@ -780,6 +821,8 @@ class AgentLoop(
                 is ActionOutcome.Ran -> action
             }
             val exec = ran.exec
+            completion.actionExecuted()
+            completion.observed(first, exec.content)
             val noNewData = newData.after(verb, exec)
             if (noNewData) emit(RunEvent.State(now(), "no_new_data", NewDataTracker.LIMIT.toString()))
             if (verb == Verb.HandToUser && (args["reason"] as? JsonPrimitive)?.contentOrNull == PAYMENT) paymentHandedOver = true
@@ -831,7 +874,7 @@ class AgentLoop(
                 // 同一份知识不会重复注入
                 is KnowledgeLookup.Site -> if (visitedSites.add(lookup.host)) injectKnowledge(history, knowledge?.byDomain(lookup.host), null)
             }
-            if (progress.plan.complete) return finalTurn(task, history, offer.current, step + 1, labels, place, recorder, facts(), inbox, progress, Closeout.Completed)
+            if (!explicitTaskCompletion && progress.plan.complete) return finalTurn(task, history, offer.current, step + 1, labels, place, recorder, facts(), inbox, progress, Closeout.Completed)
             if (noNewData) return finalTurn(task, history, offer.current, step + 1, labels, place, recorder, facts(), inbox, progress, Closeout.NoNewData)
             return null
         }

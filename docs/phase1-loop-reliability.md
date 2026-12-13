@@ -3,7 +3,7 @@
 ## Intent and approach
 
 Implement the owner's supplied P0 requirement inside the existing Kotlin loop.
-Product task loops (`reviewFinalAnswer = false`) require an explicit completion
+Product task loops (`explicitTaskCompletion = true`) require an explicit completion
 call; legacy evaluation loops retain their current answer-review contract.
 The normal front-desk conversation remains unchanged. A session-local
 `finish_task` control call carries a nonblank summary and evidence references

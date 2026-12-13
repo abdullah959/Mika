@@ -22,7 +22,7 @@ class TaskCompletionTest {
         """{"summary":"Listed installed apps.","evidence":["$evidence"]}""")
     private fun loop(model: com.wangzan101.mika.core.model.ChatModel, events: MutableList<RunEvent> = mutableListOf(), maxSteps: Int = 10) =
         AgentLoop(model, toolDispatcher(FakeScreen()), "BASE", maxSteps = maxSteps,
-            reviewFinalAnswer = false, sink = object : RunSink {
+            reviewFinalAnswer = false, explicitTaskCompletion = true, sink = object : RunSink {
                 override fun event(e: RunEvent) { events += e }
             })
 

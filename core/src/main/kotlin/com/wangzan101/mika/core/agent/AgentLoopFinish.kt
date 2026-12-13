@@ -126,6 +126,11 @@ internal suspend fun AgentLoop.finalTurn(
     task: String, history: MutableList<Message>, specs: List<ToolSpec>, step: Int, labels: Map<String, String>, place: Place?, recorder: ActionRecorder,
     facts: ReviewFacts, inbox: RunInbox?, progress: TaskProgressTracker, closeout: Closeout = Closeout.StepLimit,
 ): TaskState {
+    // Exhaustion and repeated reads must never turn task narration into success.
+    if (explicitTaskCompletion) return stalled(
+        if (closeout == Closeout.NoNewData) "No new data was found. The task is incomplete; review the last results before retrying."
+        else "The task stopped without explicit completion and evidence. Review the last results before continuing.",
+        if (closeout == Closeout.StepLimit) FailKind.StepLimit else FailKind.Guard)
     fun acceptProgress(parsed: CompletionPlanBlock.Extracted) = progress.acceptParsed(parsed, step)
     TurnPolicy.closeout(closeout, progress.state(step)).let { history += ctx.notice(it.source, it.text) }
     repeat(3) { attempt ->
