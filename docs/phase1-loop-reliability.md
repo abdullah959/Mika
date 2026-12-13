@@ -57,5 +57,19 @@ not satisfy the watchdog: requests have a bounded total duration.
 
 ## Validation
 
-Pending GitHub test runs. No device reliability claim is made before Muse review
-and Abdullah's testing.
+Initial implementation at `3a83be1ce` passed all four CI jobs in run
+https://github.com/abdullah959/Mika/actions/runs/49119793304.
+Independent review then found stale evidence after steering and premature outer
+batch evidence. Five additional regression tests at `301857230` reproduced
+both steering paths and both incomplete-batch cases: run
+https://github.com/abdullah959/Mika/actions/runs/49123234032 reported 5,381
+core tests, four expected failures and one skipped. The successful-batch case
+passed. This run demonstrates the bugs; it is not passing validation.
+
+The correction resets completion state at each run, invalidates evidence in
+the shared steering-consumption helper (including interrupted requests), and
+admits the outer batch ID only from the final successful batch result. A
+successful prefix still resets the continuation budget but supplies no outer
+batch evidence. Existing permission gates are preserved.
+Corrected-head CI and follow-up review are pending. No device reliability claim
+is made before Muse review and Abdullah's testing.

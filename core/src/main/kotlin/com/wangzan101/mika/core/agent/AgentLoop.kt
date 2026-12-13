@@ -222,6 +222,7 @@ class AgentLoop(
      * 语言提示和回答的语言检查按它;记忆、技能的引文收的是 [UserWords.said](还认他引的自己说过的话)。
      */
     internal var latestWords = ""
+    internal var completion = TaskCompletion()
 
     internal val _state = MutableStateFlow<TaskState>(TaskState.Idle)
     val state: StateFlow<TaskState> = _state.asStateFlow()
@@ -286,6 +287,7 @@ class AgentLoop(
         tokenBudget: Long? = null,
     ): TaskState {
         cancelRequested = false
+        completion = TaskCompletion()
         provenance = runProvenance
         user.begin(threadId, runProvenance, interaction)
         inbox?.bind(object : RunInbox.Handler {
@@ -470,7 +472,6 @@ class AgentLoop(
         private var note = ""
         private var emptyNudged = false
         private var progressOnlyTurns = 0
-        private val completion = TaskCompletion()
 
         private fun continueTask(step: Int): TaskState? {
             val reminder = completion.nudge() ?: return stalled(
@@ -747,7 +748,6 @@ class AgentLoop(
                         val typed = StuckAdvice.typedText(tools.verb(s.tool), parseArgs(s.argsJson), sub?.content)
                         if (sub != null) {
                             completion.actionExecuted()
-                            completion.observed(first, sub.content)
                         }
                         stuckAdvice(v, typed)
                     })
