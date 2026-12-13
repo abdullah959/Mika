@@ -75,7 +75,7 @@ class RunTimelineDeviceTest {
         model.awaitCall()
         model.feed("phone_observe", say = "看看设置首页")
         model.awaitCall()
-        model.answer("脚本演示:设置首页有网络、电池等。")
+        model.finishTask("The Settings home shows Network and Battery.", 2)
         assertNotNull(pollUntil(15_000) { DeviceTaskState.state.value as? TaskState.Succeeded })
         assertNotNull(pollUntil(15_000) { DeviceTaskState.busy.value.takeIf { !it } })
 

@@ -79,7 +79,7 @@ class SandboxTaskDeviceTest {
         val after = model.awaitCall()
         val result = lastToolResult(after)
         assertTrue(result, result.contains("\"output\":\"55\\n\""))
-        model.answer("55")
+        model.finishTask("55", 2)
         val end = awaitEnd()
         assertTrue("$end", end is TaskState.Succeeded && "55" in end.answer)
         // 任务卡片上显示过沙箱这一步
@@ -99,8 +99,9 @@ class SandboxTaskDeviceTest {
             val result = lastToolResult(model.awaitCall())
             assertTrue(result, result.contains("\"exitCode\":0"))
             assertTrue(result, result.contains("报表 (1).csv\\na;rm -rf /\\n\\\"q\\\"\\n"))
-            model.answer("好了")
-            assertNotNull(awaitEnd())
+            model.finishTask("Argument echo completed.", 1)
+            val end = awaitEnd()
+            assertTrue("$end", end is TaskState.Succeeded && end.answer == "Argument echo completed.")
         } finally {
             SkillsSync.extraForTests = emptyMap()
             runBlocking { SkillsSync.sync(SandboxDirs(context)) }

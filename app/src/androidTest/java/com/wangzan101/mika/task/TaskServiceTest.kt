@@ -99,7 +99,7 @@ class TaskServiceTest {
 
     private fun TaskState.running() = this !is TaskState.Succeeded && this !is TaskState.Failed && this !is TaskState.Cancelled
 
-    /** 开任务并让它在虚拟屏上打开设置,返回虚拟屏编号;此时模型正等着第二步。 */
+    /** Start a task, open Settings on its virtual display, and return the display ID. */
     private fun startWithSettingsOpen(): Int {
         start("测试任务")
         assertEquals(1, model.awaitCall().number)
@@ -112,12 +112,12 @@ class TaskServiceTest {
         return displayId
     }
 
-    /** 交出一个不带可核对值的回答,等任务结束:字面核对没有要对的,不另请核查,结局是办成。[appOpened] 只为调用处读起来清楚。 */
-    private fun finishAndAwait(@Suppress("UNUSED_PARAMETER") appOpened: Boolean = true) {
-        model.answer("done")
+    /** Explicitly finish using the successful first tool call, then wait for task cleanup. */
+    private fun finishAndAwait(evidenceCallNumber: Int = 1) {
+        model.finishTask("done", evidenceCallNumber)
         val end = pollUntil(15_000) { DeviceTaskState.state.value.takeIf { !it.running() } }
         assertTrue("${end ?: "still ${DeviceTaskState.state.value}"}", end is TaskState.Succeeded && end.answer == "done" && !end.doubtful)
-        // 状态先一步变成结束,恢复声音等收尾做完后 busy 才变回 false
+        // The terminal state arrives before cleanup releases the service's busy flag.
         pollUntil(10_000) { DeviceTaskState.busy.value.takeIf { !it } }
     }
 
@@ -128,8 +128,8 @@ class TaskServiceTest {
         sh("dumpsys power").lines().map { it.trim() }.firstOrNull { "'Mika:task'" in it }
 
     /**
-     * 产品路径上回答不另请核查(任务以 reviewFinalAnswer = false 运行):模型给的回答原样交出,结局是办成、未经核查;
-     * 主模型和轻量模型都收不到核查请求。核查本身的规则由核心的单元测试管。
+     * Product tasks skip final-answer review (reviewFinalAnswer = false): the completion summary is handed over
+     * unchanged and marked unreviewed. Neither the main nor light model receives a review request.
      */
     @Test
     fun answerHandedOverWithoutReview() {
@@ -151,9 +151,10 @@ class TaskServiceTest {
         assertEquals(1, model.awaitCall().number)
         model.feed("phone_observe")
         assertEquals(2, model.awaitCall().number)
-        model.answer("电量是 9731 毫安时")
+        val answer = "Battery capacity is 9731 mAh."
+        model.finishTask(answer, 1)
         val end = pollUntil(15_000) { DeviceTaskState.state.value.takeIf { !it.running() } }
-        assertTrue("$end", end is TaskState.Succeeded && end.answer == "电量是 9731 毫安时" && !end.reviewed && end.unconfirmed.isEmpty())
+        assertTrue("$end", end is TaskState.Succeeded && end.answer == answer && !end.reviewed && end.unconfirmed.isEmpty())
         assertEquals(0, lightChecks.get())
         assertEquals(0, model.verifierRequests.get())
         pollUntil(10_000) { DeviceTaskState.busy.value.takeIf { !it } }
@@ -173,7 +174,7 @@ class TaskServiceTest {
         assertEquals(-1, testTasks.agentDisplayId.value)
         assertEquals(null, DeviceTaskState.frames.value)
         assertEquals(null, DeviceTaskState.runs.value.single().phoneFrames.value)
-        finishAndAwait(appOpened = false)
+        finishAndAwait(evidenceCallNumber = 1)
         assertEquals(-1, testTasks.agentDisplayId.value)
 
         // 第一次 phone_launch_app 才建屏,而且只建一块。第二个任务有它自己的脚本模型,调用从 1 数起
@@ -255,7 +256,9 @@ class TaskServiceTest {
         opening.countDown()
         assertNotNull("Mika holds no screen wake lock while preparing", held)
         assertEquals(1, model.awaitCall().number)
-        finishAndAwait()
+        model.feed("knowledge_search", """{"query":"screen wake lock behavior"}""")
+        assertEquals(2, model.awaitCall().number)
+        finishAndAwait(evidenceCallNumber = 1)
     }
 
     /**
@@ -385,7 +388,9 @@ class TaskServiceTest {
             TriggerRuntime.schedule(context, plan)
             TriggerRuntime.runNow(context, id)
             assertEquals(1, model.awaitCall().number)
-            model.answer("已完成一部分")
+            model.feed("knowledge_search", """{"query":"partial task outcome"}""")
+            assertEquals(2, model.awaitCall().number)
+            model.finishTask("Partial task result.", 1)
 
             val key = pollUntil(5_000) {
                 TriggerRuntime.snapshot(context).windows.firstOrNull { it.triggerId == id }?.key

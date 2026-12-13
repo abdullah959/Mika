@@ -58,11 +58,15 @@ internal class TaskCompletion {
             "Explicitly finish this task with its result summary and successful evidence call IDs. " +
                 "Use only after all requested work is complete; narration alone does not finish a task.",
             """{"type":"object","properties":{"summary":{"type":"string","minLength":1,"maxLength":16000},"evidence":{"type":"array","minItems":1,"maxItems":32,"items":{"type":"string"}}},"required":["summary","evidence"],"additionalProperties":false}""")
-        private val NON_EVIDENCE = setOf("wait", "ask_user", "request_confirmation", "hand_to_user", "end_not_done", NAME)
+        // A successful wait only reports that time or an event elapsed; it is not work evidence.
+        private val NON_EVIDENCE = setOf(
+            "wait", "phone_wait", "phone_event", "web_wait_for",
+            "ask_user", "request_confirmation", "hand_to_user", "end_not_done", NAME,
+        )
     }
 }
 
-internal fun AgentLoop.stalled(reason: String, kind: FailKind = FailKind.Model): TaskState.Failed {
-    emit(RunEvent.State(now(), "task_stalled", reason))
-    return TaskState.Failed(reason, kind)
+internal fun AgentLoop.stalled(reason: TaskStallReason, kind: FailKind = FailKind.Model): TaskState.Failed {
+    emit(RunEvent.State(now(), "task_stalled", reason.name))
+    return FailureTexts.failed(FailureCode.TaskStalled(reason), kind)
 }

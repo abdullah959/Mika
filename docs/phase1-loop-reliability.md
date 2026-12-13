@@ -36,15 +36,15 @@ No silent model/provider switch, permission overhaul or runtime work is added.
 
 ## Implementation plan
 
-- [ ] Add regression tests using the real AgentLoop and scripted model boundary:
+- [x] Add regression tests using the real AgentLoop and scripted model boundary:
   narration then action then explicit finish; explicit finish ends; four
   narration replies fail; stalled request fails with virtual time; unsupported
   evidence and step-limit closeout cannot claim success; legacy answer path works.
-- [ ] Push tests first and run core CI on GitHub to observe expected failures.
-- [ ] Add a focused TaskCompletion control/parser; offer it only in task mode,
+- [x] Push tests first and run core CI on GitHub to observe expected failures.
+- [x] Add a focused TaskCompletion control/parser; offer it only in task mode,
   guard no-tool completion and model waits, and keep explicit finish subject to
   existing unread-result, language, steer and conclusion checks.
-- [ ] Run core and app checks on GitHub, report exact result/failures, verify
+- [x] Run core and app checks on GitHub, report exact result/failures, verify
   diff and source preservation, push reviewable branch. No merge.
 
 ## Review focus
@@ -75,10 +75,35 @@ Follow-up source review of `df528a01a` confirmed both P1 findings resolved and
 found no new important issues. It checked shared steering consumption, final
 handoff races, complete batch results, permission gates and sequential run
 reuse. The reviewer ran no tests. Corrected-head CI run
-https://github.com/abdullah959/Mika/actions/runs/49125042536 is pending.
-That corrected run passed Android, CLI and relay; core reported 5,381 tests,
-one failure and one skipped. The remaining failure was the permission fixture:
-the existing English risk detector recognizes "Pay now", whereas "Submit order"
-did not activate a payment gate. The fixture now uses the recognized payment
-label, preserving the existing permission policy. A further CI run is required.
-No device reliability claim is made before Muse review and Abdullah's testing.
+https://github.com/abdullah959/Mika/actions/runs/49127636912 at commit
+`7346273a204d2bdc1b3668254aef135f98170d13` passed all four jobs: core, Android,
+CLI and relay. The preceding run's core fixture failure used an unrecognized
+payment label; the fixture now uses recognized "Pay now" and preserves the
+existing permission policy.
+
+## Muse remediation
+
+An independent follow-up review found two P1 risks before owner testing:
+
+1. Scheduled condition checks return machine-readable `{met,value,evidence}`
+   JSON and may complete without a tool call. `RunAgentStage` now preserves
+   that legacy completion path only for condition checks; product tasks still
+   require `finish_task`.
+2. Instrumented product tests still used plain-text completion. The device
+   fixture now provides `finishTask` with validation of successful evidence
+   IDs, and affected tests use explicit completion where required.
+
+The local remediation also excludes `phone_wait`, `phone_event`, and
+`web_wait_for` from completion evidence, adds localized structured failures
+for stalled product tasks, records accepted/rejected `finish_task` calls in
+the run timeline, and adds focused regression tests. It is not yet committed,
+CI-validated, or re-reviewed. It must be committed and pass CI, then be sent
+for Muse review before Abdullah tests. Explicit remaining review follow-ups
+include `spawn_agent` and eval-run behavior; invalid/mixed-surface batch
+evidence; pending-goal rejection; steering immediately before acceptance;
+confirming legacy mode does not offer `finish_task`; and failed single-action
+evidence.
+
+CI compiles Android instrumented tests but does not execute them on a device;
+a passing workflow cannot be represented as device-test evidence. No branch
+merge or deployment is authorized here.

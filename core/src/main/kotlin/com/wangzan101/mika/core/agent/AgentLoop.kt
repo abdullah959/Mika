@@ -474,9 +474,7 @@ class AgentLoop(
         private var progressOnlyTurns = 0
 
         private fun continueTask(step: Int): TaskState? {
-            val reminder = completion.nudge() ?: return stalled(
-                "Nusa made no progress after ${TaskCompletion.MAX_NUDGES} continuation reminders. " +
-                    "The task is incomplete. Retry with another model or clarify the next step.")
+            val reminder = completion.nudge() ?: return stalled(TaskStallReason.ContinuationLimit)
             emit(RunEvent.State(now(), "task_continuing", reminder))
             history += ctx.notice("task_continuing", reminder)
             _state.value = TaskState.Running(step, "Continuing: waiting for an action or explicit completion.", progress = progress.state(step))
@@ -557,7 +555,7 @@ class AgentLoop(
                 }
             } catch (e: TimeoutCancellationException) {
                 currentCoroutineContext().ensureActive()
-                return stalled("The model request made no progress to completion for 180 seconds. The task is incomplete; retry or change model.", FailKind.TimeLimit)
+                return stalled(TaskStallReason.ModelTimeout, FailKind.TimeLimit)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -614,8 +612,12 @@ class AgentLoop(
                 val summary = completion.summary(first)
                 val pendingGoals = progress.plan.criteria.isNotEmpty() && !progress.plan.complete
                 val accepted = summary != null && !pendingGoals && calls.actions.size == 1
-                history += calls.results(Part.ToolResult(first.id,
-                    buildJsonObject { put("ok", accepted); if (!accepted) put("error", "completion_requires_summary_and_current_evidence") }.toString(), !accepted))
+                val completionResult = buildJsonObject {
+                    put("ok", accepted)
+                    if (!accepted) put("error", "completion_requires_summary_and_current_evidence")
+                }
+                history += calls.results(Part.ToolResult(first.id, completionResult.toString(), !accepted))
+                emit(RunEvent.ToolResult(now(), step, first.name, completionResult.toString(), null, null, callId = first.id))
                 if (!accepted) {
                     recordReply(null)
                     return continueTask(step)

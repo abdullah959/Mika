@@ -124,7 +124,9 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         },
         maxSteps = env.evalHooks.maxSteps ?: runSpec.stepBudget ?: AgentLoop.UNLIMITED_STEPS,
         reviewFinalAnswer = false,
-        explicitTaskCompletion = true,
+        // Condition checks have a machine-readable JSON contract consumed by the trigger runner;
+        // preserve that read-only protocol instead of requiring a finish_task tool call.
+        explicitTaskCompletion = !conditionCheck,
         inputTimeoutMs = TaskService.INPUT_TIMEOUT_MS,
         // 询问 / 自主:询问时只有花钱的一步先问(有确认关卡和 request_confirmation);自主时连付款也不问。
         // 开工时询问、中途换成自主的,下一步起不再问;开工时自主的,换成询问留给下一个任务

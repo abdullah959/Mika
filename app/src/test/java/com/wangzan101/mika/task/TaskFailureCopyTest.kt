@@ -6,6 +6,7 @@ import com.wangzan101.mika.core.agent.FailureCode
 import com.wangzan101.mika.core.agent.FailureTexts
 import com.wangzan101.mika.core.agent.GuardWhy
 import com.wangzan101.mika.core.agent.TaskState
+import com.wangzan101.mika.core.agent.TaskStallReason
 import com.wangzan101.mika.i18n.ResFileTexts
 import com.wangzan101.mika.i18n.UiText
 import org.junit.Assert.assertEquals
@@ -71,7 +72,8 @@ class TaskFailureCopyTest {
         FailureCode.GroupExhausted("grpG", "saidW") to listOf("grpG", "saidW"),
         FailureCode.Cancelled to emptyList(),
         FailureCode.Aborted to emptyList(),
-    ) + GuardWhy.entries.map { FailureCode.GuardStop("codeC", it) to listOf("codeC") }
+    ) + TaskStallReason.entries.map { FailureCode.TaskStalled(it) to emptyList() } +
+        GuardWhy.entries.map { FailureCode.GuardStop("codeC", it) to listOf("codeC") }
 
     @Test fun everyFailureCodeHasTextWithItsArgumentsInEveryLanguage() {
         val previous = UiText.source

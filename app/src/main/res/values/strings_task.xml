@@ -34,6 +34,10 @@
     <string name="fail_no_main_model">No usable main model yet. Add a model with tool calling in Settings.</string>
     <string name="fail_model_untested">The main model hasn’t passed a test on %1$s yet. Go to Settings › Model › %1$s and tap “Test again” to check it.</string>
     <string name="fail_no_web">Web isn’t available on this device, so the condition check can’t run</string>
+    <string name="task_fail_continuation_limit">The task made no progress after three continuation reminders. It is incomplete; retry with another model or clarify what to do next.</string>
+    <string name="task_fail_model_timeout">The model request did not finish within three minutes. The task is incomplete; retry or change model.</string>
+    <string name="task_fail_stalled_step_limit">The task stopped without explicit completion and successful evidence. Review the results before continuing.</string>
+    <string name="task_fail_stalled_no_new_data">The task stopped because it found no new data. Review the results before retrying.</string>
     <string name="task_waiting_display">Queued: starts after the other task finishes</string>
     <string name="task_waiting_seat">Waiting for “%1$s” to finish with the phone</string>
     <string name="task_waiting_seat_other">Waiting for another task to finish with the phone</string>

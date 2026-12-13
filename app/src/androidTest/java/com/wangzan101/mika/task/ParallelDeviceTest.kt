@@ -86,7 +86,7 @@ class ParallelDeviceTest {
     private fun displayOf(conversationId: String): Int =
         pollUntil(10_000) { DeviceTaskState.run(conversationId)?.displayId?.value?.takeIf { it >= 0 } } ?: -1
 
-    private fun finish(model: ScriptedModel) = model.answer("done")
+    private fun finish(model: ScriptedModel, evidenceCallNumber: Int) = model.finishTask("done", evidenceCallNumber)
 
     private fun ended(conversationId: String): TaskState? {
         val run = DeviceTaskState.run(conversationId) ?: return TaskState.Cancelled
@@ -119,8 +119,8 @@ class ParallelDeviceTest {
         assertEquals(3, b.awaitCall().number)
         assertEquals(mainBefore, DeviceSupport.mainScreenState(shell))
 
-        finish(a)
-        finish(b)
+        finish(a, 1)
+        finish(b, 1)
         assertNotNull(pollUntil(20_000) { ended(first) })
         assertNotNull(pollUntil(20_000) { ended(second) })
         assertNotNull(pollUntil(15_000) { DeviceTaskState.busy.value.takeIf { !it } })
@@ -143,8 +143,10 @@ class ParallelDeviceTest {
         assertTrue(result, "app_in_use_by_other_task" in result)
         assertEquals(settingsTask, shell.topTaskId(displayA))
 
-        finish(a)
-        finish(b)
+        b.feed("knowledge_search", """{"query":"settings storage"}""")
+        assertEquals(3, b.awaitCall().number)
+        finish(a, 1)
+        finish(b, 2)
         assertNotNull(pollUntil(15_000) { DeviceTaskState.busy.value.takeIf { !it } })
     }
 

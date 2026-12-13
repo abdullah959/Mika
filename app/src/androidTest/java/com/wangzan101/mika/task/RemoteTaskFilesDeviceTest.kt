@@ -105,11 +105,12 @@ class RemoteTaskFilesDeviceTest {
                 assertEquals(1, bitmap.width)
                 bitmap.recycle()
             }
-            model.awaitCall()
+            assertEquals(1, model.awaitCall().number)
             model.feed("share_file", JSONObject().put("path", input).put("name", "核对结果.csv").toString())
             val reply = model.awaitCall()
+            assertEquals(2, reply.number)
             assertTrue("share_file did not export: " + reply.messages.last(), app.remoteTasks.get(task)!!.files.isNotEmpty())
-            model.answer("文件已经导出")
+            model.finishTask("The file has been exported.", 1)
             ui.waitUntil(30_000) { request("/tasks/$task").getString("status") == "done" }
             val file = request("/tasks/$task").getJSONArray("files").getJSONObject(0)
             val result = ByteArrayOutputStream()

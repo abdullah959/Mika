@@ -6,38 +6,43 @@ import com.wangzan101.mika.core.model.ChatModel
 import com.wangzan101.mika.core.model.Message
 import com.wangzan101.mika.core.model.ModelReply
 import com.wangzan101.mika.core.model.Part
+import com.wangzan101.mika.core.model.Role
 import com.wangzan101.mika.core.model.StopReason
 import com.wangzan101.mika.core.model.ToolSpec
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
-/** 真机测试用的脚本模型:每次 complete 先报到(第几次、收到的历史),再等测试喂下一步工具调用。 */
+/** A scripted model for device tests. Each main request reports its history and waits for a scripted reply. */
 class ScriptedModel : ChatModel {
     class Call(val number: Int, val messages: List<Message>)
 
-    // 窗口给足:这里测的是任务流程,不测压缩;64K 时工具说明加上整屏读取会越过压缩触发点,连最新的读屏也被裁掉
+    // Keep enough context for workflow tests; this fixture does not test history compaction.
     override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 128_000, reasoning = false)
     private val calls = Channel<Call>(Channel.UNLIMITED)
     private val replies = Channel<List<Part>>(Channel.UNLIMITED)
     private val n = AtomicInteger()
-    /** 收到的完成前核查请求次数。 */
+    private val successfulToolCallIds = ConcurrentHashMap.newKeySet<String>()
+    /** Number of final-answer review requests received. */
     val verifierRequests = AtomicInteger()
-    /** 停止后写交代的请求次数;回 [stopSummary](默认空白,交代按记录直接拼),不占脚本也不计次。 */
+    /** Number of stop-summary requests received; these are answered outside the script. */
     val summaryRequests = AtomicInteger()
     @Volatile var stopSummary: String = ""
-    /** 核查的固定回答;默认通过。 */
+    /** Fixed review result; defaults to pass. */
     @Volatile var verdict: String = PASS
     /**
-     * 从界面发起的任务在提议第一个工具调用时,会另问一次模型「用户是在讨论、要读还是要操作」;没配轻量模型时问的就是这个模型。
-     * 默认固定回答 ACT(测试脚本都是操作任务),不占脚本也不计次;要测别的判断时改成 READ / DISCUSS,
-     * 设为 null 时这一问和别的调用一样要测试来喂。
+     * A UI task may request an intent classification before its first tool call. Without a light model,
+     * this fixture answers ACT by default without consuming a scripted turn. Set READ or DISCUSS to test
+     * another classification, or null to handle the request through the normal script.
      */
     @Volatile var intent: String? = "ACT"
 
     override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
-        // 后台另问的一次(起标题、写交代、判意图、核查、判分、任务阶段……)不占脚本,见 [SideCalls]
+        // Auxiliary requests (titles, summaries, intent, review, scoring and planning) do not consume script turns.
         if (!SideCalls.isMain(system)) {
             fun text(t: String) = ModelReply(listOf(Part.Text(t)), StopReason.EndTurn, null)
             when {
@@ -48,21 +53,46 @@ class ScriptedModel : ChatModel {
                 else -> return text(SideCalls.reply(system))
             }
         }
+        messages.asSequence()
+            .filter { it.role == Role.Tool }
+            .flatMap { it.parts.asSequence() }
+            .filterIsInstance<Part.ToolResult>()
+            .filterNot { it.isError }
+            .forEach { successfulToolCallIds += it.callId }
         calls.send(Call(n.incrementAndGet(), messages))
         val parts = replies.receive()
         return ModelReply(parts, if (parts.any { it is Part.ToolCall }) StopReason.ToolUse else StopReason.EndTurn, null)
     }
 
-    /** [say] 是模型在这一步顺带说的话(界面上显示在步骤下面)。 */
+    /** [say] is narration shown beneath the step. */
     fun feed(name: String, args: String = "{}", say: String? = null) =
         replies.trySend(listOfNotNull(say?.let { Part.Text(it) }, Part.ToolCall("c${n.get()}", name, args)))
 
-    /** 不带调用的回复:交给用户的最终回答,任务就此结束(核对没对上时会被退回一次)。 */
+    /**
+     * Script an explicit task completion referencing earlier successful tool calls.
+     * This deliberately does not convert [answer] replies or narration into completion.
+     */
+    fun finishTask(summary: String, vararg evidenceCallNumbers: Int) {
+        require(evidenceCallNumbers.isNotEmpty()) { "finish_task requires at least one evidence call" }
+        val evidence = evidenceCallNumbers.map { callNumber ->
+            require(callNumber > 0) { "evidence call numbers must be positive" }
+            "c$callNumber".also { callId ->
+                require(callId in successfulToolCallIds) { "No successful tool result for evidence call $callId" }
+            }
+        }
+        val args = JSONObject()
+            .put("summary", summary)
+            .put("evidence", JSONArray(evidence))
+            .toString()
+        feed("finish_task", args)
+    }
+
+    /** A raw text-only reply for tests that explicitly exercise text handling. */
     fun answer(text: String) = replies.trySend(listOf(Part.Text(text)))
 
     companion object {
-        const val PASS = """{"checks": [{"criterion": "屏幕上显示了要的结果", "status": "met", "quote": null}], "verdict": "pass", "reason": "脚本"}"""
-        const val CANNOT_VERIFY = """{"checks": [{"criterion": "屏幕上显示了要的结果", "status": "unknown", "quote": null}], "verdict": "cannot_verify", "reason": "脚本:看不到结果"}"""
+        const val PASS = """{"checks": [{"criterion": "The screen shows the requested result", "status": "met", "quote": null}], "verdict": "pass", "reason": "script"}"""
+        const val CANNOT_VERIFY = """{"checks": [{"criterion": "The screen shows the requested result", "status": "unknown", "quote": null}], "verdict": "cannot_verify", "reason": "script: result unavailable"}"""
     }
 
     fun awaitCall(): Call = runBlocking {

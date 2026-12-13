@@ -274,10 +274,10 @@ class ChatScreenDeviceTest {
 
         // 紧接着开新任务:服务可能还在收尾上一个,界面要等它收完再交过去
         compose.runOnUiThread { assertTrue(vm.send("设置里电池是多少", anyway)) }
-        model.awaitCall() // 脚本模型的调用编号接着上一个任务往下数
+        assertEquals(4, model.awaitCall().number) // Scripted call numbers continue across tasks using this fixture.
         model.feed("phone_launch_app", """{"package":"$SETTINGS"}""", say = "打开设置")
-        model.awaitCall()
-        model.answer("脚本演示:电池信息在「设置 › 电池」里。")
+        assertEquals(5, model.awaitCall().number)
+        model.finishTask("Battery information is under Settings > Battery.", 4)
         awaitState { it is TaskState.Succeeded }
         compose.waitForIdle()
         assertTrue(compose.onAllNodesWithContentDescription("来源", substring = true).fetchSemanticsNodes().isNotEmpty())
@@ -387,7 +387,11 @@ class ChatScreenDeviceTest {
             assertEquals("第一个任务", vm.ui.value.exchanges.last().goal)
             shot("parallel-drawer")
 
-            models.forEach { it.answer("done") }
+            models.forEachIndexed { index, scripted ->
+                scripted.feed("knowledge_search", """{"query":"task $index navigation"}""")
+                assertEquals(2, scripted.awaitCall().number)
+                scripted.finishTask("Task $index lookup completed.", 1)
+            }
             assertNotNull(pollUntil(20_000) { DeviceTaskState.busy.value.takeIf { !it } })
         } finally {
             DeviceTaskState.runs.value.forEach { it.cancel() }

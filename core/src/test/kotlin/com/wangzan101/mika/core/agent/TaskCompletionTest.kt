@@ -58,8 +58,11 @@ class TaskCompletionTest {
 
     @Test fun explicitFinishEndsWithoutAnotherModelRequest() = runTest {
         val m = FakeModel(call("apps", "phone_list_apps"), finish())
-        assertTrue(loop(m).run("List installed apps") is TaskState.Succeeded)
+        val events = mutableListOf<RunEvent>()
+        assertTrue(loop(m, events).run("List installed apps") is TaskState.Succeeded)
         assertEquals(2, m.requests.size)
+        val finishEvent = events.filterIsInstance<RunEvent.ToolResult>().single { it.callId == "finish" }
+        assertEquals(JsonPrimitive(true), Json.parseToJsonElement(finishEvent.resultJson).jsonObject["ok"])
     }
 
     @Test fun fourthNarrationEscalatesWithoutClaimingCompletion() = runTest {
@@ -74,8 +77,11 @@ class TaskCompletionTest {
 
     @Test fun unsupportedEvidenceCannotFinish() = runTest {
         val m = FakeModel(finish("invented"), repeatLast = true)
-        assertTrue(loop(m).run("List installed apps") is TaskState.Failed)
+        val events = mutableListOf<RunEvent>()
+        assertTrue(loop(m, events).run("List installed apps") is TaskState.Failed)
         assertEquals(4, m.requests.size)
+        val finishEvent = events.filterIsInstance<RunEvent.ToolResult>().first { it.callId == "finish" }
+        assertEquals(JsonPrimitive(false), Json.parseToJsonElement(finishEvent.resultJson).jsonObject["ok"])
     }
 
     @Test fun narrationAtStepLimitCannotBecomeSuccessInCloseout() = runTest {
@@ -100,6 +106,15 @@ class TaskCompletionTest {
         val m = FakeModel(text("Hello."))
         val result = AgentLoop(m, toolDispatcher(FakeScreen()), "BASE").run("Hello")
         assertTrue(result is TaskState.Succeeded)
+        assertEquals(1, m.requests.size)
+    }
+
+    @Test fun readOnlyConditionCheckJsonCanFinishWithoutToolEvidence() = runTest {
+        val json = """{"met":false,"value":"temperature=18C","evidence":"No change from baseline"}"""
+        val m = FakeModel(text(json))
+        val result = AgentLoop(m, toolDispatcher(FakeScreen()), "BASE", reviewFinalAnswer = false).run("Return the condition check JSON")
+        assertTrue(result is TaskState.Succeeded)
+        assertEquals(json, (result as TaskState.Succeeded).answer)
         assertEquals(1, m.requests.size)
     }
 
@@ -205,5 +220,40 @@ class TaskCompletionTest {
     @Test fun successfulBatchCanFinish() = runTest {
         val model = FakeModel(batch("""{"tool":"phone_back","args":{}}"""), finish("batch"))
         assertTrue(batchLoop(model).run("Go back") is TaskState.Succeeded)
+    }
+
+    @Test fun successfulWaitCallsAreNotCompletionEvidence() {
+        for (tool in listOf("phone_wait", "phone_event", "web_wait_for", "wait")) {
+            val completion = TaskCompletion()
+            completion.observed(Part.ToolCall("idle", tool, "{}"), Json.parseToJsonElement("""{"ok":true}""").jsonObject)
+            val finish = Part.ToolCall("finish", "finish_task", """{"summary":"Done","evidence":["idle"]}""")
+            assertNull("$tool is not evidence of completing work", completion.summary(finish))
+        }
+    }
+
+    @Test fun steeringInterruptingBatchCannotUseCompletedPrefixAsEvidence() = runTest {
+        val inbox = RunInbox()
+        val events = mutableListOf<RunEvent>()
+        var sent = false
+        val sink = object : RunSink {
+            override fun event(e: RunEvent) {
+                events += e
+                if (!sent && e is RunEvent.ToolResult && e.source == "batch" && e.callId == "batch.1") {
+                    sent = true
+                    runBlocking { inbox.send(RunInput.Steer("revision", "Stop and list current results")) }
+                }
+            }
+        }
+        val model = FakeModel(batch("""{"tool":"phone_back","args":{}}""",
+            """{"tool":"phone_back","args":{}}"""), finish("batch"), repeatLast = true)
+        val agent = AgentLoop(model, toolDispatcher(FakeScreen()), "BASE", maxSteps = 8,
+            flags = SpeedFlags(batchSteps = true), confirmations = ConfirmationGate(), reviewFinalAnswer = false,
+            explicitTaskCompletion = true, sink = sink)
+        val result = agent.run(RunSpec(RunId("steer-batch"), "Go back twice", "thread"), inbox)
+        val outerBatch = events.single { it is RunEvent.ToolResult && it.callId == "batch" } as RunEvent.ToolResult
+        val json = Json.parseToJsonElement(outerBatch.resultJson).jsonObject
+        assertEquals(JsonPrimitive(false), json["ok"])
+        assertTrue(sent)
+        assertTrue("Interrupted batch must not qualify as complete: $result", result is TaskState.Failed)
     }
 }
