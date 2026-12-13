@@ -239,6 +239,40 @@ them back.
 
 ## App name (Abdullah, 2026-12-12)
 
-The fork's agent name is **Nusai Agent**; the display name shown in the app
-and launcher is simply **Nusai**. Keep the dev package side-by-side during
+The fork's agent name is **Nusa Agent**; the display name shown in the app
+and launcher is simply **Nusa**. Keep the dev package side-by-side during
 development; rename display strings/branding to Nusai, no Chinese text.
+
+## Priority order (Abdullah, 2026-12-12)
+
+The single biggest problem is the loop stopping early: the model narrates
+instead of calling tools, does not finish step by step, and answers early
+as if the task were done. Fixing this loop reliability is P0, before new
+features and before UI polish. Features and UI design are separate tracks:
+engine/feature work ships first with functional UI; glass/rich-card design
+is layered on after, except cards that a feature itself needs (todo, diff,
+permission, timer) which are designed with that feature.
+
+## Shortcut cards row (Abdullah, 2026-12-12, screenshot)
+
+The drawer top shortcut cards (currently Browser, Teach Mika, AI calls)
+become a horizontally swipeable row with more shortcut cards added.
+Abdullah will send screenshots of what each added card must open; record
+each card here as he sends them. Functional first, glass polish later.
+
+## Mika Dev test feedback (Abdullah, 2026-12-13)
+
+Install/chat works side-by-side. Mika Dev feels much slower than original
+Mika. UI differences he noticed (more sidebar shortcuts, chat search) came
+from upstream commits after his installed v0.1.58, not from our changes;
+he likes the extra shortcuts and search. Top features should be in the
+sliding card system. UI rearrangement fixes come in polish stage.
+Performance is a real task: Mika Dev is a debug build (assembleDebug),
+which is inherently slower than the optimized release original; add an
+optimized dev build variant / baseline profile and profile startup,
+scroll, and reply latency before judging final speed.
+
+## Name correction (Abdullah, 2026-12-13)
+
+Confirmed spelling is **Nusa Agent**, display name **Nusa** (supersedes
+the earlier "Nusai" spelling everywhere).
