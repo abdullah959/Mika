@@ -98,15 +98,17 @@ but failed Android and CLI because the four new English-only fallback strings
 were incorrectly treated as required translations for every locale. They are
 now explicitly marked `translatable="false"`, following the project's
 existing resource convention; Android locale and translation checks can then
-use the default English text.
+use the default English text. Local verification passed: the translation
+checker validated 5,625 resources across 13 UI languages, and all 13
+translation-tool unit tests passed.
 
-The committed loop/test remediation also excludes `phone_wait`, `phone_event`, and
-`web_wait_for` from completion evidence, adds localized structured failures
+The committed loop/test remediation also excludes `phone_wait`, `phone_event`,
+and `web_wait_for` from completion evidence, adds structured English fallback failures
 for stalled product tasks, records accepted/rejected `finish_task` calls in
 the run timeline, and adds focused regression tests. Commit `e87c423ec` is
-pushed, but its CI failed on the resource metadata described above. The locale
-metadata fix is still local and must be committed and pass CI before Muse
-re-review and Abdullah testing. Explicit remaining review follow-ups
+pushed, but its CI failed on the resource metadata described above. Commit
+`f3ff0666b` contains the metadata fix and is pushed; full CI for that head is
+pending before Muse re-review and Abdullah testing. Explicit remaining review follow-ups
 include `spawn_agent` and eval-run behavior; invalid/mixed-surface batch
 evidence; pending-goal rejection; steering immediately before acceptance;
 confirming legacy mode does not offer `finish_task`; and failed single-action
