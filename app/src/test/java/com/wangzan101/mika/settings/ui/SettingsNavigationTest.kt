@@ -43,7 +43,8 @@ class SettingsNavigationTest {
             SettingsPage.Wechat, SettingsPage.Telegram, SettingsPage.Discord, SettingsPage.Slack,
         )) assertEquals("$page 应返回消息渠道", SettingsPage.MessagingChannels, page.parent())
 
-        assertEquals(SettingsPage.DuringWork, SettingsPage.AppPace.parent())
+        assertEquals(SettingsPage.DuringWork, SettingsPage.DuringWorkAdvanced.parent())
+        assertEquals(SettingsPage.DuringWorkAdvanced, SettingsPage.AppPace.parent())
         assertEquals(SettingsPage.DuringWork, SettingsPage.UsageLimits.parent())
         assertEquals(SettingsPage.Capsule, SettingsPage.CapsuleEntries.parent())
         assertEquals(SettingsPage.Recommendations, SettingsPage.Checklists.parent())
@@ -60,6 +61,7 @@ class SettingsNavigationTest {
         // 用户平时会找的放回各自的页:网页搜索在首页,文件夹在手机操作,环境变量在插件
         assertEquals(SettingsPage.Home, SettingsPage.WebSearch.parent())
         assertEquals(SettingsPage.PhoneOps, SettingsPage.DeviceDirectories.parent())
+        assertEquals(SettingsPage.PhoneOps, SettingsPage.PhoneOpsAdvanced.parent())
         assertEquals(SettingsPage.Plugins, SettingsPage.EnvVars.parent())
         assertEquals(SettingsPage.Developer, SettingsPage.RunStats.parent())
     }

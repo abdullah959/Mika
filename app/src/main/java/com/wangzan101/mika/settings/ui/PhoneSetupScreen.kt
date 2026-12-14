@@ -416,7 +416,7 @@ fun PhoneSetupContent(
                                 modifier = Modifier.testTag("setup-success"),
                             )
                         } else if (at != null && at in view.order) {
-                            GroupLabel(PhoneSetupCopy.progress(view.order.indexOf(at) + 1, view.order.size), Modifier.padding(start = 16.dp))
+                            GroupLabel(PhoneSetupCopy.progress(view.order.indexOf(at) + 1, view.order.size))
                         }
                         GroupCard {
                             view.order.forEachIndexed { index, step ->

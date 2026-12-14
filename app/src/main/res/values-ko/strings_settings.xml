@@ -36,8 +36,8 @@
     <string name="settings_system_version">시스템 버전</string>
     <string name="settings_android_focus">Android %1$s · Android 12~13에서는 백그라운드 작업이 내 화면의 포커스를 가져갈 수 있어요. Android 14 이상을 권장해요</string>
     <string name="settings_android">Android %1$s</string>
-    <string name="settings_notif_master">모든 알림</string>
-    <string name="settings_allowed">허용됨</string>
+    <string name="settings_notif_master">알림 허용</string>
+    <string name="settings_notif_off_note">켜면 확인이나 답변이 필요할 때, 작업이 끝났을 때 알려 드려요.</string>
     <string name="settings_task_notifs">작업 알림</string>
     <string name="settings_live_task_updates">실시간 작업 알림</string>
     <string name="settings_live_task_updates_detail">진행 중인 작업을 상태 표시줄에 표시할지 선택하세요</string>
@@ -150,6 +150,7 @@
     <string name="skin_accent_follow_sub">이미지의 주된 색을 위에서 고른 강조 색상 대신 써요. 뚜렷한 색이 없으면 그대로예요</string>
     <string name="settings_work_group_operating">작업 중</string>
     <string name="settings_work_group_more">더보기</string>
+    <string name="settings_work_advanced_sub">조작 중 화면과 음소거, 조작 속도 등</string>
     <string name="settings_usage_limits">사용량 및 한도</string>
     <string name="settings_usage_limits_sub">단계 수, 시간, 토큰, 파일 크기</string>
     <string name="settings_step_limit">작업당 단계 상한</string>

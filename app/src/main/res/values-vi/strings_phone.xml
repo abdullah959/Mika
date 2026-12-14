@@ -214,6 +214,7 @@
     <string name="phone_trouble_wireless_wifi">Không cần internet, chỉ cần Wi-Fi</string>
     <string name="phone_success_sub">Giờ Mika có thể dùng ứng dụng thay bạn</string>
     <string name="phone_ops_group_during">Hằng ngày</string>
+    <string name="phone_ops_advanced_sub">Các quyền giúp Mika luôn trực tuyến</string>
     <string name="phone_via_usb">Gỡ lỗi USB</string>
     <string name="phone_wireless_paired">Đã ghép nối</string>
     <string name="phone_wireless_not_paired">Chưa ghép nối</string>

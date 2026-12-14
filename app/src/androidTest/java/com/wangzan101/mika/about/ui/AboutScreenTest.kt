@@ -1,5 +1,6 @@
 package com.wangzan101.mika.about.ui
 
+import androidx.compose.ui.test.assertTextEquals
 import com.wangzan101.mika.ChineseUi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -199,22 +200,38 @@ class AboutScreenTest {
         assertEquals(listOf(r.pageUrl), calls.urls)
     }
 
+    /** 下好了只剩「安装更新」(弹窗另有「以后再说」)。 */
     @Test
-    fun downloadedUpdateOffersInstallAndDelete() {
+    fun downloadedUpdateOffersInstall() {
         var installs = 0
-        var deletes = 0
         compose.setContent {
             MikaTheme {
                 androidx.compose.foundation.layout.Column {
                     UpdateDownloadActions(com.wangzan101.mika.about.ApkDownloadState(com.wangzan101.mika.about.DownloadPhase.Ready),
-                        false, null, {}, { installs++ }, { deletes++ })
+                        false, null, {}, { installs++ }, {})
                 }
             }
         }
         compose.onNodeWithText("安装更新").performClick()
-        compose.onNodeWithText("删除下载").performClick()
+        compose.onAllNodesWithText("删除下载").assertCountEquals(0)
         assertEquals(1, installs)
-        assertEquals(1, deletes)
+    }
+
+    /** 还没下:按钮写安装包大小;自动更新开着时提示连上 Wi-Fi 会自己下。 */
+    @Test
+    fun notDownloadedShowsSizeAndWifiHint() {
+        var downloads = 0
+        compose.setContent {
+            MikaTheme {
+                androidx.compose.foundation.layout.Column {
+                    UpdateDownloadActions(com.wangzan101.mika.about.ApkDownloadState(com.wangzan101.mika.about.DownloadPhase.Idle),
+                        false, null, { downloads++ }, {}, {}, size = 38L * 1000 * 1000, autoOnWifi = true)
+                }
+            }
+        }
+        compose.onNodeWithText("下载更新 · 38", substring = true).performClick()
+        compose.onNodeWithText("连上 Wi-Fi 会自动下载").assertExists()
+        assertEquals(1, downloads)
     }
 
     @Test
@@ -228,7 +245,8 @@ class AboutScreenTest {
                 }
             }
         }
-        compose.onNodeWithText("正在下载 50%").assertIsNotEnabled()
+        compose.onNodeWithTag("update-progress").assertExists()
+        compose.onNodeWithText("正在下载 50%").assertExists()
         compose.onNodeWithText("删除下载").performClick()
         assertEquals(1, deletes)
     }
@@ -259,9 +277,9 @@ class AboutScreenTest {
         assertEquals(listOf(MikaLinks.RELEASES), calls.urls)
     }
 
-    /** 侧栏右上角的设置:有新版时带小红点(设置首页里有更新入口),点它进设置。 */
+    /** 有新版:侧栏顶部设置左边出「更新」按钮,点它打开新版说明;齿轮不因为有新版带红点。 */
     @Test
-    fun drawerSettingsShowsDotWhenUpdateAvailable() {
+    fun drawerShowsUpdateButtonWhenUpdateAvailable() {
         val calls = mutableListOf<String>()
         compose.setContent {
             MikaTheme {
@@ -269,13 +287,29 @@ class AboutScreenTest {
                     Prerequisites.Check(emptyList()), DrawerSections(emptyList(), emptyList()),
                     onNew = {},
                     onSettings = { calls += "settings" }, onOpen = {},
-                    onAbout = { calls += "about" }, aboutDot = true,
+                    onUpdate = { calls += "update" },
+                )
+            }
+        }
+        compose.onAllNodesWithTag("drawer-settings-dot", useUnmergedTree = true).assertCountEquals(0)
+        compose.onNodeWithTag("drawer-update").assertTextEquals("更新").performClick()
+        compose.onNodeWithTag("drawer-settings").performClick()
+        assertEquals(listOf("update", "settings"), calls)
+    }
+
+    /** 有等确认的技能:齿轮带小红点。 */
+    @Test
+    fun drawerSettingsShowsDotForPendingWork() {
+        compose.setContent {
+            MikaTheme {
+                ChatDrawer(
+                    Prerequisites.Check(emptyList()), DrawerSections(emptyList(), emptyList()),
+                    onNew = {}, onSettings = {}, onOpen = {}, aboutDot = true,
                 )
             }
         }
         compose.onNodeWithTag("drawer-settings-dot", useUnmergedTree = true).assertExists()
-        compose.onNodeWithTag("drawer-settings").performClick()
-        assertEquals(listOf("settings"), calls)
+        compose.onAllNodesWithTag("drawer-update").assertCountEquals(0)
     }
 
     @Test

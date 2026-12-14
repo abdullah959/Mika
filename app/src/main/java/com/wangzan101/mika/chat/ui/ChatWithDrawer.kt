@@ -99,11 +99,10 @@ fun ChatWithDrawer(
     onBrowser: () -> Unit = {},
     onTeach: () -> Unit = {},
     onCalls: () -> Unit = {},
-    onScreens: () -> Unit = {},
     onSettings: () -> Unit,
     onAbout: () -> Unit = {},
-    /** 有新版本:侧栏「关于 Mika」带小红点。 */
-    updateAvailable: Boolean = false,
+    /** 有新版:侧栏顶部设置左边出「更新」按钮。 */
+    onUpdate: (() -> Unit)? = null,
     /** 从侧栏进去的页面刚退回来:当场打开侧栏,回到进去之前的样子。 */
     reopen: Boolean = false,
     onReopened: () -> Unit = {},
@@ -141,6 +140,7 @@ fun ChatWithDrawer(
         }
     }
     val others by vm.otherRunning.collectAsState()
+    val runningByShown by vm.runningByShown.collectAsState()
     fun close(then: () -> Unit = {}) {
         scope.launch {
             if (reduceMotion) drawer.snapTo(DrawerValue.Closed) else drawer.close()
@@ -350,11 +350,14 @@ fun ChatWithDrawer(
                     value = if (open && id != null) withContext(Dispatchers.IO) { readTitle(id) } else null
                 }
                 val last = ui.exchanges.lastOrNull()
-                val running = vm.busy()
+                val busy = vm.busy()
+                // 前台派出去的事算在这条聊天名下:聊天本身闲着、派出去的事还在办,它也在「进行中」
+                val deskLine = deskWorkLine(ui.conversationId, runningByShown, vm::runningGoal)
+                val running = busy || deskLine != null
                 val current = CurrentConversation(
                     ui.conversationId, running,
                     stored ?: ChatCopy.title(ui.exchanges),
-                    if (running) ChatCopy.subtitle(last, last?.let(vm::livePlace))?.first.orEmpty() else "",
+                    if (busy) ChatCopy.subtitle(last, last?.let(vm::livePlace))?.first.orEmpty() else deskLine.orEmpty(),
                 )
                 // 搜索候选:标题换成侧栏里显示的样子(去掉附件行、网页说明),和行上看到的一致;再按归档状态筛。
                 // 有没有可搜的对话看全部,不看当前筛选——筛到空的时候搜索框和筛选条还得留着,不然退不回来
@@ -402,8 +405,9 @@ fun ChatWithDrawer(
                     )
                 }
                 // 删掉的对话当场不列,不等后台删完
-                val sections = remember(all, current, others, deleted, projects) {
-                    drawerSections(all.filter { it.id !in deleted }, current, others.filter { it !in deleted }, vm::runningGoal, System.currentTimeMillis(), projects = projects)
+                val sections = remember(all, current, others, runningByShown, deleted, projects) {
+                    drawerSections(all.filter { it.id !in deleted }, current, others.filter { it !in deleted }, vm::runningGoal, System.currentTimeMillis(), projects = projects,
+                        otherSubtitle = { id -> deskWorkLine(id, runningByShown, vm::runningGoal) })
                 }
                 // 归档视图里的行:按归档时间倒序,最近收起来的在前;副标题写清所属项目和归档了多久
                 val archivedRows = remember(all, current, deleted, runningIds, projectNames) {
@@ -458,9 +462,9 @@ fun ChatWithDrawer(
                     onSearchFilterChange = { searchFilter = it },
                     onNew = { close { vm.newConversation(); onRegularChat() } },
                     onSettings = { leave(onSettings) },
-                    onScreens = { leave(onScreens) },
                     onAbout = { leave(onAbout) },
-                    aboutDot = updateAvailable || skillsPending > 0,
+                    aboutDot = skillsPending > 0,
+                    onUpdate = onUpdate,
                     onActions = { item, bounds ->
                         if (item.id != null) acting = DrawerConversationAction(item, bounds, visibleSearch)
                     },

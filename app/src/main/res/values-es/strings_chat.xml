@@ -85,9 +85,9 @@
     <string name="all_ready">Todo listo</string>
     <string name="drawer_plans">Tareas programadas</string>
     <string name="drawer_browser">Navegador</string>
-    <string name="drawer_all_features">Todas las funciones</string>
+    <string name="drawer_all_features">Más</string>
     <string name="drawer_nav_pinned_hint">Mostrar en la barra lateral</string>
-    <string name="drawer_nav_more_hint">Guardado en Todas las funciones</string>
+    <string name="drawer_nav_more_hint">Guardado en Más</string>
     <string name="drawer_nav_move_up">Subir</string>
     <string name="drawer_nav_move_down">Bajar</string>
     <string name="drawer_nav_pin">Mostrar en la barra lateral</string>
@@ -365,4 +365,6 @@
     <string name="chat_hide_edits">Ocultar ediciones</string>
     <string name="recommendations_home_group">Inicio de chat nuevo</string>
     <string name="recommendations_edit_list">Editar</string>
+    <string name="drawer_nav_drag_hint">Mantén pulsado para ordenar</string>
+    <string name="drawer_update">Actualizar</string>
 </resources>

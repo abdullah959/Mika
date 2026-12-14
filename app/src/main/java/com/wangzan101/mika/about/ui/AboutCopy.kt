@@ -85,6 +85,4 @@ object AboutCopy {
         if (updateVersion != null) CheckValue(available(updateVersion), dot = true, highlight = true)
         else CheckValue(versionName.takeIf { it.isNotEmpty() })
 
-    /** 侧栏「关于 Mika」上的红点。 */
-    fun drawerDot(s: UpdateState): Boolean = s.hasUpdate
 }

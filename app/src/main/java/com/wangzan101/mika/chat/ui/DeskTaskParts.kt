@@ -142,7 +142,7 @@ internal fun DeskStepRow(step: DeskStep, startedAt: Long?, kind: StepKind, last:
     val c = MikaTheme.colors
     val (dot, halo, ink) = when (kind) {
         StepKind.Done -> Triple(c.ink3.copy(alpha = 0.55f), Color.Transparent, c.ink2)
-        StepKind.Current -> Triple(c.accent, c.accentSoft, c.ink)
+        StepKind.Current -> Triple(c.ink, Color.Transparent, c.ink)
         StepKind.Waiting -> Triple(c.warnSolid, c.warnSoft, c.warn)
     }
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = 3.dp, bottom = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -163,13 +163,13 @@ internal fun DeskStepRow(step: DeskStep, startedAt: Long?, kind: StepKind, last:
     }
 }
 
-/** 任务卡和输入栏上方提示最前面的状态点:在做时蓝点外一圈往外扩散,要你处理时橙点带一圈呼吸,排队时灰点;关了动画时静止。 */
+/** 任务卡和输入栏上方提示最前面的状态点:在做时黑点外一圈往外扩散,要你处理时橙点带一圈呼吸,排队时灰点;关了动画时静止。 */
 @Composable
 internal fun StatusDot(phase: DeskTaskPhase, reduceMotion: Boolean) {
     val c = MikaTheme.colors
     val color = when (phase) {
         DeskTaskPhase.NeedsYou -> c.warnSolid
-        DeskTaskPhase.Running -> c.accent
+        DeskTaskPhase.Running -> c.ink
         else -> c.ink3
     }
     val t = if (reduceMotion || phase == DeskTaskPhase.Queued) 0f else {

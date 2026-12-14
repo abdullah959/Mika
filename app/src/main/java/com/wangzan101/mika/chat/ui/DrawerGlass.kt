@@ -46,10 +46,7 @@ import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 
-private val PillShape = RoundedCornerShape(25.dp)
-
-/** 浅色玻璃的底色:一点点灰。 */
-private val LightGlass = Color(0xFFF1F1F4)
+private val PillShape = RoundedCornerShape(percent = 50)
 
 /**
  * 侧栏最底下的一条:搜索框和新对话两块玻璃,悬在对话列表上面,对话从下面滚过时透过玻璃模糊可见。
@@ -72,10 +69,11 @@ internal fun DrawerBottomBar(
     Row(
         modifier.fillMaxWidth()
             .then(if (searching) Modifier.background(c.bg) else Modifier)
-            .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp)
+            // 搜索框和新对话的外沿和当前对话的浅灰底一样宽
+            .padding(start = DrawerRowOuter, end = DrawerRowOuter, top = 8.dp, bottom = 12.dp)
             .testTag("drawer-bottom"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
     ) {
         if (canSearch) {
             val source = remember { MutableInteractionSource() }
@@ -95,12 +93,12 @@ internal fun DrawerBottomBar(
         } else {
             val source = remember { MutableInteractionSource() }
             Box(
-                Modifier.size(50.dp).glass(haze, CircleShape, source)
+                Modifier.size(DrawerBottomHeight).glass(haze, CircleShape, source)
                     .clickable(source, indication = null, role = Role.Button, onClickLabel = stringResource(R.string.chat_new), onClick = onNew)
                     .testTag("drawer-new"),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(MikaIcons.New, stringResource(R.string.chat_new), Modifier.size(22.dp), tint = c.ink)
+                Icon(MikaIcons.New, stringResource(R.string.chat_new), Modifier.size(20.dp), tint = c.ink)
             }
         }
     }
@@ -112,7 +110,7 @@ internal fun DrawerBottomBar(
  * 按下缩一点,松手带回弹。
  */
 @Composable
-private fun Modifier.glass(haze: HazeState, shape: Shape, interaction: InteractionSource): Modifier {
+internal fun Modifier.glass(haze: HazeState, shape: Shape, interaction: InteractionSource): Modifier {
     val c = MikaTheme.colors
     val dark = c.bg.luminance() < 0.5f
     val pressed by interaction.collectIsPressedAsState()
@@ -120,27 +118,28 @@ private fun Modifier.glass(haze: HazeState, shape: Shape, interaction: Interacti
     val style = remember(c.bg, c.surface, dark) {
         HazeStyle(
             backgroundColor = c.bg,
-            tints = listOf(HazeTint(if (dark) c.surface.copy(alpha = 0.55f) else LightGlass.copy(alpha = 0.8f))),
-            blurRadius = 10.dp,
+            // 浅色是白玻璃:不染灰,和白底分开靠一圈细线和两层轻影;模糊大一点,滚到后面的字只剩一片柔和的颜色
+            tints = listOf(HazeTint(if (dark) c.surface.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.78f))),
+            blurRadius = 22.dp,
             noiseFactor = 0f,
-            fallbackTint = HazeTint(if (dark) c.surface.copy(alpha = 0.94f) else LightGlass.copy(alpha = 0.96f)),
+            fallbackTint = HazeTint(if (dark) c.surface.copy(alpha = 0.94f) else Color.White.copy(alpha = 0.96f)),
         )
     }
     val glow = Color.White.copy(alpha = if (dark) 0.10f else 0.35f)
-    val rim = if (dark) {
-        Brush.linearGradient(0f to Color.White.copy(alpha = 0.32f), 0.4f to Color.White.copy(alpha = 0.06f), 0.65f to Color.White.copy(alpha = 0.02f), 1f to Color.White.copy(alpha = 0.22f))
-    } else {
-        Brush.verticalGradient(0f to Color.White.copy(alpha = 0.95f), 0.45f to Color.Black.copy(alpha = 0.05f), 1f to Color.Black.copy(alpha = 0.075f))
-    }
     return this
         .graphicsLayer {
             scaleX = scale
             scaleY = scale
         }
-        .shadow(
-            if (dark) 14.dp else 18.dp, shape,
-            ambientColor = Color.Black.copy(alpha = if (dark) 0.5f else 0.16f),
-            spotColor = Color.Black.copy(alpha = if (dark) 0.6f else 0.26f),
+        .then(
+            if (dark) {
+                Modifier.shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.6f))
+            } else {
+                // 一层大而淡的影给空气感,一层贴身的小影让它浮起来;都很轻,底部不被压灰
+                Modifier
+                    .shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.03f), spotColor = Color.Black.copy(alpha = 0.10f))
+                    .shadow(2.dp, shape, ambientColor = Color.Black.copy(alpha = 0.05f), spotColor = Color.Black.copy(alpha = 0.10f))
+            },
         )
         .clip(shape)
         .hazeEffect(haze, style)
@@ -153,5 +152,18 @@ private fun Modifier.glass(haze: HazeState, shape: Shape, interaction: Interacti
                 ),
             )
         }
-        .border(1.dp, rim, shape)
+        .then(
+            if (dark) {
+                Modifier.border(
+                    1.dp,
+                    Brush.linearGradient(0f to Color.White.copy(alpha = 0.32f), 0.4f to Color.White.copy(alpha = 0.06f), 0.65f to Color.White.copy(alpha = 0.02f), 1f to Color.White.copy(alpha = 0.22f)),
+                    shape,
+                )
+            } else {
+                // 里面一道上沿高光(有东西滚到后面时看得见),外面一圈上下一样深的细线
+                Modifier
+                    .border(1.5.dp, Brush.verticalGradient(0f to Color.White.copy(alpha = 0.9f), 0.35f to Color.Transparent), shape)
+                    .border(0.75.dp, Color.Black.copy(alpha = 0.075f), shape)
+            },
+        )
 }

@@ -59,9 +59,9 @@
     <string name="all_ready">همه‌چیز آماده است</string>
     <string name="drawer_plans">کارهای زمان‌بندی‌شده</string>
     <string name="drawer_browser">مرورگر</string>
-    <string name="drawer_all_features">همه قابلیت‌ها</string>
+    <string name="drawer_all_features">بیشتر</string>
     <string name="drawer_nav_pinned_hint">نمایش در نوار کناری</string>
-    <string name="drawer_nav_more_hint">در همه قابلیت‌ها</string>
+    <string name="drawer_nav_more_hint">در بیشتر</string>
     <string name="drawer_nav_move_up">انتقال به بالا</string>
     <string name="drawer_nav_move_down">انتقال به پایین</string>
     <string name="drawer_nav_pin">نمایش در نوار کناری</string>
@@ -350,4 +350,6 @@
     <string name="chat_hide_edits">پنهان کردن ویرایش‌ها</string>
     <string name="recommendations_home_group">صفحهٔ آغاز گفتگوی تازه</string>
     <string name="recommendations_edit_list">ویرایش</string>
+    <string name="drawer_nav_drag_hint">برای مرتب‌سازی نگه دارید</string>
+    <string name="drawer_update">به‌روزرسانی</string>
 </resources>

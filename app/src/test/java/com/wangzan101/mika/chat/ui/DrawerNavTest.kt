@@ -11,7 +11,7 @@ class DrawerNavTest {
         assertEquals(DefaultNavOrder, normalizeNavOrder(null, keys))
     }
 
-    /** 存下的顺序里不认识的功能丢掉;后来新加的功能接在最后,也就是收在「全部功能」里。 */
+    /** 存下的顺序里不认识的功能丢掉;后来新加的功能接在最后,也就是收在「更多」里。 */
     @Test
     fun savedOrderDropsUnknownAndAppendsNew() {
         val saved = listOf("calls", "gone", NAV_DIVIDER, "saved")
@@ -31,7 +31,7 @@ class DrawerNavTest {
         assertEquals(listOf("plans", "files", NAV_DIVIDER, "browser", "mini", "calls", "teach", "saved"), unpinned)
     }
 
-    /** 无障碍:放到侧栏是侧栏里最后一个,移走是全部功能里第一个。 */
+    /** 无障碍:放到侧栏是侧栏里最后一个,移走是「更多」里第一个。 */
     @Test
     fun pinAndUnpinLandNextToDivider() {
         assertEquals(listOf("saved", "plans", "files", "teach", NAV_DIVIDER, "browser", "mini", "calls"), pinNav(DefaultNavOrder, "teach"))

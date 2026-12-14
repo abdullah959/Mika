@@ -214,6 +214,7 @@
     <string name="phone_trouble_wireless_wifi">Интернет не нужен, достаточно Wi-Fi</string>
     <string name="phone_success_sub">Теперь Mika может работать с приложениями за вас</string>
     <string name="phone_ops_group_during">В обычное время</string>
+    <string name="phone_ops_advanced_sub">Разрешения, которые держат Mika на связи</string>
     <string name="phone_via_usb">Отладка по USB</string>
     <string name="phone_wireless_paired">Сопряжено</string>
     <string name="phone_wireless_not_paired">Не сопряжено</string>

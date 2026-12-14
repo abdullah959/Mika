@@ -214,6 +214,7 @@
     <string name="phone_trouble_wireless_wifi">Tidak perlu internet, cukup Wi-Fi</string>
     <string name="phone_success_sub">Mika kini bisa memakai aplikasi untuk Anda</string>
     <string name="phone_ops_group_during">Sehari-hari</string>
+    <string name="phone_ops_advanced_sub">Izin yang menjaga Mika tetap online</string>
     <string name="phone_via_usb">Debugging USB</string>
     <string name="phone_wireless_paired">Tersambung</string>
     <string name="phone_wireless_not_paired">Belum tersambung</string>

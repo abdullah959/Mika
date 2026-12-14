@@ -40,8 +40,8 @@
     <string name="settings_system_version">Versão do sistema</string>
     <string name="settings_android_focus">Android %1$s · No Android 12–13, o trabalho em segundo plano pode tirar o foco da sua tela; recomendado Android 14 ou superior</string>
     <string name="settings_android">Android %1$s</string>
-    <string name="settings_notif_master">Todas as notificações</string>
-    <string name="settings_allowed">Permitidas</string>
+    <string name="settings_notif_master">Permitir notificações</string>
+    <string name="settings_notif_off_note">Ative para a Mika avisar quando precisar que você confirme ou responda e quando uma tarefa terminar.</string>
     <string name="settings_task_notifs">Notificações de tarefas</string>
     <string name="settings_live_task_updates">Atualizações de tarefas em tempo real</string>
     <string name="settings_live_task_updates_detail">Escolha se as tarefas em andamento aparecem na barra de status</string>
@@ -158,6 +158,7 @@
     <string name="skin_accent_follow_sub">Usa a cor principal da imagem em vez da cor de destaque acima, quando houver</string>
     <string name="settings_work_group_operating">Durante o trabalho</string>
     <string name="settings_work_group_more">Mais</string>
+    <string name="settings_work_advanced_sub">Tela e som ao operar, ritmo e mais</string>
     <string name="settings_usage_limits">Uso e limites</string>
     <string name="settings_usage_limits_sub">Passos, tempo, tokens, tamanho de arquivo</string>
     <string name="settings_step_limit">Limite de passos por tarefa</string>

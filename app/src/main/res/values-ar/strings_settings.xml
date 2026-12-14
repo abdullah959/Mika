@@ -46,8 +46,8 @@
     <string name="settings_system_version">إصدار النظام</string>
     <string name="settings_android_focus">Android %1$s · في Android 12–13 قد تسرق المهام في الخلفية التركيز من شاشتك؛ يُوصى بـ Android 14 أو أحدث</string>
     <string name="settings_android">Android %1$s</string>
-    <string name="settings_notif_master">كل الإشعارات</string>
-    <string name="settings_allowed">مسموح</string>
+    <string name="settings_notif_master">السماح بالإشعارات</string>
+    <string name="settings_notif_off_note">شغّله ليُعلمك Mika عندما يحتاج إلى تأكيدك أو إجابتك، وعند انتهاء المهمة.</string>
     <string name="settings_task_notifs">إشعارات المهام</string>
     <string name="settings_live_task_updates">إشعارات المهام المباشرة</string>
     <string name="settings_live_task_updates_detail">اختر ما إذا كنت تريد عرض المهام الجارية في شريط الحالة</string>
@@ -170,6 +170,7 @@
     <string name="skin_accent_follow_sub">يستخدم اللون الرئيسي في الصورة بدل لون التمييز أعلاه، إن وُجد</string>
     <string name="settings_work_group_operating">أثناء العمل</string>
     <string name="settings_work_group_more">المزيد</string>
+    <string name="settings_work_advanced_sub">الشاشة والصوت أثناء التشغيل، وتيرة التشغيل وغيرها</string>
     <string name="settings_usage_limits">الاستخدام والحدود</string>
     <string name="settings_usage_limits_sub">الخطوات والوقت والرموز وحجم الملفات</string>
     <string name="settings_step_limit">حد الخطوات لكل مهمة</string>

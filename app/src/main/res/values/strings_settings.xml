@@ -51,8 +51,8 @@
     <string name="settings_system_version">System version</string>
     <string name="settings_android_focus">Android %1$s · On Android 12–13 background work may steal focus from your screen; Android 14+ recommended</string>
     <string name="settings_android">Android %1$s</string>
-    <string name="settings_notif_master">All notifications</string>
-    <string name="settings_allowed">Allowed</string>
+    <string name="settings_notif_master">Allow notifications</string>
+    <string name="settings_notif_off_note">Turn on to be told when Mika needs you to confirm or answer, and when a task is done.</string>
     <string name="settings_task_notifs">Task notifications</string>
     <string name="settings_live_task_updates">Live task updates</string>
     <string name="settings_live_task_updates_detail">Choose whether to show your running tasks in the status bar</string>
@@ -167,6 +167,7 @@
     <string name="skin_accent_follow_sub">Uses the main color in the image instead of the accent color above, when it has one</string>
     <string name="settings_work_group_operating">While working</string>
     <string name="settings_work_group_more">More</string>
+    <string name="settings_work_advanced_sub">Screen and sound while operating, pace, and more</string>
     <string name="settings_usage_limits">Usage and limits</string>
     <string name="settings_usage_limits_sub">Steps, time, tokens, file size</string>
     <string name="settings_step_limit">Step limit per task</string>

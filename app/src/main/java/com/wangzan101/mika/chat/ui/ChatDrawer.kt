@@ -1,6 +1,8 @@
 package com.wangzan101.mika.chat.ui
 
 
+import androidx.compose.foundation.layout.Spacer
+import com.wangzan101.mika.ui.components.SquircleShape
 import com.wangzan101.mika.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.geometry.Offset
@@ -50,6 +52,7 @@ import dev.chrisbanes.haze.hazeSource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.wangzan101.mika.chat.ConversationSearch
 import com.wangzan101.mika.settings.Prerequisites
 import androidx.compose.ui.geometry.Rect
@@ -61,7 +64,7 @@ import com.wangzan101.mika.ui.theme.WordmarkWeight
 
 /**
  * 侧栏:从起始边随聊天卡片一起滑出。顶部左边是标志,右边是设置(要处理的问题或有新版时带小红点);
- * 下面是功能列表(长按拖动排序,「全部功能」那一行是分界线),再下面是进行中(段标题右边进「后台屏」页)、项目、置顶和最近的对话;
+ * 下面是功能列表(长按拖动排序,「更多」那一行是分界线),再下面是进行中、项目、置顶和最近的对话;
  * 最底下悬着搜索框和新对话两块玻璃,对话从它们下面滚过。点搜索框进入搜索:功能列表收起,只列结果,搜索栏跟着键盘上移。
  * 打开和关上由外面的抽屉管,这里只摆内容,点了什么交给回调。
  */
@@ -88,12 +91,13 @@ fun ChatDrawer(
     onBrowser: () -> Unit = {},
     onTeach: () -> Unit = {},
     onCalls: () -> Unit = {},
-    onScreens: () -> Unit = {},
     onSettings: () -> Unit,
     onOpen: (DrawerConversation) -> Unit,
     onAbout: () -> Unit = {},
-    /** 有新版本、或有等你确认的技能:设置带小红点(设置首页里对应那一行也带)。 */
+    /** 有等你确认的技能:设置带小红点(设置首页里对应那一行也带)。 */
     aboutDot: Boolean = false,
+    /** 有新版:设置左边出「更新」按钮,点开新版说明。 */
+    onUpdate: (() -> Unit)? = null,
     /** 长按一条存过的对话:在它原地弹出操作菜单(置顶、改名、删除);带上那一行在窗口里的位置和大小。 */
     onActions: (DrawerConversation, Rect) -> Unit = { _, _ -> },
     /** 多选模式:每行左边出现勾选框,点一行是勾选;底部换成「已选 N 条 / 全选 / 删除」。 */
@@ -152,28 +156,36 @@ fun ChatDrawer(
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.navigationBars))
             .testTag("drawer"),
     ) {
+        // 刊头:logo 和「Mika」是要看的,不加底,下面留空和功能列表分开;设置是要按的,做成玻璃圆,在底部「新对话」正上方
         Row(
-            Modifier.fillMaxWidth().height(60.dp).padding(start = 22.dp, end = 8.dp),
+            Modifier.fillMaxWidth().height(68.dp).padding(start = DrawerEdge, end = DrawerRowOuter),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            MikaLogo(34.dp, corner = 10.dp)
-            Text("Mika", Modifier.weight(1f), style = MikaType.Title.copy(fontWeight = WordmarkWeight), color = c.ink)
+            MikaLogo(28.dp, shape = SquircleShape)
+            Spacer(Modifier.width(10.dp))
+            // 系统字、中等字重:「Mika」只是署名,不抢下面的功能
+            Text("Mika", style = MikaType.Title.copy(fontSize = 20.sp, fontWeight = WordmarkWeight), color = c.ink)
+            Spacer(Modifier.weight(1f))
             // 多选从长按菜单进;进去以后这里换成「取消」,返回键同样能退出
             if (selecting) HeaderAction(stringResource(R.string.cancel), "drawer-select-cancel", c.ink2, onExitSelect)
-            else SettingsButton(dot = aboutDot || !readiness(check).second, onClick = onSettings)
+            else {
+                onUpdate?.let { UpdateButton(it); Spacer(Modifier.width(10.dp)) }
+                SettingsButton(haze, dot = aboutDot || !readiness(check).second, onClick = onSettings)
+            }
         }
+        Spacer(Modifier.height(10.dp))
         // 用户自己的东西和常用功能;设置里只放配置
         val entries = listOf(
             DrawerEntry("saved", MikaIcons.Star, stringResource(R.string.recommendations_title), "drawer-saved-tasks", onSavedTasks),
             DrawerEntry("plans", MikaIcons.Clock, stringResource(R.string.drawer_plans), "drawer-plans", onPlans),
-            DrawerEntry("files", MikaIcons.Folder, stringResource(R.string.file_library_title), "drawer-files", onFiles),
+            // 文件夹留给项目,文件库用文档图标
+            DrawerEntry("files", MikaIcons.Doc, stringResource(R.string.file_library_title), "drawer-files", onFiles),
             DrawerEntry("browser", MikaIcons.Globe, stringResource(R.string.drawer_browser), "drawer-browser", onBrowser),
             DrawerEntry("mini", MikaIcons.Cube, stringResource(R.string.miniapp_flag_title), "drawer-miniapps", onMiniApps),
             DrawerEntry("calls", MikaIcons.Handset, stringResource(R.string.drawer_calls), "drawer-calls", onCalls),
             DrawerEntry("teach", MikaIcons.Hand, stringResource(R.string.teach_title), "drawer-teach", onTeach),
             // 项目是进阶用法:新建入口和别的功能一样排在这里(默认收在「全部功能」里),建了项目以后下面才有「项目」段
-            DrawerEntry("project", MikaIcons.Chats, stringResource(R.string.drawer_new_project), "drawer-new-project", onNewProject),
+            DrawerEntry("project", MikaIcons.FolderPlus, stringResource(R.string.drawer_new_project), "drawer-new-project", onNewProject),
         )
         // 搜索时搜索框下面按归档状态筛;归档视图里没有搜索,自然也没有这一行
         if (searchActive && !selecting) SearchArchiveFilterRow(searchFilter, onSearchFilterChange)
@@ -257,8 +269,7 @@ fun ChatDrawer(
                             }
                         }
                         if (sections.running.isNotEmpty()) {
-                            // 「进行中」这一段的右边进「后台屏」页:看每个在跑的任务正在用哪个 App、实时画面
-                            item("h-running") { RunningLabel(onScreens) }
+                            item("h-running") { SectionLabel(stringResource(R.string.drawer_running)) }
                             items(sections.running, key = { "r-${it.id}" }) {
                                 ConversationEntry(it, onOpen, onActions, selecting = selecting, selected = it.id in selected, onToggleSelect = onToggleSelect, showProjectMark = true)
                             }
@@ -282,7 +293,7 @@ fun ChatDrawer(
                                         item("proj-empty-${group.project.id}") {
                                             Text(
                                                 stringResource(R.string.drawer_project_empty),
-                                                Modifier.padding(start = 36.dp, end = 20.dp, top = 2.dp, bottom = 6.dp),
+                                                Modifier.padding(start = ProjectContentStart, end = 20.dp, top = 2.dp, bottom = 6.dp),
                                                 style = MikaType.Hint, color = c.ink3,
                                             )
                                         }
@@ -290,7 +301,7 @@ fun ChatDrawer(
                                         items(group.rows, key = { "proj-${group.project.id}-${it.id}" }) {
                                             ConversationEntry(
                                                 it, onOpen, onActions, selecting = selecting, selected = it.id in selected,
-                                                onToggleSelect = onToggleSelect,
+                                                onToggleSelect = onToggleSelect, indent = ProjectRowIndent,
                                             )
                                         }
                                     }
@@ -327,8 +338,8 @@ fun ChatDrawer(
             // 屏幕最底下一层淡淡的渐变,对话滑到玻璃附近慢慢变淡,不是一刀切断
             if (!searchMode) {
                 Box(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(96.dp)
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, c.bg.copy(alpha = 0.6f)))),
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(72.dp)
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, c.bg.copy(alpha = 0.75f)))),
                 )
             }
             DrawerBottomBar(

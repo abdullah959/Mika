@@ -17,7 +17,7 @@
     <string name="show">Mostrar</string>
     <string name="model_setup_title">Configurar um modelo</string>
     <string name="model_setup_lead">O Mika pensa com o seu próprio serviço de modelos. Conecte primeiro um provedor e depois escolha um modelo para cada função.</string>
-    <string name="model_setup_onboarding_note">Só o modelo principal é obrigatório; os outros dois podem esperar.</string>
+    <string name="model_setup_onboarding_note">Só o modelo principal é obrigatório; o modelo de visão pode esperar.</string>
     <string name="model_kind">Tipo de API</string>
     <string name="model_base_url">URL base</string>
     <string name="model_provider_name">Nome</string>

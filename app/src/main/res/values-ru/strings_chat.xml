@@ -86,9 +86,9 @@
     <string name="all_ready">Всё готово</string>
     <string name="drawer_plans">Задачи по расписанию</string>
     <string name="drawer_browser">Браузер</string>
-    <string name="drawer_all_features">Все функции</string>
+    <string name="drawer_all_features">Ещё</string>
     <string name="drawer_nav_pinned_hint">Показывать в боковой панели</string>
-    <string name="drawer_nav_more_hint">Убрано во «Все функции»</string>
+    <string name="drawer_nav_more_hint">Убрано в «Ещё»</string>
     <string name="drawer_nav_move_up">Переместить вверх</string>
     <string name="drawer_nav_move_down">Переместить вниз</string>
     <string name="drawer_nav_pin">Показывать в боковой панели</string>
@@ -380,4 +380,6 @@
     <string name="chat_hide_edits">Скрыть изменения</string>
     <string name="recommendations_home_group">Начало нового чата</string>
     <string name="recommendations_edit_list">Изменить</string>
+    <string name="drawer_nav_drag_hint">Удерживайте, чтобы переставить</string>
+    <string name="drawer_update">Обновить</string>
 </resources>

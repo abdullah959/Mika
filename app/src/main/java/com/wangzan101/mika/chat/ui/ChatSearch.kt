@@ -79,15 +79,18 @@ internal fun DrawerSearchField(
     val source = interactionSource ?: remember { MutableInteractionSource() }
     Row(
         modifier
-            .height(50.dp)
+            .height(DrawerBottomHeight)
             .keepsKeyboard()
             // 点胶囊任何地方(图标、空白)都进输入框
             .clickable(interactionSource = source, indication = null) { requester.requestFocus() }
-            .padding(start = 18.dp, end = 6.dp),
+            // 搜索框从 12 起:放大镜落在图标列,提示字落在第二条线
+            .padding(start = DrawerRowInner, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(DrawerIconGap),
     ) {
-        Icon(MikaIcons.Search, null, Modifier.size(20.dp), tint = c.ink2)
+        Box(Modifier.size(DrawerIconColumn), contentAlignment = Alignment.Center) {
+            Icon(MikaIcons.Search, null, Modifier.size(18.dp), tint = c.ink2)
+        }
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (query.isEmpty()) {
                 Text(stringResource(R.string.drawer_search_hint), style = SearchText, color = c.ink3, maxLines = 1)
@@ -199,4 +202,4 @@ internal fun matchRanges(text: String, terms: List<String>): List<IntRange> {
     return merged
 }
 
-private val SearchText = MikaType.Body.copy(fontSize = 16.sp)
+private val SearchText = ConversationTitle

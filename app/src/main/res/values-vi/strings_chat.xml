@@ -83,9 +83,9 @@
     <string name="all_ready">Đã sẵn sàng tất cả</string>
     <string name="drawer_plans">Tác vụ đã lên lịch</string>
     <string name="drawer_browser">Trình duyệt</string>
-    <string name="drawer_all_features">Tất cả tính năng</string>
+    <string name="drawer_all_features">Thêm</string>
     <string name="drawer_nav_pinned_hint">Hiện trên thanh bên</string>
-    <string name="drawer_nav_more_hint">Cất trong Tất cả tính năng</string>
+    <string name="drawer_nav_more_hint">Cất trong Thêm</string>
     <string name="drawer_nav_move_up">Chuyển lên</string>
     <string name="drawer_nav_move_down">Chuyển xuống</string>
     <string name="drawer_nav_pin">Hiện trên thanh bên</string>
@@ -333,4 +333,6 @@
     <string name="chat_hide_edits">Ẩn chỉnh sửa</string>
     <string name="recommendations_home_group">Trang đầu cuộc trò chuyện mới</string>
     <string name="recommendations_edit_list">Sửa</string>
+    <string name="drawer_nav_drag_hint">Nhấn giữ để sắp xếp</string>
+    <string name="drawer_update">Cập nhật</string>
 </resources>

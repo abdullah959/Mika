@@ -366,7 +366,6 @@ fun SettingsScreen(
             mikaPaused = mikaPaused,
             onOpenPersonas = onOpenPersonas,
             onOpenAdvanced = { page = SettingsPage.Advanced },
-            webSearch = webSearch, onOpenWebSearch = { page = SettingsPage.WebSearch },
             versionName = BuildConfig.VERSION_NAME, updateVersion = updateVersion, onOpenAbout = onOpenAbout,
             searchQuery = searchQuery, onSearchQuery = { searchQuery = it },
             searchAvailable = searchAvailable, onOpenSearchResult = openSearchResult,
@@ -409,9 +408,10 @@ fun SettingsScreen(
             onSplashSkip = { flags.setSplashSkip(it); splashSkip = it },
             folders = remember { deviceDirectories.directories().map { it.name } },
             onOpenFolders = { page = SettingsPage.DeviceDirectories },
-            keepOnline = { KeepOnlineSection() },
+            onOpenAdvanced = { page = SettingsPage.PhoneOpsAdvanced },
             scrollState = pageScrolls.of(SettingsPage.PhoneOps),
         )
+        SettingsPage.PhoneOpsAdvanced -> PhoneOpsAdvancedScreen(onBack = back, scrollState = pageScrolls.of(SettingsPage.PhoneOpsAdvanced)) { KeepOnlineSection() }
         SettingsPage.Helper -> {
             // 打开这一页时把「用电脑启动」的脚本备好(助手不在时带新口令),和设置向导一样
             LaunchedEffect(Unit) { shellManager.usbScript.refresh() }
@@ -441,20 +441,25 @@ fun SettingsScreen(
         SettingsPage.Calls -> CallSettingsScreen((context.applicationContext as com.wangzan101.mika.MikaApp).calls, onBack = back, onOpenVoiceCatalog = onOpenVoiceCatalog)
         SettingsPage.Notifications -> NotificationsScreen(status, onFix = ::fix, onBack = back)
         SettingsPage.DuringWork -> DuringWorkScreen(
+            onBack = back,
+            autonomous = autonomous, onAutonomous = onAutonomous,
+            pocketGuard = pocketGuard, onPocketGuard = { pocketPrefs.edit().putBoolean(com.wangzan101.mika.pocket.PocketGuardManager.ENABLED, it).apply(); pocketGuard = it },
+            pocketCompletionLock = pocketCompletionLock, onPocketCompletionLock = { pocketPrefs.edit().putBoolean(com.wangzan101.mika.pocket.PocketGuardManager.LOCK_ON_COMPLETION, it).apply(); pocketCompletionLock = it },
+            onOpenUsageLimits = { page = SettingsPage.UsageLimits },
+            onOpenAdvanced = { page = SettingsPage.DuringWorkAdvanced },
+            deviceAccess = (context.applicationContext as com.wangzan101.mika.MikaApp).deviceAccess.settings,
+            scrollState = pageScrolls.of(SettingsPage.DuringWork),
+        )
+        SettingsPage.DuringWorkAdvanced -> DuringWorkAdvancedScreen(
             keepScreenOn, onKeepScreenOn = { flags.setKeepScreenOn(it); keepScreenOn = it },
             muteTarget, onMuteTarget = { flags.setMuteTarget(it); muteTarget = it },
             parallel, onParallelMax = { flags.setParallelMax(it); parallelMax = it }, onBack = back,
-            autonomous = autonomous, onAutonomous = onAutonomous,
             animationsOff = animationsOff, onAnimationsOff = { flags.setAnimationsOffInTasks(it); animationsOff = it },
             operatingPace = operatingPace, onOperatingPace = { flags.setOperatingPace(it); operatingPace = it },
-            pocketGuard = pocketGuard, onPocketGuard = { pocketPrefs.edit().putBoolean(com.wangzan101.mika.pocket.PocketGuardManager.ENABLED, it).apply(); pocketGuard = it },
-            pocketCompletionLock = pocketCompletionLock, onPocketCompletionLock = { pocketPrefs.edit().putBoolean(com.wangzan101.mika.pocket.PocketGuardManager.LOCK_ON_COMPLETION, it).apply(); pocketCompletionLock = it },
             pipOperate = pipOperate, onPipOperate = { flags.setPipOperate(it); pipOperate = it },
             externalSchedule = externalSchedule, onExternalSchedule = { flags.setExternalSchedule(it); externalSchedule = it },
             onOpenAppPace = { page = SettingsPage.AppPace },
-            onOpenUsageLimits = { page = SettingsPage.UsageLimits },
-            deviceAccess = (context.applicationContext as com.wangzan101.mika.MikaApp).deviceAccess.settings,
-            scrollState = pageScrolls.of(SettingsPage.DuringWork),
+            scrollState = pageScrolls.of(SettingsPage.DuringWorkAdvanced),
         )
         SettingsPage.AppPace -> AppPaceScreen(operatingPace, flags, onBack = back)
         SettingsPage.UsageLimits -> UsageLimitsScreen(
@@ -653,8 +658,6 @@ internal fun SettingsContent(
     onOpenPersonas: (() -> Unit)? = null,
     onOpenAdvanced: () -> Unit = {},
     /** 网页搜索此刻的设置,写在「模型」组那一行右边;为空(还没读出来)时不显示这一行。 */
-    webSearch: WebSearchConfig? = null,
-    onOpenWebSearch: () -> Unit = {},
     versionName: String = "",
     updateVersion: String? = null,
     onOpenAbout: () -> Unit = {},
@@ -688,12 +691,7 @@ internal fun SettingsContent(
                 RowValue(mainModel ?: stringResource(R.string.settings_not_set))
                 RowChevron()
             }
-            // 网页搜索和模型一样是选一家服务、填密钥,也是 Mika 的一项能力:放在模型下面,一眼看到开没开
-            webSearch?.let { config ->
-                ListRow(MikaIcons.Search, stringResource(R.string.web_search_title), onClick = onOpenWebSearch) {
-                    RowValue(WebSearchCopy.value(config)); RowChevron()
-                }
-            }
+            // 网页搜索的入口在「模型」页里(设置搜索照样能直接搜到)
         }
 
         // 侧栏放你打开来做事的入口(定时任务、小应用、文件……);Mika 在背后用、你偶尔来看和纠正的(记忆、技能、人格)在设置,见 docs/dev/ui.md「东西放哪」
@@ -908,12 +906,12 @@ private fun sandboxValue(s: SandboxStatus): String = when (s) {
 }
 
 /**
- * 页面顶上的总状态:有问题时显示第一个问题的提示,带修复按钮;一切正常时不显示。
- * 焦点提醒改不了,只在手机操作页的「系统版本」一行里提示,不占这里。
+ * 页面顶上的总状态:有要先处理的问题时显示第一个([Prerequisites.Check.headline]),带修复按钮;否则不显示。
+ * 通知、焦点这类不挡任务的提醒不占这里:通知在偏好里的「通知」一行和通知页,焦点在手机操作页的「系统版本」一行。
  */
 @Composable
 private fun StatusSummary(check: Prerequisites.Check, onProblem: (Problem) -> Unit) {
-    val problem = check.problems.firstOrNull { it != Problem.FocusMayLeak }
+    val problem = check.headline
     // 一切正常时不占位置:那张卡点不了,只是多一行字;有事要处理时才出现。
     if (problem != null) {
         val copy = StatusCopy.banner(problem)

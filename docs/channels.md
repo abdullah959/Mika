@@ -77,7 +77,7 @@ Mika 内置四个消息渠道：微信、Telegram、Discord、Slack。连上以�
 1. 复制页面上的配对指令（形如 `!pair` 加一次性配对码）。
 2. 打开和 Mika 应用的私聊，粘贴并发送。
 
-- 支持：文字消息与多轮回复、图片收发与文件、长回复自动分段、远程控制手机任务。
+- 支持：文字消息与多轮回复、图片收发、长回复自动分段、远程控制手机任务。
 - 提示要开启 Socket Mode 时，到 Slack 应用后台的 Settings → Socket Mode 打开它，Mika 会自己重新连上。
 
 ## 在群里 @Mika（Telegram、Discord、Slack）

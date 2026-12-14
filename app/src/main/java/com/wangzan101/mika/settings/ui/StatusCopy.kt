@@ -111,7 +111,7 @@ object StatusCopy {
     fun notificationSummary(s: NotificationSummary): Pair<String, ValueTone> = when (s) {
         NotificationSummary.Normal -> tr(R.string.notif_normal) to ValueTone.Ok
         is NotificationSummary.Lowered -> trPlural(R.plurals.notif_lowered, s.count) to ValueTone.Warn
-        NotificationSummary.AllOff -> tr(R.string.state_turned_off) to ValueTone.Bad
+        NotificationSummary.AllOff -> tr(R.string.state_turned_off) to ValueTone.Plain
     }
 
     fun channelLevelValue(row: ChannelRow): Pair<String, ValueTone> = when (row.level) {
@@ -126,6 +126,7 @@ object StatusCopy {
     val NOTIF_RESULT_WHEN: String get() = tr(R.string.notif_result_when)
     val NOTIF_PROGRESS_WHEN: String get() = tr(R.string.notif_progress_when)
     val NOTIF_FOOTER: String get() = tr(R.string.notif_footer)
+    val NOTIF_NOT_POPPING: String get() = tr(R.string.notif_not_popping)
 
     val ATTENTION_CHANNEL: String get() = tr(R.string.channel_attention)
     val RESULT_CHANNEL: String get() = tr(R.string.channel_result)

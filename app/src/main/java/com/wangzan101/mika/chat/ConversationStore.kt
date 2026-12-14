@@ -84,10 +84,8 @@ class ConversationStore(
     private fun updateUsage(id: String, change: (ConversationUsage) -> ConversationUsage) {
         var changed = applyUsageUpdate(id, change)
         // 前台派出的子任务运行在隐藏子会话里,同步把用量和最近一次主模型请求记回所属前台对话。
-        if (hiddenDeskChild(id)) {
-            deskParent(id)?.takeIf { it != safe(id) }?.let { parent ->
-                if (applyUsageUpdate(parent, change)) changed = true
-            }
+        availableDeskParent(id)?.takeIf { it != safe(id) }?.let { parent ->
+            if (applyUsageUpdate(parent, change)) changed = true
         }
         if (changed) usageRevision.value++
     }
@@ -129,7 +127,7 @@ class ConversationStore(
     @Synchronized
     fun setCurrent(chat: CurrentChat?) {
         val target = when (chat) {
-            is CurrentChat.Open -> if (safe(chat.id) in deleted) null else chat
+            is CurrentChat.Open -> if (safe(chat.id) in deleted) null else CurrentChat.Open(shownConversation(chat.id))
             else -> chat
         }
         if (target == _current.value) return
@@ -150,7 +148,11 @@ class ConversationStore(
         return when {
             text.isEmpty() -> null
             text == CURRENT_FRESH -> CurrentChat.Fresh
-            else -> safe(text).takeIf(String::isNotEmpty)?.let(CurrentChat::Open)
+            // 以前可能把子对话记成了当前对话:启动时换回它所属的那条聊天
+            // (这时其余字段还没初始化,只看前台对话的文件还在不在)
+            else -> safe(text).takeIf(String::isNotEmpty)?.let { id ->
+                CurrentChat.Open(deskParent(id)?.takeIf { file(it).isFile } ?: id)
+            }
         }
     }
 
@@ -190,7 +192,7 @@ class ConversationStore(
                     // 正文摘要(首句)只在走到这一项时才读,读过记在表里;冷启动翻第一页只读这一页
                     val m = withBody(id, stat)
                     if (m.first == null) return@mapNotNull null
-                    // 前台派活开的子对话在前台对话里看,不单独列(前台对话没了就单独列,见 hiddenDeskChild)
+                    // 前台派活开的子对话在前台对话里看,前台对话没了就单独列。
                     if (hiddenIn(idx, id)) return@mapNotNull null
                     if (!includeArchived && m.archivedAt != null) return@mapNotNull null
                     ConversationSummary(id, m.title ?: m.first!!, m.updatedAt, m.pinnedAt, m.page, m.branch, m.archivedAt, m.restoredAt, m.projectId)
@@ -296,11 +298,10 @@ class ConversationStore(
         if (next == Meta()) map.remove(key) else map[key] = next
     }
 
-    /** [hiddenDeskChild] 的摘要表版本,列表用。 */
+    /** [availableDeskParent] 的摘要表版本,列表用。 */
     private fun hiddenIn(idx: Map<String, Meta>, id: String): Boolean {
         val parent = idx[safe(id)]?.deskParent ?: return false
-        if (parent in deleted) return false
-        return idx[parent]?.saved == true || parent in liveDeskParents
+        return isDeskParentAvailable(parent) { idx[parent]?.saved == true }
     }
 
     /** 对话起好的标题(见 [ConversationTitler]);没有、读不到为 null。标题放在对话文件旁边的 `.title` 文件里,不动对话文件的格式。 */
@@ -631,7 +632,7 @@ class ConversationStore(
         runCatching { deskParentFile(id).takeIf { it.isFile }?.readText()?.trim() }.getOrNull()?.let(::safe)?.takeIf(String::isNotEmpty)
 
     /**
-     * 前台对话 [parent] 派活开的子对话(存下来了、没删掉的)。删前台对话不连带删它们,它们回到对话列表里(见 [hiddenDeskChild]);
+     * 前台对话 [parent] 派活开的子对话(存下来了、没删掉的)。删前台对话不连带删它们,它们回到对话列表里;
      * 删除确认要照实写明会留下几个。
      */
     fun deskChildren(parent: String): List<String> {
@@ -657,14 +658,21 @@ class ConversationStore(
     }
 
     /**
-     * 子对话只在它的前台对话还在时藏起来(在前台对话里看):前台对话删掉了、或重启后从没存下来过,
-     * 子对话就回到列表里,不会再也找不到。
+     * 给用户看的是哪条对话:前台派活开的子对话(前台对话还在时)换成它所属的那条聊天,其余原样。
+     * 打开、切换、记住当前对话、侧栏「进行中」都只认这个,子对话不直接出现在界面上。
      */
-    private fun hiddenDeskChild(id: String): Boolean {
-        val parent = deskParent(id) ?: return false
-        if (parent in deleted) return false
-        return file(parent).isFile || parent in liveDeskParents
-    }
+    fun shownConversation(id: String): String = availableDeskParent(id) ?: id
+
+    /**
+     * 已保存或本进程已派活的前台对话。父对话删掉了,或重启后找不到它的记录,
+     * 聊天、通话与用量都直接落在子对话本身。
+     */
+    @Synchronized
+    internal fun availableDeskParent(id: String): String? =
+        deskParent(id)?.takeIf { parent -> isDeskParentAvailable(parent) { exists(parent) } }
+
+    private inline fun isDeskParentAvailable(parent: String, saved: () -> Boolean): Boolean =
+        parent !in deleted && (parent in liveDeskParents || saved())
 
     /**
      * 这个对话所属的项目;没有、读不到、id 不合法为 null。放在 `<id>.project` 里。
@@ -674,6 +682,15 @@ class ConversationStore(
     fun projectId(conversationId: String): String? =
         runCatching { projectFile(conversationId).takeIf { it.isFile }?.readText()?.trim() }
             .getOrNull()?.takeIf(ProjectStore::isValidId)
+
+    /** 按项目旁文件找成员，包括已保存的隐藏子对话、归档对话，以及已派发但首轮还没落盘的对话。 */
+    internal fun projectConversationIds(projectId: String, active: List<String>): List<String> {
+        ensureIndex()
+        return synchronized(this) {
+            val saved = metas!!.filter { (id, meta) -> meta.saved && meta.projectId == projectId && id !in deleted }.keys
+            (saved + active.filter { projectId(it) == projectId }).toList()
+        }
+    }
 
     /** 绑定对话所属的项目;null 表示解除绑定(删掉旁文件)。删掉的对话或非法项目编号不动。写进去了返回 true。 */
     @Synchronized

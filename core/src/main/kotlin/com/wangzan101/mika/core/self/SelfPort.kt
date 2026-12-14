@@ -84,7 +84,6 @@ enum class SelfScreen(val wire: String) {
     Browser("browser"),
     Models("models"),
     Usage("usage"),
-    Screens("screens"),
     About("about"),
     ;
 
