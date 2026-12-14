@@ -12,7 +12,7 @@ install is still installed: only it holds the KeyStore keys that can decrypt the
 
 ## Android backup and phone transfer
 
-Data that is not secret (conversations, workflows, saved checklists, memories and the user
+Data that is not secret (conversations, saved checklists, memories and the user
 profile, task summaries, proactive topics, contacts and digests, call history, call persona,
 templates and rules, skills, settings and so on) is stored in plain files and goes to a new
 phone with Android's system backup and device-to-device transfer (`allowBackup` in
@@ -40,7 +40,7 @@ under the fresh install's KeyStore keys.
 Everything in the app's files directory and SharedPreferences except the
 directories listed below. That covers:
 
-- Providers and model keys, chats, personas, skills, memory, workflows, saved
+- Providers and model keys, chats, personas, skills, memory, saved
   checklists, task run records (without their screenshots), proactive data, schedules.
 - Mini apps and their data (each mini app's database is written back to disk just
   before export).

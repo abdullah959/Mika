@@ -29,18 +29,10 @@ class FeatureFlagsTokenBudgetTest {
         }
     }
 
-    @Test fun proactiveDailyBudgetDefaultsTo200kAndNeverBecomesUnlimited() {
-        val f = flags()
-        assertEquals(200_000L, f.proactiveDailyTokenBudget())
-        f.setProactiveDailyTokenBudget(50_000)
-        assertEquals(50_000L, f.proactiveDailyTokenBudget())
-        f.setProactiveDailyTokenBudget(null)
-        assertEquals(200_000L, f.proactiveDailyTokenBudget())
-        f.setProactiveDailyTokenBudget(TokenBudgetLimits.MIN)
-        assertEquals(TokenBudgetLimits.MIN, f.proactiveDailyTokenBudget())
-        for (invalid in listOf(-1L, 0L, TokenBudgetLimits.MIN - 1, TokenBudgetLimits.MAX + 1)) {
-            f.setProactiveDailyTokenBudget(invalid)
-            assertEquals("非法值按默认值处理: $invalid", 200_000L, f.proactiveDailyTokenBudget())
-        }
+    /** 主动能力每日上限由 Mika 定:200,000;以前存过别的值也按默认。 */
+    @Test fun proactiveDailyBudgetIsFixedAt200k() {
+        val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
+        prefs.edit().putLong("proactive_daily_token_budget", 50_000L).commit()
+        assertEquals(200_000L, FeatureFlags(prefs).proactiveDailyTokenBudget())
     }
 }
