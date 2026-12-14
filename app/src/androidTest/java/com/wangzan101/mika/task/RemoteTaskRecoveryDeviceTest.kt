@@ -204,21 +204,23 @@ class RemoteTaskRecoveryDeviceTest {
                 val error = runCatching { service.start(otherGoal, thread, id) }.exceptionOrNull() as RemoteTaskError
                 assertEquals(RemoteTaskError.Code.CONFLICT, error.code)
             }
-            model.awaitCall()
+            assertEquals(1, model.awaitCall().number)
             assertEquals(1, app.taskState.runs.value.count { it.conversationId == conversation })
+            model.feed("knowledge_search", """{"query":"recovered task result"}""")
+            assertEquals(2, model.awaitCall().number)
             if (driver == null) {
                 // Make exactly this receipt write fail until the ordinary phone turn has been saved.
                 app.openOrCreateDatabase("remote-tasks.db", 0, null).use { db ->
                     db.execSQL("""CREATE TRIGGER reject_test_result BEFORE UPDATE OF result ON receipts
                         WHEN NEW.id='$id' BEGIN SELECT RAISE(ABORT,'test write failure'); END""")
                     try {
-                        model.answer("Recovered answer")
+                        model.finishTask("Recovered answer", 1)
                         ui.waitUntil(30_000) { app.conversations.turns(conversation).any { it.userText == goal } }
                         val failure = runCatching { service.get(id) }.exceptionOrNull() as RemoteTaskError
                         assertEquals(RemoteTaskError.Code.UNAVAILABLE, failure.code)
                     } finally { db.execSQL("DROP TRIGGER reject_test_result") }
                 }
-            } else model.answer("Recovered answer")
+            } else model.finishTask("Recovered answer", 1)
             ui.waitUntil(30_000) { service.get(id).state is TaskState.Succeeded }
             assertEquals("Recovered answer", (service.start(goal, null, id).state as TaskState.Succeeded).answer)
             ui.waitUntil(20_000) { app.conversations.turns(conversation).count { it.userText == goal } == 1 }

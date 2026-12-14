@@ -4,6 +4,7 @@ import com.wangzan101.mika.R
 import com.wangzan101.mika.core.agent.FailureCode
 import com.wangzan101.mika.core.agent.GuardWhy
 import com.wangzan101.mika.core.agent.TaskState
+import com.wangzan101.mika.core.agent.TaskStallReason
 import com.wangzan101.mika.i18n.tr
 
 /**
@@ -14,6 +15,12 @@ internal fun failureText(code: FailureCode): String = when (code) {
     is FailureCode.StepLimit -> tr(R.string.task_fail_step_limit, code.maxSteps)
     FailureCode.CloseoutNoResult -> tr(R.string.task_fail_closeout_no_result)
     is FailureCode.NoNewData -> tr(R.string.task_fail_no_new_data, code.limit)
+    is FailureCode.TaskStalled -> tr(when (code.reason) {
+        TaskStallReason.ContinuationLimit -> R.string.task_fail_continuation_limit
+        TaskStallReason.ModelTimeout -> R.string.task_fail_model_timeout
+        TaskStallReason.StepLimit -> R.string.task_fail_stalled_step_limit
+        TaskStallReason.NoNewData -> R.string.task_fail_stalled_no_new_data
+    })
     FailureCode.NoAnswer -> tr(R.string.task_fail_no_answer)
     FailureCode.ToolCallAsText -> tr(R.string.task_fail_tool_call_as_text)
     is FailureCode.ModelException -> tr(R.string.task_fail_model_exception, code.detail)

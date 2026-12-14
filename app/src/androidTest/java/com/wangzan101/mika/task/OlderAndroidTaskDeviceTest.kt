@@ -20,7 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
 
-/** 安卓 11:不操作手机的任务不需要内置助手和无障碍服务。 */
+/** Android 11: a task without phone control does not need the built-in assistant or accessibility service. */
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 30, maxSdkVersion = 30)
 class OlderAndroidTaskDeviceTest {
@@ -52,8 +52,8 @@ class OlderAndroidTaskDeviceTest {
         assertEquals(1, model.awaitCall().number)
     }
 
-    private fun finish() {
-        model.answer("done")
+    private fun finish(evidenceCallNumber: Int) {
+        model.finishTask("done", evidenceCallNumber)
         val end = pollUntil(15_000) {
             DeviceTaskState.state.value.takeIf {
                 it is TaskState.Succeeded || it is TaskState.Failed || it is TaskState.Cancelled
@@ -66,7 +66,9 @@ class OlderAndroidTaskDeviceTest {
     @Test
     fun textTaskCompletesWithoutPhoneControl() {
         start()
-        finish()
+        model.feed("knowledge_search", """{"query":"Android task capabilities"}""")
+        assertEquals(2, model.awaitCall().number)
+        finish(1)
     }
 
     @Test
@@ -78,6 +80,8 @@ class OlderAndroidTaskDeviceTest {
         assertTrue(result, TaskService.TOO_OLD in result)
         assertEquals(-1, testTasks.agentDisplayId.value)
         assertFalse(testTasks.webScreenOpen.value)
-        finish()
+        model.feed("knowledge_search", """{"query":"Android task capabilities"}""")
+        assertEquals(3, model.awaitCall().number)
+        finish(2)
     }
 }

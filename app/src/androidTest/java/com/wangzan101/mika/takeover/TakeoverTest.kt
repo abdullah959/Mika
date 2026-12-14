@@ -137,7 +137,9 @@ class TakeoverTest {
 
         // 「处理好了」(界面上的按钮走同一个入口):回到虚拟屏、重新静音,Agent 收到先核实的提示
         TaskService.handBack(context)
-        val history = model.awaitCall().messages
+        val resumed = model.awaitCall()
+        assertEquals(3, resumed.number)
+        val history = resumed.messages
         assertEquals(settingsTask, pollUntil(5_000) { shell.topTaskId(displayId).takeIf { it == settingsTask } })
         assertTrue(shell.topTaskId(Display.DEFAULT_DISPLAY) != settingsTask)
         assertEquals(AudioMuteLedger.MUTED_MODE, shell.getAudioMode(SETTINGS))
@@ -149,15 +151,17 @@ class TakeoverTest {
         assertEquals(true, pollUntil(3_000) { if (attentionActions() == null) true else null })
 
         model.feed("phone_observe")
-        val afterObserve = model.awaitCall().messages
+        val observed = model.awaitCall()
+        assertEquals(4, observed.number)
+        val afterObserve = observed.messages
         val result = afterObserve.last { it.role == Role.Tool }.parts.filterIsInstance<Part.ToolResult>().single()
         assertTrue(result.content, "\"currentApp\":\"$SETTINGS\"" in result.content)
 
-        // 回答引用刚读到的一个元素名。产品路径上回答不另请核查(见 TaskServiceTest.answerHandedOverWithoutReview),结局是原样交出的完成
+        // Cite an element from the fresh observation; task completion remains unreviewed on this product path.
         val quote = Regex("\"name\":\"([^\"\\\\]{2,40})\"").findAll(result.content).map { it.groupValues[1].substringBefore(',') }
             .firstOrNull { n -> n.count { it.isLetter() } >= 2 && n.none { it.isDigit() } } ?: error("no element name on screen: ${result.content}")
-        val answer = "done,设置里有「$quote」"
-        model.answer(answer)
+        val answer = "Done. Settings shows \"$quote\"."
+        model.finishTask(answer, 3)
         val end = pollUntil(15_000) { DeviceTaskState.state.value.takeIf { !it.running() } }
         assertTrue("$end", end is TaskState.Succeeded && end.answer == answer)
         // 状态先一步变成结束,恢复声音在收尾里做,等 busy 变回 false 再看

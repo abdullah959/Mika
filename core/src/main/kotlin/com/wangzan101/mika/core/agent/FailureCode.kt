@@ -13,6 +13,8 @@ sealed interface FailureCode {
     /** 收尾时进度已完成,模型却没给出结果。 */
     data object CloseoutNoResult : FailureCode
     data class NoNewData(val limit: Int) : FailureCode
+    /** Product task loop stopped without completion or progress. */
+    data class TaskStalled(val reason: TaskStallReason) : FailureCode
     data object NoAnswer : FailureCode
     data object ToolCallAsText : FailureCode
     /** 不是 [ModelError] 的模型调用异常;[detail] 是异常原话。 */
@@ -94,6 +96,8 @@ sealed interface FailureCode {
     }
 }
 
+enum class TaskStallReason { ContinuationLimit, ModelTimeout, StepLimit, NoNewData }
+
 /** 备援链里的一环:[tag] 是状态码或故障名(如「HTTP 429」「network」),[summary] 是这个错误的一行原话(诊断用)。 */
 data class ChainLink(val name: String, val tag: String, val summary: String)
 
@@ -114,6 +118,12 @@ object FailureTexts {
         is FailureCode.StepLimit -> "已达到 ${code.maxSteps} 步上限,任务没有完成。"
         FailureCode.CloseoutNoResult -> "任务进度已经完成,但模型没有给出结果。"
         is FailureCode.NoNewData -> "连续 ${code.limit} 次没有读到新数据,任务已停止。"
+        is FailureCode.TaskStalled -> when (code.reason) {
+            TaskStallReason.ContinuationLimit -> "The task made no progress after three continuation reminders. The task is incomplete; retry with another model or clarify what to do next."
+            TaskStallReason.ModelTimeout -> "The model request did not finish within three minutes. The task is incomplete; retry or change model."
+            TaskStallReason.StepLimit -> "The task stopped without explicit completion and successful evidence. Review the results before continuing."
+            TaskStallReason.NoNewData -> "The task stopped because it found no new data. Review the results before retrying."
+        }
         FailureCode.NoAnswer -> "模型停止了操作,没有给出回答。"
         FailureCode.ToolCallAsText -> "模型的工具调用没有被服务端识别,原样作为文字返回了,没能执行。"
         is FailureCode.ModelException -> "模型调用异常:${code.detail}"

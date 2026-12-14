@@ -65,12 +65,14 @@ class TaskLiveUpdateDeviceTest {
             assertEquals(running.key, awaitLabel(context.getString(R.string.chat_wait_answer)).key)
             val id = DeviceTaskState.runs.value.single { it.conversationId == thread }.key
             TaskService.answer(context, "周五", id)
-            model.awaitCall()
-            // After ask_user the agent can request one follow-up before accepting the final answer.
-            repeat(2) { model.answer("周五。") }
+            assertEquals(3, model.awaitCall().number)
+            // Read task knowledge after the user's answer so completion cites fresh, successful evidence.
+            model.feed("knowledge_search", """{"query":"Friday travel itinerary"}""")
+            assertEquals(4, model.awaitCall().number)
+            model.finishTask("I will plan for Friday.", 3)
             val cleared = pollUntil(15_000) { true.takeIf { !DeviceTaskState.busy.value && progress() == null } }
             assertNotNull("state=${DeviceTaskState.state.value.javaClass.simpleName}, busy=${DeviceTaskState.busy.value}, remaining=${progress()?.id}", cleared)
-            assertEquals("周五。", (DeviceTaskState.state.value as TaskState.Succeeded).answer)
+            assertEquals("I will plan for Friday.", (DeviceTaskState.state.value as TaskState.Succeeded).answer)
         } finally {
             DeviceTaskState.runs.value.firstOrNull { it.conversationId == thread }?.let {
                 TaskService.cancel(context, it.key)

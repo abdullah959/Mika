@@ -1,0 +1,93 @@
+package com.wangzan101.mika.core.agent
+
+import com.wangzan101.mika.core.model.Part
+import com.wangzan101.mika.core.model.ToolSpec
+import com.wangzan101.mika.core.run.record.RunEvent
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/** Explicit task completion is a loop control, never a device or workspace action. */
+internal class TaskCompletion {
+    private val evidence = linkedSetOf<String>()
+    private var nudges = 0
+    private var actionsTaken = 0
+
+    fun observed(call: Part.ToolCall, content: JsonObject) {
+        if (content["ok"] == JsonPrimitive(true) && call.name !in NON_EVIDENCE) evidence += call.id
+    }
+
+    fun invalidateEvidence() { evidence.clear() }
+
+    fun actionExecuted(name: String? = null) {
+        nudges = 0
+        // Waits/questions are not work actions; only real tool work
+        // makes evidence mandatory for finishing.
+        if (name == null || name !in NON_EVIDENCE) actionsTaken++
+    }
+
+    fun summary(call: Part.ToolCall): String? = runCatching {
+        val args = Json.parseToJsonElement(call.argsJson) as? JsonObject ?: return null
+        if (args.keys != setOf("summary", "evidence") &&
+            args.keys != setOf("summary", "evidence", "no_tool_needed")) return null
+        val summary = (args["summary"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()
+            ?.takeIf { it.isNotEmpty() && it.length <= 16_000 } ?: return null
+        val refs = args["evidence"] as? JsonArray ?: return null
+        if (refs.size > 32) return null
+        if (refs.isEmpty()) {
+            // Answer-only finish: deliberate, reason required, and only
+            // when no work action was taken in this run. Once any action
+            // ran, evidence IDs are mandatory as before.
+            if (actionsTaken > 0) return null
+            val reason = (args["no_tool_needed"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()
+                ?.takeIf { it.isNotEmpty() && it.length <= 500 } ?: return null
+            return summary
+        }
+        if ("no_tool_needed" in args) return null
+        if (refs.any { ref ->
+            val id = (ref as? JsonPrimitive)?.takeIf { it.isString }?.content
+            id == null || id !in evidence
+        }) return null
+        summary
+    }.getOrNull()
+
+    fun nudge(): String? {
+        if (nudges >= MAX_NUDGES) return null
+        nudges++
+        val refs = evidence.joinToString(", ").ifEmpty { "none yet" }
+        return "Task is still running ($nudges/$MAX_NUDGES continuation reminders). " +
+            "Narration is not completion. Call the next tool now, use ask_user for a real question, " +
+            "or call finish_task with a summary and successful evidence call IDs " +
+            "(answer-only with no tool needed: evidence [] plus a no_tool_needed reason). " +
+            "Available evidence IDs: $refs. If blocked, use end_not_done and explain the blocker."
+    }
+
+    companion object {
+        const val NAME = "finish_task"
+        const val MAX_NUDGES = 3
+        const val MODEL_TIMEOUT_MS = 180_000L
+        const val INSTRUCTIONS = "Task mode: plain text is progress, not a final answer. " +
+            "Use tools only when the task needs them; a normal answer needs no tool call. " +
+            "To finish, call finish_task with a summary and evidence referencing successful " +
+            "tool-call IDs from this run. If no tool was needed and none was used, finish with " +
+            "evidence [] and a no_tool_needed reason instead. " +
+            "Do not treat a partial checklist as completion. Ask real questions with ask_user; " +
+            "report blockers with end_not_done. Never invent evidence."
+        val SPEC = ToolSpec(NAME,
+            "Explicitly finish this task with its result summary and successful evidence call IDs. " +
+                "Answer-only tasks that used no tool finish with evidence [] plus a no_tool_needed reason. " +
+                "Use only after all requested work is complete; narration alone does not finish a task.",
+            """{"type":"object","properties":{"summary":{"type":"string","minLength":1,"maxLength":16000},"evidence":{"type":"array","minItems":0,"maxItems":32,"items":{"type":"string"}},"no_tool_needed":{"type":"string","minLength":1,"maxLength":500}},"required":["summary","evidence"],"additionalProperties":false}""")
+        // A successful wait only reports that time or an event elapsed; it is not work evidence.
+        private val NON_EVIDENCE = setOf(
+            "wait", "phone_wait", "phone_event", "web_wait_for",
+            "ask_user", "request_confirmation", "hand_to_user", "end_not_done", NAME,
+        )
+    }
+}
+
+internal fun AgentLoop.stalled(reason: TaskStallReason, kind: FailKind = FailKind.Model): TaskState.Failed {
+    emit(RunEvent.State(now(), "task_stalled", reason.name))
+    return FailureTexts.failed(FailureCode.TaskStalled(reason), kind)
+}

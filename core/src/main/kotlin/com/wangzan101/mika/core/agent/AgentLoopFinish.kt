@@ -126,6 +126,10 @@ internal suspend fun AgentLoop.finalTurn(
     task: String, history: MutableList<Message>, specs: List<ToolSpec>, step: Int, labels: Map<String, String>, place: Place?, recorder: ActionRecorder,
     facts: ReviewFacts, inbox: RunInbox?, progress: TaskProgressTracker, closeout: Closeout = Closeout.StepLimit,
 ): TaskState {
+    // Exhaustion and repeated reads must never turn task narration into success.
+    if (explicitTaskCompletion) return stalled(
+        if (closeout == Closeout.NoNewData) TaskStallReason.NoNewData else TaskStallReason.StepLimit,
+        if (closeout == Closeout.StepLimit) FailKind.StepLimit else FailKind.Guard)
     fun acceptProgress(parsed: CompletionPlanBlock.Extracted) = progress.acceptParsed(parsed, step)
     TurnPolicy.closeout(closeout, progress.state(step)).let { history += ctx.notice(it.source, it.text) }
     repeat(3) { attempt ->
