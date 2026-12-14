@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="device_dirs_title">Pastas do dispositivo</string>
-    <string name="device_files_sub">Escolha arquivos do armazenamento do celular em conversas e tarefas</string>
     <string name="device_dirs_group">Pastas que o Mika pode ler</string>
     <string name="device_dirs_entry">Pastas do dispositivo</string>
     <string name="device_dirs_add">Adicionar pasta</string>

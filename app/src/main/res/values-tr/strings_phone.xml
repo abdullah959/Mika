@@ -107,11 +107,6 @@
     <string name="phone_no_wifi_line">Wi-Fi yok; herhangi bir Wi-Fi\'a katıldığınızda devam eder</string>
     <string name="phone_wifi_not_allowed_line">Kablosuz hata ayıklamayı bir kez kendiniz açın ve \“Bu ağda her zaman izin ver\”i işaretleyin</string>
     <string name="phone_repair_sub">Bağlanmıyorsa veya telefon ayarlarını değiştirdikten sonra</string>
-    <string name="phone_unpair">Eşleştirmeyi kaldır</string>
-    <string name="phone_unpair_sub">Eşleştirmeyi sil ve telefon kontrolünü durdur</string>
-    <string name="phone_unpair_title">Eşleştirme kaldırılsın mı?</string>
-    <string name="phone_unpair_body">Mika eşleştirmeyi siler, sanal ekranda uygulamaları kullanmayı bırakır ve aşağıdaki anahtarlar aracılığıyla verilen izinleri iptal eder. Web ve dosya görevleri etkilenmez. Uygulamaları daha sonra tekrar kullanmak için bir kez daha eşleştirmeniz gerekir. Sistem ayarlarında \“Kablosuz hata ayıklama → Eşleştirilmiş cihazlar\” altından Mika\'yı da kaldırabilirsiniz.</string>
-    <string name="phone_unpair_confirm">Eşleştirmeyi kaldır</string>
     <string name="phone_degraded">Telefon kontrolü hazır değil, bu yüzden Mika bu sefer uygulamaları kullanamıyor; web ve dosyalar her zamanki gibi çalışır.</string>
     <string name="phone_channel">Eşleştirme</string>
     <string name="phone_notify_enter_title">Eşleştirme kodunu girin</string>
@@ -197,7 +192,6 @@
     <string name="phone_shizuku_not_running">Yüklü · Çalışmıyor</string>
     <string name="phone_shizuku_perm_needed">Çalışıyor · İzin gerekli</string>
     <string name="phone_shizuku_ready">Çalışıyor · İzin verildi</string>
-    <string name="phone_transport_title">Bağlantı yöntemi</string>
     <string name="phone_transport_wireless">Kablosuz hata ayıklama</string>
     <string name="phone_transport_shizuku">Shizuku</string>
     <string name="phone_intro_short">Bir kez eşleştirin, sonra Mika kendisi bağlanır. Bilgisayar gerekmez.</string>
@@ -214,16 +208,12 @@
     <string name="phone_trouble_wireless_wifi">İnternet gerekmez, Wi-Fi yeterli</string>
     <string name="phone_success_sub">Mika artık uygulamaları sizin için kullanabilir</string>
     <string name="phone_ops_group_during">Günlük</string>
-    <string name="phone_ops_advanced_sub">Mika için çevrimiçi kalma izinleri</string>
     <string name="phone_via_usb">USB hata ayıklama</string>
     <string name="phone_wireless_paired">Eşlendi</string>
     <string name="phone_wireless_not_paired">Eşlenmedi</string>
     <string name="phone_start_usb">Bilgisayardan başlat (USB)</string>
-    <string name="phone_start_shizuku_prefer">Önce Shizuku</string>
-    <string name="phone_start_shizuku_only">Kablosuz hata ayıklamayı açma</string>
-    <string name="phone_helper_group_wireless">Başlatma yöntemi</string>
-    <string name="phone_helper_group_other">Diğer başlatma yolları</string>
     <string name="phone_root_none">Bu telefonda yok</string>
-    <string name="phone_unpair_wireless">Kablosuz hata ayıklama eşlemesini kaldır</string>
     <string name="phone_helper_via">%1$s üzerinden bağlı</string>
+    <string name="phone_connection">Bağlantı</string>
+    <string name="phone_ops_ready">Mika bu telefonu kullanabilir</string>
 </resources>

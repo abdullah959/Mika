@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="checklists_title">Сохранённые списки</string>
+    <string name="checklists_sub">Сохранённые ответы, которые можно дополнять</string>
     <string name="checklist_save_reply">Сохранить в список</string>
     <string name="checklist_choose">Выберите список для обновления</string>
     <string name="checklist_new">Новый список</string>

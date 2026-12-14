@@ -107,11 +107,6 @@
     <string name="phone_no_wifi_line">Không có Wi-Fi; sẽ tiếp tục ngay khi bạn kết nối bất kỳ mạng Wi-Fi nào</string>
     <string name="phone_wifi_not_allowed_line">Hãy tự bật Gỡ lỗi qua Wi-Fi một lần và đánh dấu “Luôn cho phép trên mạng này”</string>
     <string name="phone_repair_sub">Nếu nó không kết nối, hoặc sau khi thay đổi cài đặt điện thoại</string>
-    <string name="phone_unpair">Hủy ghép nối</string>
-    <string name="phone_unpair_sub">Xóa ghép nối và dừng điều khiển điện thoại</string>
-    <string name="phone_unpair_title">Hủy ghép nối?</string>
-    <string name="phone_unpair_body">Mika sẽ xóa ghép nối, dừng việc dùng ứng dụng trên màn hình ảo, và thu hồi các quyền đã cấp qua các công tắc bên dưới. Các tác vụ web và tệp không bị ảnh hưởng. Để dùng ứng dụng lại sau này, bạn sẽ cần ghép nối thêm một lần nữa. Bạn cũng có thể xóa Mika trong “Gỡ lỗi qua Wi-Fi → Thiết bị đã ghép nối” trong cài đặt hệ thống.</string>
-    <string name="phone_unpair_confirm">Hủy ghép nối</string>
     <string name="phone_degraded">Điều khiển điện thoại chưa sẵn sàng, vì vậy lần này Mika không thể dùng ứng dụng; web và tệp vẫn hoạt động như thường.</string>
     <string name="phone_channel">Ghép nối</string>
     <string name="phone_notify_enter_title">Nhập mã ghép nối</string>
@@ -197,7 +192,6 @@
     <string name="phone_shizuku_not_running">Đã cài đặt · Không đang chạy</string>
     <string name="phone_shizuku_perm_needed">Đang chạy · Cần cấp quyền</string>
     <string name="phone_shizuku_ready">Đang chạy · Đã cấp quyền</string>
-    <string name="phone_transport_title">Cách kết nối</string>
     <string name="phone_transport_wireless">Gỡ lỗi qua Wi-Fi</string>
     <string name="phone_transport_shizuku">Shizuku</string>
     <string name="phone_intro_short">Ghép nối một lần, sau đó Mika tự kết nối, không cần máy tính.</string>
@@ -214,16 +208,12 @@
     <string name="phone_trouble_wireless_wifi">Không cần internet, chỉ cần Wi-Fi</string>
     <string name="phone_success_sub">Giờ Mika có thể dùng ứng dụng thay bạn</string>
     <string name="phone_ops_group_during">Hằng ngày</string>
-    <string name="phone_ops_advanced_sub">Các quyền giúp Mika luôn trực tuyến</string>
     <string name="phone_via_usb">Gỡ lỗi USB</string>
     <string name="phone_wireless_paired">Đã ghép nối</string>
     <string name="phone_wireless_not_paired">Chưa ghép nối</string>
     <string name="phone_start_usb">Khởi động từ máy tính (USB)</string>
-    <string name="phone_start_shizuku_prefer">Ưu tiên Shizuku</string>
-    <string name="phone_start_shizuku_only">Không bật Gỡ lỗi không dây</string>
-    <string name="phone_helper_group_wireless">Cách khởi động</string>
-    <string name="phone_helper_group_other">Cách khởi động khác</string>
     <string name="phone_root_none">Máy này không có</string>
-    <string name="phone_unpair_wireless">Hủy ghép nối Gỡ lỗi không dây</string>
     <string name="phone_helper_via">Kết nối qua %1$s</string>
+    <string name="phone_connection">Cách kết nối</string>
+    <string name="phone_ops_ready">Mika có thể thao tác điện thoại này</string>
 </resources>

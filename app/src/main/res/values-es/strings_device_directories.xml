@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="device_dirs_title">Carpetas del dispositivo</string>
-    <string name="device_files_sub">Elige archivos del almacenamiento del teléfono en chats y tareas</string>
     <string name="device_dirs_group">Carpetas que Mika puede leer</string>
     <string name="device_dirs_entry">Carpetas del dispositivo</string>
     <string name="device_dirs_add">Añadir carpeta</string>

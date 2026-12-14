@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="checklists_title">Kayıtlı kontrol listeleri</string>
+    <string name="checklists_sub">Kaydedilen yanıtlar, üzerine ekleyebilirsiniz</string>
     <string name="checklist_save_reply">Kontrol listesine kaydet</string>
     <string name="checklist_choose">Güncellenecek bir kontrol listesi seçin</string>
     <string name="checklist_new">Yeni kontrol listesi</string>

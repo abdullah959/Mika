@@ -381,9 +381,6 @@ class TaskServiceTest {
         }
         started++
         testTasks.lightModelFactory = { _, _ -> judge }
-        val flags = FeatureFlags.get(context)
-        val oldQuit = flags.quitRequested()
-        flags.setQuitRequested(false)
         try {
             TriggerRuntime.schedule(context, plan)
             TriggerRuntime.runNow(context, id)
@@ -404,7 +401,6 @@ class TaskServiceTest {
         } finally {
             TriggerRuntime.remove(context, id)
             testTasks.lightModelFactory = TaskEnvironment.defaultLightModelFactory
-            flags.setQuitRequested(oldQuit)
         }
     }
 

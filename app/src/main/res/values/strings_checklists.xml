@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="checklists_title">Saved checklists</string>
+    <string name="checklists_sub">Saved replies you can keep adding to</string>
     <string name="checklist_save_reply">Save to checklist</string>
     <string name="checklist_choose">Choose a checklist to update</string>
     <string name="checklist_new">New checklist</string>

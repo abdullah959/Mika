@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="checklists_title">保存したリスト</string>
+    <string name="checklists_sub">保存した返信。あとから追記できます</string>
     <string name="checklist_save_reply">リストに保存</string>
     <string name="checklist_choose">更新するリストを選択</string>
     <string name="checklist_new">新しいリスト</string>

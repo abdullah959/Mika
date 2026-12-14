@@ -107,11 +107,6 @@
     <string name="phone_no_wifi_line">No Wi-Fi; resumes once you join any Wi-Fi</string>
     <string name="phone_wifi_not_allowed_line">Turn on Wireless debugging once yourself and tick “Always allow on this network”</string>
     <string name="phone_repair_sub">If it won’t connect, or after changing phone settings</string>
-    <string name="phone_unpair">Unpair</string>
-    <string name="phone_unpair_sub">Delete the pairing and stop phone control</string>
-    <string name="phone_unpair_title">Unpair?</string>
-    <string name="phone_unpair_body">Mika will delete the pairing, stop using apps on the virtual screen, and revoke the permissions granted through the switches below. Web and file tasks aren’t affected. To use apps again later, you’ll need to pair once more. You can also remove Mika under “Wireless debugging → Paired devices” in system settings.</string>
-    <string name="phone_unpair_confirm">Unpair</string>
     <string name="phone_degraded">Phone control isn’t ready, so Mika can’t use apps this time; web and files work as usual.</string>
     <string name="phone_channel">Pairing</string>
     <string name="phone_notify_enter_title">Enter pairing code</string>
@@ -197,7 +192,6 @@
     <string name="phone_shizuku_not_running">Installed · Not running</string>
     <string name="phone_shizuku_perm_needed">Running · Permission needed</string>
     <string name="phone_shizuku_ready">Running · Permission granted</string>
-    <string name="phone_transport_title">Connection method</string>
     <string name="phone_transport_wireless">Wireless debugging</string>
     <string name="phone_transport_shizuku">Shizuku</string>
     <string name="phone_intro_short">Pair once and Mika connects by itself from then on — no computer needed.</string>
@@ -214,16 +208,12 @@
     <string name="phone_trouble_wireless_wifi">No internet needed, just Wi-Fi</string>
     <string name="phone_success_sub">Mika can now use apps for you</string>
     <string name="phone_ops_group_during">Everyday</string>
-    <string name="phone_ops_advanced_sub">Permissions that keep Mika online</string>
     <string name="phone_via_usb">USB debugging</string>
     <string name="phone_wireless_paired">Paired</string>
     <string name="phone_wireless_not_paired">Not paired</string>
     <string name="phone_start_usb">Start from a computer (USB)</string>
-    <string name="phone_start_shizuku_prefer">Prefer Shizuku</string>
-    <string name="phone_start_shizuku_only">Don\'t turn on Wireless debugging</string>
-    <string name="phone_helper_group_wireless">Startup method</string>
-    <string name="phone_helper_group_other">Other ways to start</string>
     <string name="phone_root_none">Not on this phone</string>
-    <string name="phone_unpair_wireless">Unpair Wireless debugging</string>
     <string name="phone_helper_via">Connected via %1$s</string>
+    <string name="phone_connection">Connection</string>
+    <string name="phone_ops_ready">Mika can use this phone</string>
 </resources>

@@ -107,11 +107,6 @@
     <string name="phone_no_wifi_line">Wi-Fi 없음. 아무 Wi-Fi에 연결하면 다시 진행해요</string>
     <string name="phone_wifi_not_allowed_line">무선 디버깅을 한 번 직접 켜고 “이 네트워크에서 항상 허용”에 체크하세요</string>
     <string name="phone_repair_sub">연결되지 않거나 휴대전화 설정을 바꾼 뒤에 사용하세요</string>
-    <string name="phone_unpair">페어링 해제</string>
-    <string name="phone_unpair_sub">페어링을 삭제하고 휴대전화 제어를 중지해요</string>
-    <string name="phone_unpair_title">페어링을 해제할까요?</string>
-    <string name="phone_unpair_body">Mika가 페어링을 삭제하고 가상 화면에서 앱 사용을 멈추며, 아래 스위치로 부여한 권한을 취소해요. 웹과 파일 작업은 영향이 없어요. 나중에 다시 앱을 쓰려면 한 번 더 페어링해야 해요. 시스템 설정의 “무선 디버깅 → 페어링된 기기”에서 Mika를 삭제할 수도 있어요.</string>
-    <string name="phone_unpair_confirm">페어링 해제</string>
     <string name="phone_degraded">휴대전화 제어가 준비되지 않아 이번에는 Mika가 앱을 사용할 수 없어요. 웹과 파일은 평소처럼 돼요.</string>
     <string name="phone_channel">페어링</string>
     <string name="phone_notify_enter_title">페어링 코드 입력</string>
@@ -197,7 +192,6 @@
     <string name="phone_shizuku_not_running">설치됨 · 실행 중 아님</string>
     <string name="phone_shizuku_perm_needed">실행 중 · 권한 필요</string>
     <string name="phone_shizuku_ready">실행 중 · 권한 허용됨</string>
-    <string name="phone_transport_title">연결 방식</string>
     <string name="phone_transport_wireless">무선 디버깅</string>
     <string name="phone_transport_shizuku">Shizuku</string>
     <string name="phone_intro_short">한 번만 페어링하면 이후엔 Mika가 자동으로 연결해요. 컴퓨터는 필요 없어요.</string>
@@ -214,16 +208,12 @@
     <string name="phone_trouble_wireless_wifi">인터넷은 필요 없어요. Wi-Fi에만 연결되면 돼요</string>
     <string name="phone_success_sub">이제 Mika가 앱을 대신 사용할 수 있어요</string>
     <string name="phone_ops_group_during">평소</string>
-    <string name="phone_ops_advanced_sub">온라인 상태를 유지하는 권한</string>
     <string name="phone_via_usb">USB 디버깅</string>
     <string name="phone_wireless_paired">페어링됨</string>
     <string name="phone_wireless_not_paired">페어링 안 됨</string>
     <string name="phone_start_usb">컴퓨터로 시작(USB)</string>
-    <string name="phone_start_shizuku_prefer">Shizuku 우선 사용</string>
-    <string name="phone_start_shizuku_only">무선 디버깅 켜지 않기</string>
-    <string name="phone_helper_group_wireless">시작 방법</string>
-    <string name="phone_helper_group_other">다른 시작 방법</string>
     <string name="phone_root_none">이 휴대폰에는 없음</string>
-    <string name="phone_unpair_wireless">무선 디버깅 페어링 해제</string>
     <string name="phone_helper_via">%1$s(으)로 연결됨</string>
+    <string name="phone_connection">연결 방식</string>
+    <string name="phone_ops_ready">이 휴대폰을 조작할 수 있어요</string>
 </resources>

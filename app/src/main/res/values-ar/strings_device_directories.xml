@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="device_dirs_title">مجلدات الجهاز</string>
-    <string name="device_files_sub">اختيار ملفات من تخزين الهاتف في المحادثات والمهام</string>
     <string name="device_dirs_group">المجلدات التي يقرأها Mika</string>
     <string name="device_dirs_entry">مجلدات الجهاز</string>
     <string name="device_dirs_add">إضافة مجلد</string>

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="checklists_title">Daftar tersimpan</string>
+    <string name="checklists_sub">Balasan tersimpan yang bisa terus kamu lengkapi</string>
     <string name="checklist_save_reply">Simpan ke daftar</string>
     <string name="checklist_choose">Pilih daftar untuk diperbarui</string>
     <string name="checklist_new">Daftar baru</string>

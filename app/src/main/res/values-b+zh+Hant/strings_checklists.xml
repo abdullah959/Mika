@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="checklists_title">已存清單</string>
+    <string name="checklists_sub">存下來的回覆，可以接著補充</string>
     <string name="checklist_save_reply">存為清單</string>
     <string name="checklist_choose">選擇要更新的清單</string>
     <string name="checklist_new">新增清單</string>

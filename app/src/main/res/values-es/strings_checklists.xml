@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="checklists_title">Listas guardadas</string>
+    <string name="checklists_sub">Respuestas guardadas que puedes ir ampliando</string>
     <string name="checklist_save_reply">Guardar en lista</string>
     <string name="checklist_choose">Elige la lista que actualizar</string>
     <string name="checklist_new">Nueva lista</string>

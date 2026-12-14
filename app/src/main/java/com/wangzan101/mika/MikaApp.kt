@@ -79,7 +79,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -109,22 +108,6 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     val detailedTraces by lazy { DetailedTraces(this) }
 
     val remoteTasks by lazy { RemoteTaskHub(this) }
-    internal fun workflowInterrupted(attemptId: String) {
-        scope.launch(Dispatchers.IO) { workflows.complete(attemptId, false, "", "interrupted") }
-    }
-    /** 这一步到了任务服务门口用户已暂停了 Mika:记失败,流程停在待确认,恢复后由用户决定。 */
-    internal fun workflowPaused(attemptId: String) {
-        scope.launch(Dispatchers.IO) { workflows.complete(attemptId, false, "", com.wangzan101.mika.core.run.PauseFlag.REASON) }
-    }
-    val workflows by lazy {
-        com.wangzan101.mika.workflow.WorkflowRuntime(
-            com.wangzan101.mika.workflow.WorkflowStore(
-                java.io.File(filesDir, com.wangzan101.mika.workflow.WorkflowStore.FILE),
-                com.wangzan101.mika.backup.PlainData.codec("mika-workflows"),
-            ),
-            com.wangzan101.mika.settings.MikaPause.get(this),
-        ) { dispatch -> TaskService.startWorkflow(this, dispatch.attemptId) }
-    }
 
 
     /** 通话功能：设置页负责开关与凭证；CallRuntime 是本地状态与实时语音的宿主，AndroidPhoneCallPort 是交给模型的工具入口。 */
@@ -165,7 +148,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     val slack by lazy { com.wangzan101.mika.slack.SlackRuntime(this) }
 
     /**
-     * 远程渠道登记表:按 id 找渠道、问能否解锁、启动时拉起、完全退出时停下都走这里。
+     * 远程渠道登记表:按 id 找渠道、问能否解锁、启动时拉起、关闭时停下都走这里。
      * 新增渠道在这里加一行(再加设置页入口、清单里的服务、备份列表里的加密文件各一行)。
      */
     val channels by lazy {
@@ -696,10 +679,6 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                     ).toString()
                 }.orEmpty()
             },
-            paused = com.wangzan101.mika.settings.MikaPause.get(app)::paused,
-            onPausedBlocked = {
-                android.widget.Toast.makeText(app, tr(R.string.pause_blocked_task), android.widget.Toast.LENGTH_LONG).show()
-            },
             teaching = { teach.blocksTasks() },
             onTeachingBlocked = {
                 android.widget.Toast.makeText(app, tr(R.string.teach_blocked_task), android.widget.Toast.LENGTH_LONG).show()
@@ -831,9 +810,6 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         }
         registerActivityLifecycleCallbacks(foreground)
         val flags = t.step("feature flags") { FeatureFlags.get(this) }
-        // 用户点了「完全退出」:进程可能被无障碍服务重新拉起。胶囊照样接线(开关按退出算关着,见 CapsuleController),
-        // 但运行环境准备和没结束的运行的善后先不做,免得刚退出就冒出一条通知;用户下次打开 Mika 时补上(见 [resumeAfterQuit])。
-        val quit = flags.quitRequested()
         // 设置 › 网络代理:Mika 自己的连接从第一个请求起就按它走;SOCKS 代理的账号密码经全进程的认证器给
         t.step("net proxy") {
             com.wangzan101.mika.settings.NetProxyStore.get(this)
@@ -846,39 +822,34 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         t.step("shell manager") { phone.shellManager.start() }
         // 连接一可用就补上默认打开的几项能力
         t.step("phone recovery") { phone.recovery.start() }
-        // 内置助手每次连上,就把手机数据的权限一次补齐;暂停或完全退出时不动
+        // 内置助手每次连上,就把手机数据的权限一次补齐
         scope.launch(Dispatchers.IO) {
-            com.wangzan101.mika.cap.phonedata.PhoneDataAutoGrant.watch(
-                phone.shellControl.status,
-                active = { !flags.quitRequested() && !com.wangzan101.mika.settings.MikaPause.get(this@MikaApp).paused() },
-            ) { phoneData.grantAll() }
+            com.wangzan101.mika.cap.phonedata.PhoneDataAutoGrant.watch(phone.shellControl.status) { phoneData.grantAll() }
         }
-        // 告诉内置助手:Mika 被杀后要不要把它拉起来(胶囊一直显示或有任务在跑时才要;退出期间都不要)
+        // 告诉内置助手:Mika 被杀后要不要把它拉起来(胶囊一直显示或有任务在跑时才要)
         t.step("restore wish") {
             com.wangzan101.mika.cap.phone.setup.RestoreWishSync(
                 phone.hub, flags.capsuleModeChanges(), taskState.busy, phone.recoverySettings.consent,
                 phone.recovery.accessibility,
-                // 完全退出或暂停了 Mika:都不让助手把 Mika 拉起来
-                kotlinx.coroutines.flow.combine(flags.quitChanges(), com.wangzan101.mika.settings.MikaPause.get(this).state) { q, p -> q || p },
             ).start()
         }
         // 上次异常退出时留下的改动(App 被静音)在这里恢复
         scope.launch { taskRecovery.recover() }
         // 上次进程被杀时没结束的运行:现在就标为中断并告知,不等任务服务起来
-        if (!quit) t.step("run recovery") { runRecovery.recover() }.let { if (it.isNotEmpty()) MikaLog.w("MikaTask", "${it.size} runs interrupted by process restart") }
-        // 用户已绑定并打开微信渠道时恢复监听；完全退出期间由各运行入口统一拒绝补起
+        t.step("run recovery") { runRecovery.recover() }.let { if (it.isNotEmpty()) MikaLog.w("MikaTask", "${it.size} runs interrupted by process restart") }
+        // 用户已绑定并打开微信渠道时恢复监听
         // 短时间里连着崩:先不自动拉起渠道和主动能力(它们常是被拉起后又崩的那一环);用户亲手打开 Mika 时再补上(见 [resumeSkippedAutoStart])
         if (com.wangzan101.mika.diag.CrashGuard.crashLoop) skippedAutoStart = true
         else {
             t.step("channels") { channels.ensureRunning() }
-            if (flags.proactive()) t.step("proactive") { proactive.start(paused = quit) }
+            if (flags.proactive()) t.step("proactive") { proactive.start() }
         }
-        // 小应用的通知数据来源开着时启用监听、请系统绑上(不看主动能力);退出期间不绑,重新打开时再对一遍
-        if (!quit) scope.launch(Dispatchers.IO) { com.wangzan101.mika.miniapp.NoticeFeedListener.sync(this@MikaApp) }
-        // 先对一下设备时区;退出期间不排闹钟,重新打开时再补排
-        if (!quit) scope.launch(Dispatchers.IO) { runCatching { TriggerRuntime.syncTimeZone(this@MikaApp); TriggerRuntime.rearm(this@MikaApp) } }
-        // 自动归档:太久没新消息的对话收进归档(设置里开着才跑);退出期间等下次打开再补
-        if (!quit) t.step("auto archive") { autoArchiveNow() }
+        // 小应用的通知数据来源开着时启用监听、请系统绑上(不看主动能力)
+        scope.launch(Dispatchers.IO) { com.wangzan101.mika.miniapp.NoticeFeedListener.sync(this@MikaApp) }
+        // 先对一下设备时区,再排闹钟
+        scope.launch(Dispatchers.IO) { runCatching { TriggerRuntime.syncTimeZone(this@MikaApp); TriggerRuntime.rearm(this@MikaApp) } }
+        // 自动归档:太久没新消息的对话收进归档(设置里开着才跑)
+        t.step("auto archive") { autoArchiveNow() }
         // 给电脑跑的「经 USB 连接」脚本;顺带清掉上次开机留下的 USB 连接信息
         scope.launch(Dispatchers.IO) { runCatching { mcp.writeUsbScript() }.onFailure { MikaLog.w("MikaMcp", "cannot write USB script", it) } }
         // 上次导出写到一半被杀留下的空壳条目
@@ -903,7 +874,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         // 更新已经装上后,关于页下好的安装包
         scope.launch(Dispatchers.IO) { runCatching { apkUpdater.dropInstalled() } }
         // 运行环境没准备好(首次启动、Mika 升级后)就在后台准备,不联网、对用户不可见
-        if (!quit) t.step("runtime preparer") { RuntimePreparer.ensure(this) }
+        t.step("runtime preparer") { RuntimePreparer.ensure(this) }
         // 导入的技能的文件跟打包的脚本一起同步进沙箱
         SkillsSync.imported = { memory.skills().importedFiles() }
         // 沙箱就绪(启动时已就绪,或刚装好)就把技能目录核对一次:App 更新带来的脚本马上能用
@@ -958,24 +929,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         if (!skippedAutoStart) return
         skippedAutoStart = false
         val flags = FeatureFlags.get(this)
-        if (flags.proactive()) proactive.start(paused = flags.quitRequested())
-    }
-
-    /** 用户重新打开 Mika:补上退出时略过的启动工作(见 [com.wangzan101.mika.MikaQuit])。 */
-    fun resumeAfterQuit() {
-        runRecovery.recover()
-        RuntimePreparer.ensure(this)
-        autoArchiveNow()
-        mcp.ensureRunning()
-        channels.ensureRunning()
-        if (FeatureFlags.get(this).proactive()) proactive.start(paused = false)
-        scope.launch(Dispatchers.IO) { com.wangzan101.mika.miniapp.NoticeFeedListener.sync(this@MikaApp) }
-        scope.launch(Dispatchers.IO) {
-            runCatching {
-                TriggerRuntime.syncTimeZone(this@MikaApp)
-                TriggerRuntime.rearm(this@MikaApp)
-            }.onFailure { MikaLog.w("MikaTrigger", "could not restore schedules after quit", it) }
-        }
+        if (flags.proactive()) proactive.start()
     }
 }
 

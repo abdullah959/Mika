@@ -151,9 +151,7 @@ internal fun DeviceFileBrowser(vm: ChatViewModel, conversationId: String, onClos
         },
         records = records.filter { it.workspaceId == workspaceId }.asReversed(),
         onAddSelected = { selectedPaths ->
-            if (FeatureFlags.get(context).deviceFiles()) {
-                vm.importDeviceAttachments(conversationId, selectedPaths, files::importFile)
-            }
+            vm.importDeviceAttachments(conversationId, selectedPaths, files::importFile)
             onClose()
         },
         onClose = onClose,

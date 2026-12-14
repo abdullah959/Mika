@@ -107,11 +107,6 @@
     <string name="phone_no_wifi_line">Wi-Fi なし。どれかの Wi-Fi に接続すると再開します</string>
     <string name="phone_wifi_not_allowed_line">一度ご自身でワイヤレス デバッグをオンにして、「このネットワークで常に許可」にチェックを入れてください</string>
     <string name="phone_repair_sub">接続できないときや、スマホの設定を変えたあとに</string>
-    <string name="phone_unpair">ペア設定を解除</string>
-    <string name="phone_unpair_sub">ペア設定を削除して、スマホの操作を止めます</string>
-    <string name="phone_unpair_title">ペア設定を解除しますか？</string>
-    <string name="phone_unpair_body">Mika はペア設定を削除し、仮想画面でのアプリの操作を止め、下のスイッチで付与された権限を取り消します。ウェブとファイルのタスクには影響しません。あとでまたアプリを使うには、もう一度ペア設定が必要です。システム設定の「ワイヤレス デバッグ → ペア設定したデバイス」から Mika を削除することもできます。</string>
-    <string name="phone_unpair_confirm">解除</string>
     <string name="phone_degraded">スマホの操作の準備ができていないため、今回 Mika はアプリを使えません。ウェブとファイルはいつもどおり使えます。</string>
     <string name="phone_channel">ペア設定</string>
     <string name="phone_notify_enter_title">ペア設定コードを入力</string>
@@ -197,7 +192,6 @@
     <string name="phone_shizuku_not_running">インストール済み · 未起動</string>
     <string name="phone_shizuku_perm_needed">動作中 · 要権限</string>
     <string name="phone_shizuku_ready">動作中 · 権限あり</string>
-    <string name="phone_transport_title">接続方法</string>
     <string name="phone_transport_wireless">ワイヤレスデバッグ</string>
     <string name="phone_transport_shizuku">Shizuku</string>
     <string name="phone_intro_short">ペア設定は一度だけ。以降は Mika が自動で接続し、パソコンは不要です。</string>
@@ -214,16 +208,12 @@
     <string name="phone_trouble_wireless_wifi">インターネット接続は不要。Wi-Fi につながっていれば大丈夫です</string>
     <string name="phone_success_sub">Mika がアプリを操作できるようになりました</string>
     <string name="phone_ops_group_during">普段</string>
-    <string name="phone_ops_advanced_sub">オンラインを保つための権限</string>
     <string name="phone_via_usb">USB デバッグ</string>
     <string name="phone_wireless_paired">ペア設定済み</string>
     <string name="phone_wireless_not_paired">未ペア設定</string>
     <string name="phone_start_usb">パソコンから起動（USB）</string>
-    <string name="phone_start_shizuku_prefer">Shizuku を優先</string>
-    <string name="phone_start_shizuku_only">ワイヤレスデバッグをオンにしない</string>
-    <string name="phone_helper_group_wireless">起動方法</string>
-    <string name="phone_helper_group_other">その他の起動方法</string>
     <string name="phone_root_none">このスマホにはありません</string>
-    <string name="phone_unpair_wireless">ワイヤレスデバッグのペア設定を解除</string>
     <string name="phone_helper_via">%1$s で接続中</string>
+    <string name="phone_connection">接続方法</string>
+    <string name="phone_ops_ready">このスマホを操作できます</string>
 </resources>

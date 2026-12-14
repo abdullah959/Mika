@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="device_dirs_title">پوشه‌های دستگاه</string>
-    <string name="device_files_sub">انتخاب فایل از حافظه گوشی در گفتگوها و کارها</string>
     <string name="device_dirs_group">پوشه‌هایی که Mika می‌تواند بخواند</string>
     <string name="device_dirs_entry">پوشه‌های دستگاه</string>
     <string name="device_dirs_add">افزودن پوشه</string>

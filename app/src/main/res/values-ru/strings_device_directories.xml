@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="device_dirs_title">Папки устройства</string>
-    <string name="device_files_sub">Выбор файлов из памяти телефона в чатах и задачах</string>
     <string name="device_dirs_group">Папки, которые Mika может читать</string>
     <string name="device_dirs_entry">Папки устройства</string>
     <string name="device_dirs_add">Добавить папку</string>

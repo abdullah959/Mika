@@ -188,7 +188,7 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         // 同项目对话共用 p:<projectId>,其余按对话隔离
         sandbox = sandbox, workspace = { workspaceKey.wire },
         sandboxBudgetMs = sandboxBudgetMs,
-        deviceFiles = if (deviceImports != null && FeatureFlags.get(service).deviceFiles()) {
+        deviceFiles = if (deviceImports != null) {
             AndroidDeviceFiles(phoneServices.hub, com.wangzan101.mika.settings.DeviceDirectoryStore.get(service), deviceImports, folders)
         } else null,
         folderFileImporter = if (deviceImports != null && folders != null) {

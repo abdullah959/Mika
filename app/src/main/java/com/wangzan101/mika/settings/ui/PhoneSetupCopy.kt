@@ -273,8 +273,6 @@ object PhoneSetupCopy {
         BuiltinShellStatus.NotPaired -> tr(R.string.settings_not_set) to ValueTone.Bad
         BuiltinShellStatus.WirelessDebuggingOff -> tr(R.string.phone_wireless_off) to ValueTone.Bad
         BuiltinShellStatus.Connecting -> tr(R.string.phone_connecting) to ValueTone.Plain
-        // Mika 暂停着:不是故障,用户亲手停的。
-        BuiltinShellStatus.Paused -> tr(R.string.pause_helper_paused) to ValueTone.Plain
         is BuiltinShellStatus.Failed -> tr(R.string.phone_error) to ValueTone.Bad
     }
 
@@ -301,8 +299,6 @@ object PhoneSetupCopy {
             rootStart -> ROOT_STARTING_LINE
             else -> tr(R.string.phone_connecting)
         }
-        // Mika 暂停着:说清是用户亲手停的、停了什么。
-        BuiltinShellStatus.Paused -> tr(R.string.pause_paused_body)
         is BuiltinShellStatus.Failed -> when (s.reason) {
             BuiltinShellFailure.NoWifi -> NO_WIFI_LINE
             BuiltinShellFailure.WifiNotAllowed -> tr(R.string.phone_line_joined, failure(s.reason).title, WIFI_NOT_ALLOWED_LINE)
@@ -374,11 +370,6 @@ object PhoneSetupCopy {
 
     val REPAIR: String get() = tr(R.string.phone_repair)
     val REPAIR_SUBTITLE: String get() = tr(R.string.phone_repair_sub)
-    val UNPAIR: String get() = tr(R.string.phone_unpair)
-    val UNPAIR_SUBTITLE: String get() = tr(R.string.phone_unpair_sub)
-    val UNPAIR_TITLE: String get() = tr(R.string.phone_unpair_title)
-    val UNPAIR_BODY: String get() = tr(R.string.phone_unpair_body)
-    val UNPAIR_CONFIRM: String get() = tr(R.string.phone_unpair_confirm)
 
     // ---------- 对话页(手机操作不可用时) ----------
 

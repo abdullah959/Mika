@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="checklists_title">فهرست‌های ذخیره‌شده</string>
+    <string name="checklists_sub">پاسخ‌های ذخیره‌شده که می‌توانید تکمیلشان کنید</string>
     <string name="checklist_save_reply">ذخیره در فهرست</string>
     <string name="checklist_choose">فهرست را برای به‌روزرسانی انتخاب کنید</string>
     <string name="checklist_new">فهرست جدید</string>

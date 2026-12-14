@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="device_dirs_title">Thư mục trên thiết bị</string>
-    <string name="device_files_sub">Chọn tệp từ bộ nhớ điện thoại trong trò chuyện và tác vụ</string>
     <string name="device_dirs_group">Thư mục Mika đọc được</string>
     <string name="device_dirs_entry">Thư mục trên thiết bị</string>
     <string name="device_dirs_add">Thêm thư mục</string>
