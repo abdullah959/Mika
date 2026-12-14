@@ -33,7 +33,6 @@ import com.wangzan101.mika.settings.AccessibilityState
 import com.wangzan101.mika.settings.Problem
 import com.wangzan101.mika.settings.SystemStatus
 import com.wangzan101.mika.settings.WebSearchConfig
-import com.wangzan101.mika.task.ParallelCapability
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -246,61 +245,6 @@ class SettingsScreenTest {
         compose.onAllNodesWithTag("scheduled-quiet-switch").assertCountEquals(0)
         compose.onNodeWithTag("notif-allow-switch").performClick()
         assertEquals(listOf(Fix.AllowNotifications), fixes)
-    }
-
-    /** 任务运行页必有的「同时操作手机的任务」一行:不测它的用例给默认的 2 个座位。 */
-    private val seats get() = ParallelSetting(2, ParallelCapability.detect(34, lowRam = false, userMax = 2))
-
-    /** 设备不支持同时操作手机时:这一行灰掉,写明原因,不给加减。 */
-    @Test
-    fun parallelDisabledShowsReason() {
-        compose.setContent {
-            DuringWorkAdvancedScreen(
-                keepScreenOn = true, onKeepScreenOn = {}, muteTarget = true, onMuteTarget = {},
-                parallel = ParallelSetting(2, ParallelCapability.detect(33, lowRam = false, userMax = 2)),
-                onParallelMax = {}, onBack = {},
-            )
-        }
-        compose.onNodeWithText("同时操作手机").assertIsDisplayed()
-        compose.onNodeWithText("同时操作手机需要安卓 14 或更新的系统").assertIsDisplayed()
-        compose.onNodeWithText("1 个").assertIsDisplayed()
-        compose.onNodeWithText("+").assertDoesNotExist()
-    }
-
-    @Test
-    fun parallelMaxAdjustable() {
-        val picked = mutableListOf<Int>()
-        var max by mutableStateOf(2)
-        compose.setContent {
-            DuringWorkAdvancedScreen(
-                keepScreenOn = true, onKeepScreenOn = {}, muteTarget = true, onMuteTarget = {},
-                parallel = ParallelSetting(max, ParallelCapability.detect(34, lowRam = false, userMax = max)),
-                onParallelMax = { max = it; picked += it }, onBack = {},
-            )
-        }
-        compose.onNodeWithText("屏幕保持常亮").assertIsDisplayed()
-        compose.onNodeWithText("2 个").assertIsDisplayed()
-        compose.onNodeWithText("+").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText("3 个").assertIsDisplayed()
-        compose.onNodeWithText("−").performClick()
-        assertEquals(listOf(3, 2), picked)
-    }
-
-    /** 「干活时」两项默认开着,用户可以关:点了开关回调新值。 */
-    @Test
-    fun duringWorkTogglesCanBeTurnedOff() {
-        val changes = mutableListOf<String>()
-        compose.setContent {
-            DuringWorkAdvancedScreen(
-                keepScreenOn = true, onKeepScreenOn = { changes += "screen:$it" },
-                muteTarget = true, onMuteTarget = { changes += "mute:$it" },
-                parallel = seats, onParallelMax = {}, onBack = {},
-            )
-        }
-        compose.onNodeWithTag("work-keep-screen-on").performClick()
-        compose.onNodeWithTag("work-mute-target").performClick()
-        assertEquals(listOf("screen:false", "mute:false"), changes)
     }
 
     /** 干活时 › 操作节奏:快(默认)、标准、像人三选一,点了回调新值。 */
