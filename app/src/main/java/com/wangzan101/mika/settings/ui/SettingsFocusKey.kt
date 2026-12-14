@@ -9,34 +9,21 @@ object SettingsFocusKey {
 
     // 任务运行
     const val AUTONOMOUS = "autonomous"
-    const val DEVICE_FILES = "device_files"
-    const val KEEP_SCREEN_ON = "keep_screen_on"
     const val POCKET_GUARD = "pocket_guard"
-    const val POCKET_COMPLETION_LOCK = "pocket_completion_lock"
-    const val MUTE_TARGET = "mute_target"
-    const val ANIMATIONS_OFF = "animations_off"
 
     // 任务运行 › 用量和上限
-    const val STEP_LIMIT = "step_limit"
-    const val TRIGGER_RUN_LIMIT = "trigger_run_limit"
-    const val SANDBOX_BUDGET = "sandbox_budget"
-    const val ATTACHMENT_LIMIT = "attachment_limit"
-    const val WORKSPACE_LIMIT = "workspace_limit"
     const val TOKEN_BUDGET = "token_budget"
     const val SHOW_TASK_COST = "show_task_cost"
 
     // 任务运行
-    const val PARALLEL_TASKS = "parallel_tasks"
     const val LOCK_SCREEN_TASKS = "lock_screen_tasks"
     const val LOCK_SCREEN_CREDENTIAL = "lock_screen_credential"
-    const val PIP_OPERATE = "pip_operate"
-    const val EXTERNAL_SCHEDULE = "external_schedule"
     const val OPERATING_PACE = "operating_pace"
 
     // 手机操作
     const val ACCESSIBILITY = "accessibility"
     const val SHIZUKU = "shizuku"
-    const val SHELL_TRANSPORT = "shell_transport"
+    const val WIRELESS = "wireless_debugging"
     const val SPLASH_SKIP = "splash_skip"
 
     // 语言与外观
@@ -59,11 +46,6 @@ object SettingsFocusKey {
     const val LIVE_TASK_UPDATES = "live_task_updates"
 
     // 恢复与修复
-    const val RECENTS_EXCLUSION = "recents_exclusion"
-    const val RECOVERY_A11Y = "recovery_accessibility"
-    const val RECOVERY_BATTERY = "recovery_battery"
-    const val RECOVERY_BOOT = "recovery_boot"
-    const val RECOVERY_AUTO_WIRELESS = "recovery_auto_wireless"
 
     // 文件与计算环境
     const val SANDBOX_NETWORK = "sandbox_network"
@@ -77,28 +59,15 @@ object SettingsFocusKey {
     /** 全部页内定位标识,供单测核对索引没有漏标或拼错。 */
     val ALL: Set<String> = setOf(
         AUTONOMOUS,
-        DEVICE_FILES,
-        KEEP_SCREEN_ON,
         POCKET_GUARD,
-        POCKET_COMPLETION_LOCK,
-        MUTE_TARGET,
-        ANIMATIONS_OFF,
-        STEP_LIMIT,
-        TRIGGER_RUN_LIMIT,
-        SANDBOX_BUDGET,
-        ATTACHMENT_LIMIT,
-        WORKSPACE_LIMIT,
         TOKEN_BUDGET,
         SHOW_TASK_COST,
-        PARALLEL_TASKS,
         LOCK_SCREEN_TASKS,
         LOCK_SCREEN_CREDENTIAL,
-        PIP_OPERATE,
-        EXTERNAL_SCHEDULE,
         OPERATING_PACE,
         ACCESSIBILITY,
         SHIZUKU,
-        SHELL_TRANSPORT,
+        WIRELESS,
         SPLASH_SKIP,
         APPEARANCE,
         ACCENT_COLOR,
@@ -113,11 +82,6 @@ object SettingsFocusKey {
         CAPSULE_HOLD_TO_TALK,
         SCHEDULED_QUIET,
         LIVE_TASK_UPDATES,
-        RECENTS_EXCLUSION,
-        RECOVERY_A11Y,
-        RECOVERY_BATTERY,
-        RECOVERY_BOOT,
-        RECOVERY_AUTO_WIRELESS,
         SANDBOX_NETWORK,
         SANDBOX_USAGE,
         SANDBOX_RESET,

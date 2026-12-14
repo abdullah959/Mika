@@ -58,17 +58,14 @@ class SettingsBackTest {
     }
 
     @Test
-    fun checklistsAndWorkflowsBackReturnToRecommendations() {
-        // 常用任务在侧栏,点了直接打开设置里的常用任务页
+    fun checklistsBackReturnsToRecommendations() {
+        // 常用任务在侧栏,点了直接打开设置里的常用任务页;已存清单在页底,没有流程
         settings(openPage = SettingsPage.Recommendations)
+        compose.onNodeWithText("流程").assertDoesNotExist()
 
         open("已存清单")
         Espresso.pressBack()
-        compose.onNodeWithText("流程").assertIsDisplayed()
-
-        open("流程")
-        Espresso.pressBack()
-        compose.onNodeWithText("已存清单").assertIsDisplayed()
+        compose.onNodeWithText("添加常用任务").assertIsDisplayed()
     }
 
     private class TrivialCipher : KeyCipher {
