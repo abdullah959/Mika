@@ -144,6 +144,17 @@ internal fun LazyListScope.exchange(
             StatusCard(ex.status, stage, vm, ex.recordedRun, "r$index", conversationId = conversationId, recover = recover)
         }
     }
+    // Final duration once the run stops (the live mm:ss timer is in WorkBlock while it runs).
+    // elapsedMs is only known for runs followed in this session, so older turns show nothing.
+    if (!active) ex.elapsedMs?.let { elapsed ->
+        item("t$index") {
+            Text(
+                stringResource(R.string.chat_took, ChatCopy.clock(elapsed)),
+                Modifier.padding(start = 2.dp, bottom = 8.dp).testTag("exchange-duration"),
+                style = DoneText, color = MikaTheme.colors.ink3,
+            )
+        }
+    }
     // 这一轮结束后留在后台运行的那一页:还开着是绿色一行(能关),关了是一句原因
     keptPageRow(index, ex, kept, vm::closeKeptPage)
     if (ex.audios.isNotEmpty()) item("au$index") { GeneratedAudioCards(ex.audios, vm) }

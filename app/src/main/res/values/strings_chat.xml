@@ -62,6 +62,11 @@
     <string name="chat_new">New chat</string>
     <string name="chat_expand_steps">Show steps</string>
     <string name="chat_view_process">See how it went</string>
+    <!-- Answer length + final duration. English-only initial strings with translatable="false" pending localization. -->
+    <string name="chat_answer_length_short" translatable="false">Short</string>
+    <string name="chat_answer_length_medium" translatable="false">Medium</string>
+    <string name="chat_answer_length_long" translatable="false">Long</string>
+    <string name="chat_took" translatable="false">Took %1$s</string>
     <string name="chat_unlock_body">Your phone is locked. Mika will continue once you unlock it.</string>
     <string name="chat_input_body">%1$s\nTap an option or type below. %2$s</string>
     <string name="chat_refuse">Refuse</string>

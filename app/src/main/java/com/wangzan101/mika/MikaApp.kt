@@ -729,9 +729,13 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                         conversations.runReasoningEffort(id))?.let { model ->
                         com.wangzan101.mika.core.frontdesk.LlmBrain(
                             model,
-                            com.wangzan101.mika.core.frontdesk.DeskPrompt.user(
-                                spoken = false, persona = com.wangzan101.mika.frontdesk.deskPersona(app),
-                                toolIndex = com.wangzan101.mika.core.assembly.DeskToolIndex.text,
+                            // Answer length for this chat, in the system prompt only (never in the user's words).
+                            com.wangzan101.mika.chat.AnswerLength.withDirective(
+                                com.wangzan101.mika.core.frontdesk.DeskPrompt.user(
+                                    spoken = false, persona = com.wangzan101.mika.frontdesk.deskPersona(app),
+                                    toolIndex = com.wangzan101.mika.core.assembly.DeskToolIndex.text,
+                                ),
+                                com.wangzan101.mika.chat.AnswerLengthStore.get(app, id),
                             ),
                             com.wangzan101.mika.core.frontdesk.DeskTools.specs(com.wangzan101.mika.core.frontdesk.DeskToolSet.User)
                                 .map(com.wangzan101.mika.core.frontdesk.LlmBrain::toolSpec),
