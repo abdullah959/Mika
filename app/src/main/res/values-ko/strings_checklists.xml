@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="checklists_title">저장된 목록</string>
+    <string name="checklists_sub">저장한 답변, 이어서 보탤 수 있어요</string>
     <string name="checklist_save_reply">목록으로 저장</string>
     <string name="checklist_choose">업데이트할 목록 선택</string>
     <string name="checklist_new">새 목록</string>

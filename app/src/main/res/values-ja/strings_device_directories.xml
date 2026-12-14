@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="device_dirs_title">端末のフォルダ</string>
-    <string name="device_files_sub">チャットやタスクで端末のストレージからファイルを選べます</string>
     <string name="device_dirs_group">Mika が読めるフォルダ</string>
     <string name="device_dirs_entry">端末のフォルダ</string>
     <string name="device_dirs_add">フォルダを追加</string>

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="device_dirs_title">Folder perangkat</string>
-    <string name="device_files_sub">Pilih file dari penyimpanan ponsel di obrolan dan tugas</string>
     <string name="device_dirs_group">Folder yang bisa dibaca Mika</string>
     <string name="device_dirs_entry">Folder perangkat</string>
     <string name="device_dirs_add">Tambah folder</string>
