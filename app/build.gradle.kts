@@ -83,10 +83,17 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             isProfileable = true
             matchingFallbacks += "release"
+            // Nusa optimised dev build: R8 minify + resource shrinking, not debuggable.
+            // Debug signing keeps the same certificate as Mika Dev, so it installs
+            // over the existing .dev app and keeps its data.
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             // 真机比较滑动手感也用优化包,仍覆盖 .dev 测试版并保留它的数据。
             if (providers.gradleProperty("devInstall").isPresent) {
                 applicationIdSuffix = ".dev"
-                resValue("string", "app_name", "Mika Dev")
+                resValue("string", "app_name", "Nusa")
             }
         }
         // 本地日志检查包：并排安装，允许 adb run-as，首次启动即记录详细 Trace。
@@ -95,6 +102,8 @@ android {
             applicationIdSuffix = ".logs"
             versionNameSuffix = "-logs"
             isDebuggable = true
+            isMinifyEnabled = false
+            isShrinkResources = false
             isProfileable = false
             resValue("string", "app_name", "Mika Logs")
             buildConfigField("boolean", "ADB_LOGS", "true")
