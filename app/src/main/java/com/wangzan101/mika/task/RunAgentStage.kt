@@ -81,18 +81,6 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
     val runApproval = t.runApproval
     val promptHook = t.promptHook
     val tools = t.tools
-    // 主动能力从通知里攒下、够格带进任务的那一段:只给用户在手机上发起的任务(不给定时、渠道、电脑交来的,也不给条件检查和子任务);
-    // 主动能力没开时不去碰它(连对象都不建)
-    val observed = if (OriginCapabilities.of(provenance).notices && !conditionCheck && FeatureFlags.get(service).proactive()) {
-        try {
-            (service.application as MikaApp).proactive.observedForTasks()
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            MikaLog.w(TAG, "could not read what was gathered from notifications: ${e.javaClass.simpleName}")
-            null
-        }
-    } else null
 
     // 开局的小应用索引(设计稿 §10.2):用户在场的来源列全部、数据来源的 Run 只列它自己那个;绑定了小应用的对话后面接它的名片。
     // 定时、条件检查不给(子任务的循环在 RunToolStage 里另建,也不给);读不出来就当没有,不挡任务
@@ -133,7 +121,6 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         confirmations = runApproval.gate(),
         approvals = runApproval,
         autonomous = runApproval.startedAutonomous,
-        observed = observed,
         deskNote = brief,
         deskWords = withContext(Dispatchers.IO) {
             val store = com.wangzan101.mika.chat.ConversationStore.shared(service)

@@ -31,6 +31,7 @@ import com.wangzan101.mika.R
 import com.wangzan101.mika.device.CredentialUnlock
 import com.wangzan101.mika.device.ui.DeviceAccessSection
 import com.wangzan101.mika.i18n.tr
+import com.wangzan101.mika.i18n.trPlural
 import com.wangzan101.mika.settings.DeviceAccessSettings
 import com.wangzan101.mika.task.TriggerRuntime
 import com.wangzan101.mika.ui.components.FooterNote
@@ -47,20 +48,13 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 /**
  * 「熄屏时运行」:列出计划熄屏、锁屏时按时跑要的三项(精确闹钟、电池策略、锁屏解锁),哪项没好点哪项去处理。
  * 只读状态、跳到系统标准设置页;解锁凭据在带 FLAG_SECURE 的对话框里用 [DeviceAccessSection] 设,和任务运行页同一套。
- * [showAlarm] 为 false 时不列精确闹钟(计划页顶上已有那张提示卡)。
+ * 定时任务页底下只放一行 [ScreenOffSummaryRow],点进去才是这张卡。
  */
 @Composable
-internal fun ScreenOffSetupCard(settings: DeviceAccessSettings, showAlarm: Boolean = true) {
+internal fun ScreenOffSetupCard(settings: DeviceAccessSettings) {
     val context = LocalContext.current
-    val config by settings.config.collectAsState()
-    // 从系统设置回来时重读:刚改的权限、电池策略、锁屏方式要立刻反映出来
-    var resumes by remember { mutableIntStateOf(0) }
-    LifecycleResumeEffect(Unit) {
-        resumes++
-        onPauseOrDispose {}
-    }
-    val system = remember(resumes) { readSystem(context) }
-    val readiness = ScreenOffReadiness(system.exactAlarm, system.battery, unlockReadiness(config, system.deviceSecure, CredentialUnlock.supported()))
+    val readiness = rememberScreenOffReadiness(settings)
+    val showAlarm = true
     var configuring by remember { mutableStateOf(false) }
     var openFailed by remember { mutableStateOf(false) }
     fun open(vararg intents: Intent) {
@@ -144,6 +138,33 @@ private fun ScreenOffUnlockDialog(settings: DeviceAccessSettings, onDismiss: () 
         confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("plan-screen-off-done")) { Text(tr(R.string.done)) } },
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
     )
+}
+
+/** 读三项条件;从系统设置回来时重读,刚改的权限、电池策略、锁屏方式要立刻反映出来。 */
+@Composable
+private fun rememberScreenOffReadiness(settings: DeviceAccessSettings): ScreenOffReadiness {
+    val context = LocalContext.current
+    val config by settings.config.collectAsState()
+    var resumes by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        resumes++
+        onPauseOrDispose {}
+    }
+    val system = remember(resumes) { readSystem(context) }
+    return ScreenOffReadiness(system.exactAlarm, system.battery, unlockReadiness(config, system.deviceSecure, CredentialUnlock.supported()))
+}
+
+/** 定时任务页底下的一行:熄屏时能不能准时跑,有几项要处理。点它打开 [ScreenOffSetupCard]。 */
+@Composable
+internal fun ScreenOffSummaryRow(settings: DeviceAccessSettings, onClick: () -> Unit) {
+    val pending = rememberScreenOffReadiness(settings).pending
+    GroupCard {
+        ListRow(MikaIcons.Alarm, tr(R.string.plans_screen_off_row), first = true, onClick = onClick, modifier = Modifier.testTag("plan-screen-off")) {
+            if (pending > 0) RowValue(trPlural(R.plurals.plans_screen_off_pending, pending), ValueTone.Warn)
+            else RowValue(tr(R.string.plans_screen_off_all_set), ValueTone.Ok)
+            RowChevron()
+        }
+    }
 }
 
 private data class SystemState(val exactAlarm: Boolean, val battery: PlanBatteryPolicy, val deviceSecure: Boolean)

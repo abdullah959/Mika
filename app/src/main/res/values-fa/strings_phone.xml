@@ -107,11 +107,6 @@
     <string name="phone_no_wifi_line">Wi-Fi متصل نیست؛ با اتصال به هر Wi-Fi ادامه می‌دهد</string>
     <string name="phone_wifi_not_allowed_line">خودتان یک بار اشکال‌زدایی بی‌سیم را روشن کنید و «همیشه در این شبکه مجاز باشد» را علامت بزنید</string>
     <string name="phone_repair_sub">در صورت متصل نشدن یا پس از تغییر تنظیمات گوشی</string>
-    <string name="phone_unpair">لغو جفت‌سازی</string>
-    <string name="phone_unpair_sub">حذف جفت‌سازی و توقف کنترل گوشی</string>
-    <string name="phone_unpair_title">جفت‌سازی لغو شود؟</string>
-    <string name="phone_unpair_body">میکا جفت‌سازی را حذف می‌کند، استفاده از برنامه‌ها در صفحهٔ مجازی را متوقف می‌کند و مجوزهای داده‌شده از طریق گزینه‌های زیر را پس می‌گیرد. کارهای وب و فایل تغییری نمی‌کنند. برای استفادهٔ دوباره از برنامه‌ها باید مجدداً جفت‌سازی کنید. همچنین می‌توانید میکا را در تنظیمات سیستم از «اشکال‌زدایی بی‌سیم ← دستگاه‌های جفت‌شده» حذف کنید.</string>
-    <string name="phone_unpair_confirm">لغو جفت‌سازی</string>
     <string name="phone_degraded">کنترل گوشی آماده نیست، بنابراین این بار میکا نمی‌تواند از برنامه‌ها استفاده کند؛ وب و فایل‌ها طبق معمول کار می‌کنند.</string>
     <string name="phone_channel">جفت‌سازی</string>
     <string name="phone_notify_enter_title">کد جفت‌سازی را وارد کنید</string>
@@ -197,7 +192,6 @@
     <string name="phone_shizuku_not_running">نصب شده · اجرا نیست</string>
     <string name="phone_shizuku_perm_needed">اجراست · مجوز لازم است</string>
     <string name="phone_shizuku_ready">اجراست · مجوز داده شد</string>
-    <string name="phone_transport_title">روش اتصال</string>
     <string name="phone_transport_wireless">اشکال‌زدایی بی‌سیم</string>
     <string name="phone_transport_shizuku">Shizuku</string>
     <string name="phone_intro_short">یک بار جفت کنید، از آن به بعد میکا خودش وصل می‌شود؛ بدون رایانه.</string>
@@ -214,16 +208,12 @@
     <string name="phone_trouble_wireless_wifi">اینترنت لازم نیست، فقط Wi-Fi</string>
     <string name="phone_success_sub">میکا اکنون می‌تواند برایتان با برنامه‌ها کار کند</string>
     <string name="phone_ops_group_during">در استفادهٔ روزمره</string>
-    <string name="phone_ops_advanced_sub">مجوزهایی که Mika را آنلاین نگه می‌دارند</string>
     <string name="phone_via_usb">اشکال‌زدایی USB</string>
     <string name="phone_wireless_paired">جفت شده</string>
     <string name="phone_wireless_not_paired">جفت نشده</string>
     <string name="phone_start_usb">راه‌اندازی از رایانه (USB)</string>
-    <string name="phone_start_shizuku_prefer">اولویت با Shizuku</string>
-    <string name="phone_start_shizuku_only">اشکال‌زدایی بی‌سیم را روشن نکن</string>
-    <string name="phone_helper_group_wireless">روش راه‌اندازی</string>
-    <string name="phone_helper_group_other">روش‌های دیگر راه‌اندازی</string>
     <string name="phone_root_none">این گوشی ندارد</string>
-    <string name="phone_unpair_wireless">لغو جفت‌شدن اشکال‌زدایی بی‌سیم</string>
     <string name="phone_helper_via">وصل از طریق %1$s</string>
+    <string name="phone_connection">روش اتصال</string>
+    <string name="phone_ops_ready">میکا می‌تواند با این گوشی کار کند</string>
 </resources>

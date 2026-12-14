@@ -107,11 +107,6 @@
     <string name="phone_no_wifi_line">لا يوجد Wi-Fi؛ يستأنف العمل عند الاتصال بأي شبكة Wi-Fi</string>
     <string name="phone_wifi_not_allowed_line">فعّل Wireless debugging بنفسك مرة واحدة وحدد «Always allow on this network»</string>
     <string name="phone_repair_sub">إذا تعذّر الاتصال أو بعد تغيير إعدادات الهاتف</string>
-    <string name="phone_unpair">إلغاء الاقتران</string>
-    <string name="phone_unpair_sub">حذف الاقتران وإيقاف التحكم بالهاتف</string>
-    <string name="phone_unpair_title">إلغاء الاقتران؟</string>
-    <string name="phone_unpair_body">سيحذف Mika الاقتران، ويتوقف عن استخدام التطبيقات على الشاشة الافتراضية، ويلغي الأذونات الممنوحة عبر المفاتيح أدناه. لن تتأثر مهام الويب والملفات. لاستخدام التطبيقات مجددًا لاحقًا، ستحتاج إلى الاقتران مرة أخرى. يمكنك أيضًا إزالة Mika ضمن «Wireless debugging → Paired devices» في إعدادات النظام.</string>
-    <string name="phone_unpair_confirm">إلغاء الاقتران</string>
     <string name="phone_degraded">التحكم بالهاتف غير جاهز، لذا لا يستطيع Mika استخدام التطبيقات الآن؛ وتعمل مهام الويب والملفات كالمعتاد.</string>
     <string name="phone_channel">الاقتران</string>
     <string name="phone_notify_enter_title">أدخل رمز الاقتران</string>
@@ -197,7 +192,6 @@
     <string name="phone_shizuku_not_running">مثبّت · لا يعمل</string>
     <string name="phone_shizuku_perm_needed">يعمل · يلزم إذن</string>
     <string name="phone_shizuku_ready">يعمل · تم منح الإذن</string>
-    <string name="phone_transport_title">طريقة الاتصال</string>
     <string name="phone_transport_wireless">التصحيح اللاسلكي</string>
     <string name="phone_transport_shizuku">Shizuku</string>
     <string name="phone_intro_short">اقترن مرة واحدة، وبعدها يتصل Mika تلقائيًا دون حاجة إلى كمبيوتر.</string>
@@ -214,16 +208,12 @@
     <string name="phone_trouble_wireless_wifi">لا حاجة إلى الإنترنت، يكفي Wi-Fi</string>
     <string name="phone_success_sub">يمكن لـ Mika الآن استخدام التطبيقات نيابةً عنك</string>
     <string name="phone_ops_group_during">في الاستخدام اليومي</string>
-    <string name="phone_ops_advanced_sub">الأذونات التي تُبقي Mika متصلاً</string>
     <string name="phone_via_usb">تصحيح USB</string>
     <string name="phone_wireless_paired">مقترن</string>
     <string name="phone_wireless_not_paired">غير مقترن</string>
     <string name="phone_start_usb">التشغيل من كمبيوتر (USB)</string>
-    <string name="phone_start_shizuku_prefer">تفضيل Shizuku</string>
-    <string name="phone_start_shizuku_only">لا تشغّل التصحيح اللاسلكي</string>
-    <string name="phone_helper_group_wireless">طريقة التشغيل</string>
-    <string name="phone_helper_group_other">طرق تشغيل أخرى</string>
     <string name="phone_root_none">غير متوفر في هذا الهاتف</string>
-    <string name="phone_unpair_wireless">إلغاء إقران التصحيح اللاسلكي</string>
     <string name="phone_helper_via">متصل عبر %1$s</string>
+    <string name="phone_connection">طريقة الاتصال</string>
+    <string name="phone_ops_ready">يمكن لـ Mika استخدام هذا الهاتف</string>
 </resources>

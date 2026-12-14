@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="checklists_title">القوائم المحفوظة</string>
+    <string name="checklists_sub">ردود محفوظة يمكنك الإضافة إليها</string>
     <string name="checklist_save_reply">حفظ في قائمة</string>
     <string name="checklist_choose">اختر قائمة لتحديثها</string>
     <string name="checklist_new">قائمة جديدة</string>
