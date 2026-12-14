@@ -11,7 +11,7 @@ internal fun SettingsPage.parent(): SettingsPage = when (this) {
     SettingsPage.Home -> SettingsPage.Home
     SettingsPage.Advanced, SettingsPage.PhoneOps,
     SettingsPage.Calls, SettingsPage.MessagingChannels, SettingsPage.DuringWork, SettingsPage.Capsule,
-    SettingsPage.Language, SettingsPage.Recommendations,
+    SettingsPage.Language, SettingsPage.Notifications, SettingsPage.Recommendations,
     SettingsPage.Proactive, SettingsPage.Backup, SettingsPage.WebSearch,
     SettingsPage.ComputerAccess, SettingsPage.McpServers -> SettingsPage.Home
     SettingsPage.Wechat, SettingsPage.Telegram, SettingsPage.Discord, SettingsPage.Slack -> SettingsPage.MessagingChannels

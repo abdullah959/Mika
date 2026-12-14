@@ -18,6 +18,7 @@ internal sealed interface SettingsDestination {
     data object Memory : SettingsDestination
     data object Skills : SettingsDestination
     data object AutoArchive : SettingsDestination
+    data object Notifications : SettingsDestination
     data object Proxy : SettingsDestination
     data object About : SettingsDestination
 }
