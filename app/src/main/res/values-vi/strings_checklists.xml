@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="checklists_title">Danh sách kiểm tra đã lưu</string>
+    <string name="checklists_sub">Câu trả lời đã lưu, có thể bổ sung thêm</string>
     <string name="checklist_save_reply">Lưu vào danh sách kiểm tra</string>
     <string name="checklist_choose">Chọn danh sách kiểm tra để cập nhật</string>
     <string name="checklist_new">Danh sách kiểm tra mới</string>

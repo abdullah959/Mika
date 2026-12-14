@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="device_dirs_title">文件夹</string>
-    <string name="device_files_sub">聊天和任务里能从手机存储挑文件</string>
     <string name="device_dirs_group">Mika 能读的文件夹</string>
     <string name="device_dirs_entry">文件夹</string>
     <string name="device_dirs_add">添加文件夹</string>

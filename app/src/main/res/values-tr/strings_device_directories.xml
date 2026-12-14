@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="device_dirs_title">Cihaz klasörleri</string>
-    <string name="device_files_sub">Sohbetlerde ve görevlerde telefon depolamasından dosya seçin</string>
     <string name="device_dirs_group">Mika\'nın okuyabildiği klasörler</string>
     <string name="device_dirs_entry">Cihaz klasörleri</string>
     <string name="device_dirs_add">Klasör ekle</string>
