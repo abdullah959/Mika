@@ -1,6 +1,7 @@
 package com.wangzan101.mika.chat.ui
 
 import com.wangzan101.mika.cap.sandbox.AttachmentFailure
+import com.wangzan101.mika.chat.AnswerLength
 import com.wangzan101.mika.cap.sandbox.AttachmentFailureReason
 import com.wangzan101.mika.core.agent.QuoteMessage
 import com.wangzan101.mika.ui.components.keepsKeyboard
@@ -145,6 +146,10 @@ internal fun Composer(
     deskHidden: List<com.wangzan101.mika.core.frontdesk.DeskTaskView> = emptyList(),
     /** 点那行提示:滚回那件事的卡片。 */
     onTaskOpen: (String) -> Unit = {},
+    /** Answer length for this chat (Short / Medium / Long), shown above the input bar. */
+    answerLength: AnswerLength = AnswerLength.DEFAULT,
+    /** Null hides the control (surfaces without a per-chat length choice). */
+    onAnswerLength: ((AnswerLength) -> Unit)? = null,
 ) {
     val c = MikaTheme.colors
     var fieldFocused by remember { mutableStateOf(false) }
@@ -232,6 +237,7 @@ internal fun Composer(
                     }
                 }
             }
+            onAnswerLength?.let { AnswerLengthControl(answerLength, it, Modifier.padding(start = 4.dp, bottom = 6.dp)) }
             if (vh != null) {
                 val title = if (busy && !steerTarget.isNullOrBlank()) stringResource(R.string.voice_steer_to, steerTarget)
                 else stringResource(R.string.voice_listening)
@@ -377,3 +383,43 @@ private fun ComposerLayout(oneLine: Boolean, reduceMotion: Boolean, modifier: Mo
 
 /** 键盘高度报 0 之后要持续这么久才当作用户真的收起了键盘。 */
 private const val IME_HIDE_SETTLE_MS = 450L
+
+/**
+ * Short / Medium / Long segmented control above the chat bar. The selected segment is a filled
+ * pill; tapping another segment reports it through [onSelect] (the caller persists it per chat
+ * and as the global default). Labels are English-only for now (translatable="false" strings).
+ */
+@Composable
+internal fun AnswerLengthControl(
+    selected: AnswerLength,
+    onSelect: (AnswerLength) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = MikaTheme.colors
+    Row(
+        modifier.background(c.neutralSoft, CircleShape).padding(2.dp)
+            .testTag("answer-length-control"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (length in AnswerLength.entries) {
+            val isSelected = length == selected
+            val label = stringResource(
+                when (length) {
+                    AnswerLength.SHORT -> R.string.chat_answer_length_short
+                    AnswerLength.MEDIUM -> R.string.chat_answer_length_medium
+                    AnswerLength.LONG -> R.string.chat_answer_length_long
+                },
+            )
+            Box(
+                Modifier.clip(CircleShape)
+                    .background(if (isSelected) c.ink else c.neutralSoft)
+                    .clickable(onClickLabel = label) { onSelect(length) }
+                    .padding(horizontal = 12.dp, vertical = 5.dp)
+                    .testTag("answer-length-${length.storageValue}"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, style = MikaType.Caption, color = if (isSelected) c.bg else c.ink2)
+            }
+        }
+    }
+}

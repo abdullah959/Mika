@@ -2,6 +2,7 @@ package com.wangzan101.mika.chat.ui
 
 import androidx.compose.foundation.gestures.scrollBy
 import com.wangzan101.mika.export.ExportConversationDialog
+import com.wangzan101.mika.chat.AnswerLengthStore
 import com.wangzan101.mika.core.agent.QuoteMessage
 import com.wangzan101.mika.ui.components.DirectionalIcon
 import com.wangzan101.mika.ui.components.GlassSurface
@@ -172,6 +173,10 @@ fun ChatScreen(
     }
     val recommendedTasks by recommendedTasksFlow.collectAsState()
     val ui by vm.ui.collectAsState()
+    // Answer length: per-chat choice with a global default, re-read whenever the chat changes.
+    var answerLength by remember(ui.conversationId) {
+        mutableStateOf(AnswerLengthStore.get(appContext, ui.conversationId))
+    }
     val projects by vm.projects.collectAsState()
     val currentProject = remember(projects, ui.projectId) { ui.projectId?.let { pid -> projects.firstOrNull { it.id == pid } } }
     var deviceBrowserConversation by remember { mutableStateOf<String?>(null) }
@@ -615,6 +620,11 @@ fun ChatScreen(
             editRequest = editRequest,
             deskHidden = deskHidden,
             onTaskOpen = { if (!jumpToTask(it)) openDeskTask(it) },
+            answerLength = answerLength,
+            onAnswerLength = { length ->
+                answerLength = length
+                AnswerLengthStore.set(appContext, ui.conversationId, length)
+            },
         )
 
         val composerBottomDp = with(density) { composerHeight.toDp() }
