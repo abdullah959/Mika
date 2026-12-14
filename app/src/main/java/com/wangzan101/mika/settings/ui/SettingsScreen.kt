@@ -300,7 +300,6 @@ fun SettingsScreen(
             SettingsDestination.Proxy -> editingProxy = true
             SettingsDestination.About -> onOpenAbout()
             SettingsDestination.AutoArchive -> editingAutoArchive = true
-            SettingsDestination.Notifications -> page = SettingsPage.Notifications
         }
     }
 
