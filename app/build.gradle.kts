@@ -11,6 +11,17 @@ val gitHash: String = runCatching {
     providers.exec { commandLine("git", "rev-parse", "--short=7", "HEAD") }.standardOutput.asText.get().trim()
 }.getOrNull()?.takeIf { it.isNotEmpty() } ?: "dev"
 
+// Stable Nusa dev signing: CI decodes the keystore secret to a temp file and passes its path and
+// passwords through the environment, so every dev APK shares one certificate and installs over
+// the previous one. Without all four values the build falls back to the local debug key.
+val nusaDevKeystorePath: String? = providers.environmentVariable("NUSA_DEV_KEYSTORE_PATH").orNull?.takeIf { it.isNotBlank() }
+val nusaDevKeystorePassword: String? = providers.environmentVariable("NUSA_DEV_KEYSTORE_PASSWORD").orNull?.takeIf { it.isNotBlank() }
+val nusaDevKeyAlias: String? = providers.environmentVariable("NUSA_DEV_KEY_ALIAS").orNull?.takeIf { it.isNotBlank() }
+val nusaDevKeyPassword: String? = providers.environmentVariable("NUSA_DEV_KEY_PASSWORD").orNull?.takeIf { it.isNotBlank() }
+val hasNusaDevSigning: Boolean =
+    nusaDevKeystorePath != null && nusaDevKeystorePassword != null && nusaDevKeyAlias != null && nusaDevKeyPassword != null
+val nusaVersionCode: Int = providers.environmentVariable("NUSA_VERSION_CODE").orNull?.toIntOrNull() ?: 61
+
 android {
     namespace = "com.wangzan101.mika"
     compileSdk = 36
@@ -19,7 +30,7 @@ android {
         applicationId = "com.wangzan101.mika"
         minSdk = 29
         targetSdk = 35
-        versionCode = 61
+        versionCode = nusaVersionCode
         versionName = "0.1.60"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
@@ -70,22 +81,34 @@ android {
     // 评测任务集(仓库根目录 eval/tasks)打进测试包的 assets,真机评测跑器从那里读题
     sourceSets.getByName("androidTest").assets.srcDir(rootProject.file("eval/tasks"))
 
+    signingConfigs {
+        if (hasNusaDevSigning) {
+            create("nusaDev") {
+                storeFile = file(nusaDevKeystorePath!!)
+                storePassword = nusaDevKeystorePassword
+                keyAlias = nusaDevKeyAlias
+                keyPassword = nusaDevKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         // 真机验收时并排安装,保留发行版和用户数据;默认构建标识不变。
         if (providers.gradleProperty("devInstall").isPresent) getByName("debug") {
             applicationIdSuffix = ".dev"
             resValue("string", "app_name", "Mika Dev")
+            if (hasNusaDevSigning) signingConfig = signingConfigs.getByName("nusaDev")
         }
         // 看流畅度用的包:和发布版一样不可调试(调试包不做预先编译,界面慢好几倍,手感不作数),
         // 用本机调试签名,能直接覆盖调试包、保留数据;可被性能工具采样。./gradlew :app:assemblePerf
         create("perf") {
             initWith(getByName("release"))
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (hasNusaDevSigning) "nusaDev" else "debug")
             isProfileable = true
             matchingFallbacks += "release"
             // Nusa optimised dev build: R8 minify + resource shrinking, not debuggable.
-            // Debug signing keeps the same certificate as Mika Dev, so it installs
-            // over the existing .dev app and keeps its data.
+            // With the stable Nusa dev key configured it installs over the previous
+            // .dev app and keeps its data; otherwise it falls back to the debug key.
             isDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true

@@ -16,6 +16,13 @@ data class ReasoningOptions(val levels: List<String>, val fromProvider: Boolean)
         private val manualLevels = listOf("none", "minimal", "low", "medium", "high", "xhigh", "max")
 
         fun of(config: ProviderConfig, listed: ListedModel?): ReasoningOptions? {
+            // Groq hosts many families with different accepted levels; scope this to its qwen/ models only.
+            // Those accept low/medium/xhigh, so generic levels (none/minimal/high/max) must never be offered or sent.
+            val model = (listed?.id ?: config.model).trim().lowercase()
+            if (config.baseUrl.contains("api.groq.com", ignoreCase = true) && model.startsWith("qwen/")) {
+                if (listed?.reasoning == false) return ReasoningOptions(emptyList(), fromProvider = true)
+                return ReasoningOptions(listOf("low", "medium", "xhigh"), fromProvider = false)
+            }
             listed?.reasoningEfforts?.let { declared ->
                 // 套餐接口的模型目录曾把服务端不接受的 ultra 列为可选。目录也是外部输入:
                 // 这一条接入只展示请求层真正认识的档位,不能让坏元数据把每次调用都变成 HTTP 400。

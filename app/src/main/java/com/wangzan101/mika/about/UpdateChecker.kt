@@ -71,6 +71,8 @@ class UpdateChecker(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     /** 本机支持的 ABI(Build.SUPPORTED_ABIS),用来挑发布里合适的 APK;为空时取全架构包。 */
     private val deviceAbis: List<String> = emptyList(),
+    /** Nusa disables upstream update checks; injectable so the checker logic stays unit-testable. */
+    private val updateCheckEnabled: Boolean = MikaLinks.UPDATE_CHECK_ENABLED,
 ) {
     private val _state = MutableStateFlow(UpdateState())
     val state: StateFlow<UpdateState> = _state.asStateFlow()
@@ -97,6 +99,7 @@ class UpdateChecker(
      * 不会再查一遍。
      */
     suspend fun autoCheck(): Boolean {
+        if (!updateCheckEnabled) return false
         val due = mutex.withLock {
             loadLocked()
             UpdateSchedule.due(lastAttempt, now()).also { if (it) lastAttempt = now() }
@@ -106,6 +109,15 @@ class UpdateChecker(
     }
 
     suspend fun check(manual: Boolean) {
+        if (!updateCheckEnabled) {
+            // Complete a manual round without network or a spinner, and drop any stale update state.
+            if (manual) _state.update {
+                it.copy(latest = null, update = null, status = CheckStatus.Idle, manualRounds = it.manualRounds + 1)
+            } else {
+                _state.update { it.copy(latest = null, update = null, status = CheckStatus.Idle) }
+            }
+            return
+        }
         mutex.withLock {
             loadLocked()
             if (manual) _state.update { it.copy(status = CheckStatus.Checking) }
@@ -230,6 +242,8 @@ class UpdateChecker(
         val o = runCatching { Json.parseToJsonElement(file.readText()).jsonObject }.getOrNull() ?: return
         lastAttempt = (o["lastAttempt"] as? JsonPrimitive)?.longOrNull
         latestOfficial = (o["latestOfficial"] as? JsonPrimitive)?.content == "true"
+        // Disabled builds must not resurrect a previously stored upstream release as an update prompt.
+        if (!updateCheckEnabled) return
         val latest = (o["latest"] as? JsonObject)?.let(Releases::fromJson)?.let {
             // 旧记录没有来源，不能将其校验数据视作可信的官方数据。
             if (o["latestOfficial"] == null) it.copy(apkSize = null, apkDigest = null) else it

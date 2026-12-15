@@ -81,7 +81,7 @@ internal fun LazyListScope.deskExchange(
  */
 @Composable
 private fun DeskReply(ex: Exchange, key: String, conversationId: String?, reduceMotion: Boolean, gapAbove: androidx.compose.ui.unit.Dp) {
-    if (!deskReplyShown(ex)) return
+    if (!deskReplyShown(ex) && ex.status !is ExchangeStatus.Failed) return
     val c = MikaTheme.colors
     val text = ex.deskReply.orEmpty()
     val working = ex.status == ExchangeStatus.Working
@@ -106,8 +106,12 @@ private fun DeskReply(ex: Exchange, key: String, conversationId: String?, reduce
                 scope.launch { if (!AttachFiles.openSent(context, id, item.path)) Toast.makeText(context, AttachCopy.GONE, Toast.LENGTH_SHORT).show() }
             }
         }
-        if (ex.status is ExchangeStatus.Failed) {
-            Text(stringResource(R.string.desk_reply_failed), Modifier.padding(top = 2.dp), style = MikaType.Caption, color = c.ink3)
+        (ex.status as? ExchangeStatus.Failed)?.let { failed ->
+            // Show the real failure reason; only fall back to the generic line when there is none.
+            Text(
+                failed.reason.trim().ifEmpty { stringResource(R.string.desk_reply_failed) },
+                Modifier.padding(top = 2.dp), style = MikaType.Caption, color = c.ink2,
+            )
         }
     }
 }

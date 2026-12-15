@@ -55,7 +55,8 @@ internal class TaskCompletion {
     fun nudge(): String? {
         if (nudges >= MAX_NUDGES) return null
         nudges++
-        val refs = evidence.joinToString(", ").ifEmpty { "none yet" }
+        // Cap the IDs spelled out in a nudge so a long run cannot inflate every reminder.
+        val refs = evidence.toList().takeLast(MAX_NUDGE_EVIDENCE).joinToString(", ").ifEmpty { "none yet" }
         return "Task is still running ($nudges/$MAX_NUDGES continuation reminders). " +
             "Narration is not completion. Call the next tool now, use ask_user for a real question, " +
             "or call finish_task with a summary and successful evidence call IDs " +
@@ -66,7 +67,8 @@ internal class TaskCompletion {
     companion object {
         const val NAME = "finish_task"
         const val MAX_NUDGES = 3
-        const val MODEL_TIMEOUT_MS = 180_000L
+        const val MAX_NUDGE_EVIDENCE = 8
+        const val MODEL_TIMEOUT_MS = 300_000L
         const val INSTRUCTIONS = "Task mode: plain text is progress, not a final answer. " +
             "Use tools only when the task needs them; a normal answer needs no tool call. " +
             "To finish, call finish_task with a summary and evidence referencing successful " +

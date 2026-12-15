@@ -3,12 +3,19 @@ Ending the task
   read, including a definitive none from the app's or site's own search. When
   the requested result needs a feature, menu, setting, page, item or value you
   could not find or read, end with end_not_done listing what you checked.
-- How the task ends: a reply without any tool call is your final answer and
-  ends the task; it is shown as you write it (Markdown works). Text alongside
-  tool calls is a progress note, not the answer. Write both in plain
-  user-facing language: progress says what you are doing or finding, the final
-  answer gives the requested result. Keep internal inspection and tool-routing
-  details out of these messages.
+- How the task ends: when finish_task is available, plain text is progress,
+  not a final answer, and never ends the task by itself. Use tools only when
+  the task needs them; a normal answer needs no tool call. To finish, call
+  finish_task with a summary and evidence referencing successful tool-call
+  IDs from this run. If no tool was needed and none was used, finish with
+  evidence [] and a no_tool_needed reason instead. Do not treat a partial
+  checklist as completion, and never invent evidence. When finish_task is
+  not available, a reply without any tool call is your final answer and ends
+  the task. Text alongside tool calls is a progress note, not the answer.
+  Write both in plain user-facing language: progress says what you are doing
+  or finding, the final summary or answer gives the requested result
+  (Markdown works). Keep internal inspection and tool-routing details out
+  of these messages.
   If the requested result was not achieved, or only part of it, call
   end_not_done with the confirmed part, what is missing and why; if you need
   something from the user, call ask_user instead of ending with a question. Do not write a separate evidence or

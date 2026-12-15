@@ -56,7 +56,9 @@ internal suspend fun AgentLoop.batch(
     completion.observed(first, exec.content)
     history += calls.results(Part.ToolResult(first.id, ScreenElementTable.text(exec.content, flags.tablesAtBirth && !isError), isError, exec.observations.map { it.tag }))
     // 批做完(或停下)后再给模型一份当前元素表；只有元素信息不足才附画面。
-    if (steps != null && ranAnyStep(exec.content)) {
+    // The batch result already carries the last screen when it has one; looking again would
+    // duplicate that element table (and its tokens) in history, so only look when it is absent.
+    if (steps != null && ranAnyStep(exec.content) && exec.content["screen"] == null && exec.screenElements == null) {
         tools.lookNow()?.let { v ->
             history += Message(Role.User, listOfNotNull(Part.Text(batchViewNote(ScreenElementTable.text(v.content, flags.tablesAtBirth))), v.image?.let { tools.modelImage(it, v.imageId) }), Author.Mika)
         }

@@ -44,13 +44,17 @@ class UpdateCheckerTest {
     @After
     fun stop() = server.shutdown()
 
-    private fun checker(current: String = "0.1.0", mirrors: MirrorSettings = MirrorSettings.OFF, abis: List<String> = emptyList()) = UpdateChecker(
+    private fun checker(
+        current: String = "0.1.0", mirrors: MirrorSettings = MirrorSettings.OFF,
+        abis: List<String> = emptyList(), enabled: Boolean = true,
+    ) = UpdateChecker(
         tmp.root.resolve("update.json"), current,
         releaseApi = server.url("/api").toString(),
         releasesUrl = server.url("/releases").toString(),
         mirrorSettings = { mirrors },
         now = { clock },
         deviceAbis = abis,
+        updateCheckEnabled = enabled,
     )
 
     private fun release(tag: String, notes: String = "- 新东西") =
@@ -612,6 +616,23 @@ class UpdateCheckerTest {
         clock += 10 * 60 * 1000L
         assertTrue(c.autoCheck())
         assertEquals(2, hits.size)
+    }
+
+    @Test
+    fun disabledCheckerNeverFetchesOrRestoresLatest() = runTest {
+        github = release("v0.2.0")
+        checker().check(manual = true)
+        assertEquals(1, hits.size)
+
+        val disabled = checker(enabled = false)
+        disabled.load()
+        assertNull(disabled.state.value.latest)
+        assertNull(disabled.state.value.update)
+        assertFalse(disabled.autoCheck())
+        disabled.check(manual = true)
+        assertEquals(1, hits.size)
+        assertEquals(CheckStatus.Idle, disabled.state.value.status)
+        assertEquals(1, disabled.state.value.manualRounds)
     }
 
     @Test

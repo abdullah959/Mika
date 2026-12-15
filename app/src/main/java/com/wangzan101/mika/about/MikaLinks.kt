@@ -14,6 +14,9 @@ object MikaLinks {
     /** 检查更新只问 GitHub 发布页(不登录,每小时有次数限制)。 */
     const val LATEST_RELEASE_API = "https://api.github.com/repos/wangzan101/Mika/releases/latest"
 
+    /** Nusa builds do not check upstream Mika releases for updates. */
+    const val UPDATE_CHECK_ENABLED = false
+
     /** 反馈时预先填进问题模板的设备与版本信息。 */
     data class Device(
         val manufacturer: String,

@@ -60,6 +60,8 @@
     <string name="diagnostics_share">Share</string>
     <string name="diagnostics_copied">Copied</string>
     <string name="diagnostics_loading">Collecting…</string>
+    <string name="diagnostics_export_full_logs" translatable="false">Export full logs</string>
+    <string name="diagnostics_export_failed" translatable="false">Could not export full logs</string>
     <string name="about_auto_update">Auto-update</string>
     <string name="about_auto_update_detail">Downloads in the background on Wi-Fi; asks before installing</string>
     <string name="about_auto_update_disable">Turn off auto-update</string>

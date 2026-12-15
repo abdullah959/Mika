@@ -157,6 +157,17 @@ class ReasoningSettingsTest {
         assertFalse(ReasoningOptions.of(custom, ListedModel("m3"))!!.fromProvider)
     }
 
+    @Test fun groqQwenModelsOnlyOfferAcceptedLevels() {
+        val groq = ProviderConfig("g", ProviderConfig.Kind.OpenAiCompat, "https://api.groq.com/openai/v1", "qwen/qwen3-32b", caps)
+        assertEquals(listOf("low", "medium", "xhigh"), ReasoningOptions.of(groq, null)!!.levels)
+        // Even a listing that declares generic levels cannot widen what Groq accepts for this family.
+        val listed = ListedModel("qwen/qwen3-32b", reasoningEfforts = listOf("none", "low", "high", "max"))
+        assertEquals(listOf("low", "medium", "xhigh"), ReasoningOptions.of(groq, listed)!!.levels)
+        // Other Groq families keep the generic manual levels.
+        val other = groq.copy(model = "llama-3.3-70b-versatile")
+        assertTrue("high" in ReasoningOptions.of(other, null)!!.levels)
+    }
+
     // DeepSeek 列表只写开着思考的强度(low / high / max),官方文档另写 none 关掉思考:读到列表后照样关得掉(#563)
     @Test fun listedLevelsKeepTheDocumentedOffSwitch() {
         val deepSeek = ListedModel("deepseek-flash", reasoningEfforts = listOf("low", "high", "max"))

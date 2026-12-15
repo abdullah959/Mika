@@ -1,6 +1,7 @@
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.core.run.record.RunEvent
+import com.wangzan101.mika.core.run.record.RunMetrics
 import com.wangzan101.mika.core.run.record.RunSummary
 import com.wangzan101.mika.record.RunStore
 import java.io.ByteArrayOutputStream
@@ -44,6 +45,34 @@ class RunRecordZipTest {
         assertTrue(entries.values.none { key in it })
         assertTrue(entries.getValue(RunRecordZip.RECORD).contains("task_ended"))
         assertFalse(entries.getValue("logs/recent.log").contains("192.168.1.20"))
+        assertFalse(staging.exists())
+    }
+
+    /** Full bundle: diagnostics, metrics, only the latest five runs, logs and crashes; keys redacted everywhere. */
+    @Test fun bundleCarriesLatestFiveRunsDiagnosticsAndMetrics() {
+        val files = tmp.root.resolve("files")
+        val ids = (1..6).map { "2026120$it-033700-abc12$it" }
+        ids.forEach { id ->
+            val dir = files.resolve("runs/$id").also { it.mkdirs() }
+            dir.resolve(RunStore.RUN_JSON).writeText(RunEvent.json.encodeToString(RunSummary.serializer(),
+                RunSummary(id = id, goal = "goal $key", startedAtMs = 10, endedAtMs = 30, outcome = "failed")))
+            dir.resolve(RunStore.EVENTS).writeText(
+                RunEvent.encode(RunEvent.TaskEnded(30, "failed", "failed $key")) + "\n")
+        }
+        val store = RunStore(files, { null }, 30, { 1L }) { it }
+        store.metrics.append(RunMetrics(runId = ids.last(), goal = "goal $key", startedAtMs = 10))
+        val log = tmp.newFile("recent.log").apply { writeText("W/Task: key=$key\n") }
+        val crash = tmp.newFile("1790000000000-crash.txt").apply { writeText("kind: crash\n") }
+        val staging = tmp.root.resolve("bundle-staging")
+
+        val out = ByteArrayOutputStream()
+        RunRecordZip.writeBundle(store, "diagnostics key=$key", staging, out, listOf(log), listOf(crash))
+
+        val entries = unzip(out.toByteArray())
+        val expected = setOf(RunRecordZip.DIAGNOSTICS, RunRecordZip.METRICS, "logs/recent.log", "crash/1790000000000-crash.txt") +
+            ids.takeLast(5).map { "runs/$it/${RunRecordZip.RECORD}" }
+        assertEquals(expected, entries.keys)
+        assertTrue(entries.values.none { key in it })
         assertFalse(staging.exists())
     }
 
