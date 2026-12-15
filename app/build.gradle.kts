@@ -11,15 +11,28 @@ val gitHash: String = runCatching {
     providers.exec { commandLine("git", "rev-parse", "--short=7", "HEAD") }.standardOutput.asText.get().trim()
 }.getOrNull()?.takeIf { it.isNotEmpty() } ?: "dev"
 
-// Stable Nusa dev signing: CI decodes the keystore secret to a temp file and passes its path and
-// passwords through the environment, so every dev APK shares one certificate and installs over
-// the previous one. Without all four values the build falls back to the local debug key.
+// Stable Nusa dev signing (dev-only): every .dev/perf/test APK shares one certificate so
+// updates install over the previous build and keep data. CI may override via environment
+// secrets; otherwise the committed dev-only keystore (signing/nusa-dev.keystore.b64,
+// password/alias "nusa-dev") is decoded at configure time. This key is public by design
+// and must never sign a release build.
+val nusaDevInstall: Boolean = providers.gradleProperty("devInstall").isPresent
 val nusaDevKeystorePath: String? = providers.environmentVariable("NUSA_DEV_KEYSTORE_PATH").orNull?.takeIf { it.isNotBlank() }
 val nusaDevKeystorePassword: String? = providers.environmentVariable("NUSA_DEV_KEYSTORE_PASSWORD").orNull?.takeIf { it.isNotBlank() }
 val nusaDevKeyAlias: String? = providers.environmentVariable("NUSA_DEV_KEY_ALIAS").orNull?.takeIf { it.isNotBlank() }
 val nusaDevKeyPassword: String? = providers.environmentVariable("NUSA_DEV_KEY_PASSWORD").orNull?.takeIf { it.isNotBlank() }
-val hasNusaDevSigning: Boolean =
+val hasEnvNusaDevSigning: Boolean =
     nusaDevKeystorePath != null && nusaDevKeystorePassword != null && nusaDevKeyAlias != null && nusaDevKeyPassword != null
+val repoNusaDevKeystore: java.io.File? = if (!hasEnvNusaDevSigning && nusaDevInstall) {
+    val encoded = rootProject.file("signing/nusa-dev.keystore.b64")
+    if (encoded.exists()) {
+        val decoded = layout.buildDirectory.file("nusa-dev.keystore").get().asFile
+        decoded.parentFile.mkdirs()
+        decoded.writeBytes(java.util.Base64.getMimeDecoder().decode(encoded.readText()))
+        decoded
+    } else null
+} else null
+val hasNusaDevSigning: Boolean = hasEnvNusaDevSigning || repoNusaDevKeystore != null
 val nusaVersionCode: Int = providers.environmentVariable("NUSA_VERSION_CODE").orNull?.toIntOrNull() ?: 61
 
 android {
@@ -84,10 +97,11 @@ android {
     signingConfigs {
         if (hasNusaDevSigning) {
             create("nusaDev") {
-                storeFile = file(nusaDevKeystorePath!!)
-                storePassword = nusaDevKeystorePassword
-                keyAlias = nusaDevKeyAlias
-                keyPassword = nusaDevKeyPassword
+                storeFile = if (hasEnvNusaDevSigning) file(nusaDevKeystorePath!!) else repoNusaDevKeystore!!
+                storePassword = if (hasEnvNusaDevSigning) nusaDevKeystorePassword else "nusa-dev"
+                keyAlias = if (hasEnvNusaDevSigning) nusaDevKeyAlias else "nusa-dev"
+                keyPassword = if (hasEnvNusaDevSigning) nusaDevKeyPassword else "nusa-dev"
+                storeType = "PKCS12"
             }
         }
     }
