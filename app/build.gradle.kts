@@ -1,3 +1,6 @@
+import java.io.File
+import java.util.Base64
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -23,12 +26,12 @@ val nusaDevKeyAlias: String? = providers.environmentVariable("NUSA_DEV_KEY_ALIAS
 val nusaDevKeyPassword: String? = providers.environmentVariable("NUSA_DEV_KEY_PASSWORD").orNull?.takeIf { it.isNotBlank() }
 val hasEnvNusaDevSigning: Boolean =
     nusaDevKeystorePath != null && nusaDevKeystorePassword != null && nusaDevKeyAlias != null && nusaDevKeyPassword != null
-val repoNusaDevKeystore: java.io.File? = if (!hasEnvNusaDevSigning && nusaDevInstall) {
+val repoNusaDevKeystore: File? = if (!hasEnvNusaDevSigning && nusaDevInstall) {
     val encoded = rootProject.file("signing/nusa-dev.keystore.b64")
     if (encoded.exists()) {
         val decoded = layout.buildDirectory.file("nusa-dev.keystore").get().asFile
         decoded.parentFile.mkdirs()
-        decoded.writeBytes(java.util.Base64.getMimeDecoder().decode(encoded.readText()))
+        decoded.writeBytes(Base64.getMimeDecoder().decode(encoded.readText()))
         decoded
     } else null
 } else null
