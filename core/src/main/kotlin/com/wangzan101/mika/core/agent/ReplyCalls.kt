@@ -13,12 +13,26 @@ private const val PROGRESS_CALL = "task_progress"
 internal fun List<Part>.firstActionCall(): Part.ToolCall? =
     filterIsInstance<Part.ToolCall>().firstOrNull { it.name != PROGRESS_CALL }
 
-/** 保留提供方原有的调用顺序和 ID。误写成调用的进度走文字块的校验，实际动作仍只执行一个。 */
-internal class ReplyCalls(parts: List<Part>, accept: (CompletionPlanBlock.Extracted) -> Boolean) {
+/**
+ * Keeps the provider's call order and IDs. Progress mistakenly sent as a call goes through the
+ * text-block validation. Several action calls are all executable only when every one is declared
+ * parallel-safe and all call IDs are distinct; otherwise only the first action runs and the rest
+ * are answered as skipped, so a state-changing or dependent call is never batched by accident.
+ */
+internal class ReplyCalls(
+    parts: List<Part>,
+    parallelSafe: (String) -> Boolean = { false },
+    accept: (CompletionPlanBlock.Extracted) -> Boolean,
+) {
     private val calls = parts.filterIsInstance<Part.ToolCall>()
     val actions = calls.filter { it.name != PROGRESS_CALL }
     val action = actions.firstOrNull()
     val isEmpty = calls.isEmpty()
+
+    /** The action calls to run, in reply order: all of them for an all-parallel-safe set, else the first. */
+    val executable: List<Part.ToolCall> =
+        if (actions.size > 1 && calls.map { it.id }.distinct().size == calls.size && actions.all { parallelSafe(it.name) }) actions
+        else listOfNotNull(action)
 
     private val reports = calls.filter { it.name == PROGRESS_CALL }.associate { call ->
         val ok = accept(CompletionPlanBlock.fromCall(call.argsJson))
@@ -29,10 +43,10 @@ internal class ReplyCalls(parts: List<Part>, accept: (CompletionPlanBlock.Extrac
         }.toString(), isError = !ok)
     }
 
-    fun results(executed: Part.ToolResult? = null): Message {
+    /** One tool message answering every call in the reply: executed results by call ID, progress reports, skipped rest. */
+    fun results(executed: Map<String, Part.ToolResult>): Message {
         val results = calls.map { call ->
-            if (executed != null && call.id == executed.callId) executed
-            else reports[call.id] ?: Part.ToolResult(call.id, buildJsonObject {
+            executed[call.id] ?: reports[call.id] ?: Part.ToolResult(call.id, buildJsonObject {
                 put("ok", false)
                 put("error", "parallel_tool_call_skipped")
                 put("message", Feedback["parallel_call_skipped"])
@@ -40,6 +54,9 @@ internal class ReplyCalls(parts: List<Part>, accept: (CompletionPlanBlock.Extrac
         }
         return Message(Role.Tool, results, Author.Mika)
     }
+
+    fun results(executed: Part.ToolResult? = null): Message =
+        results(executed?.let { mapOf(it.callId to it) } ?: emptyMap())
 
     /** 回复被输出上限截断:参数可能只写了一半,一个调用也不执行,每个动作调用回一条截断错误让模型重来。 */
     fun truncated(): Message = Message(Role.Tool, calls.map { call ->

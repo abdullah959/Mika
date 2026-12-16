@@ -83,7 +83,7 @@ class ToolDispatcher internal constructor(
 
     /** 本任务已展开的能力组(按展开的先后)。 */
     private val opened = linkedSetOf<String>()
-    /** 本任务真的用过的能力组(调过组里的工具;单用就够的入口不算):下一轮开局据此预先展开。 */
+    /** 本任务真的用过的能力组(调过组里的工具;单用就够的入口不算):记进这一轮,不再据此预先展开下一轮。 */
     private val usedGroups = linkedSetOf<String>()
 
     /** 本任务给了工具、却一个入口都没给的组(只读的任务里跑命令不给):不收,一开始就展开,免得整组看不见。 */
@@ -99,13 +99,17 @@ class ToolDispatcher internal constructor(
     fun expand(group: String): Boolean = group in folding && group !in entryless && registry.members(group).isNotEmpty() && opened.add(group)
 
     /**
-     * 开局预先展开:上一轮用过的组([previous]),和能力按这次的话认为一定用得上的(带着工作区里的文件时的沙箱,见 [Capability.preload])。
+     * 开局预先展开:只展开能力按这次的话认为一定用得上的组(带着工作区文件时的沙箱、带着浏览器页时的网页,见 [Capability.preload])。
+     * 上一轮用过的组不再预先展开:纯聊天/追问不该为整组工具定义和提示词段落付费,用到时入口调用自会展开。
      * 返回展开了的组。
      */
-    fun preload(task: String, previous: Collection<String>): List<String> {
+    fun preload(task: String): List<String> {
         val words = PageValues.plain(task)
-        return capabilities.filter { it.folds && (it.id in previous || it.preload(words)) }.map { it.id }.filter(::expand)
+        return capabilities.filter { it.folds && it.preload(words) }.map { it.id }.filter(::expand)
     }
+
+    /** 存下的运行记录(开局读上一轮的工具调用清单用);没给为 null。 */
+    internal val runRecords get() = ctx.config.runRecords
 
     /** 用户这句话去掉各能力的说明(见 [Capability.userWords]);他这次打的字还要再去掉引用和附件行,见 [com.wangzan101.mika.core.agent.UserWords.typed]。 */
     fun userWords(text: String): String = capabilities.fold(text) { t, c -> c.userWords(t) }
@@ -169,6 +173,9 @@ class ToolDispatcher internal constructor(
 
     /** 不动屏幕的工具(沙箱一类):不进屏幕守卫,由各自的守卫另管;结果里的图是文件。 */
     fun offScreen(name: String): Boolean = registry.declared(name)?.offScreen == true
+
+    /** Declared safe to issue alongside other calls in one reply; unknown names are not. */
+    fun parallelSafe(name: String): Boolean = registry.declared(name)?.concurrency == Concurrency.ParallelSafe
 
     /** 模型给这次调用写的用意(附加的 reason 参数);工具自己有叫 reason 的字段、没写或写空时为 null。 */
     fun callReason(name: String, args: JsonObject): String? {

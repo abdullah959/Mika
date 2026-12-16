@@ -1,5 +1,6 @@
 package com.wangzan101.mika.settings
 
+import com.wangzan101.mika.core.model.PromptCaching
 import com.wangzan101.mika.i18n.ChineseTexts
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.settings.ui.models.AddForm
@@ -65,6 +66,14 @@ class ProviderPresetsTest {
         val deepseek = preset("DeepSeek")
         assertEquals(1_000_000, deepseek.capabilities.contextTokens)
         assertFalse(deepseek.capabilities.vision)
+    }
+
+    /** OpenRouter 转发 cache_control:显式缓存的模型不标就不复用,预设默认显式;按地址认出的也是它。 */
+    @Test fun openRouterPresetMarksCacheExplicitly() {
+        val openRouter = preset("OpenRouter")
+        assertEquals("https://openrouter.ai/api/v1", openRouter.baseUrl)
+        assertEquals(PromptCaching.Explicit, openRouter.capabilities.promptCaching)
+        assertEquals(openRouter, ProviderPresets.forBaseUrl("https://openrouter.ai/api/v1/"))
     }
 
     /** 预置的思考档位只来自官方文档:DeepSeek 的 reasoning_effort 可能值是 none/low/high/max(none 关思考),别名不预置。 */

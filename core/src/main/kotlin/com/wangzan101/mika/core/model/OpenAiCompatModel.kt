@@ -32,7 +32,8 @@ import okhttp3.Request
  *
  * 回复上限只在模型资料写明了上限时发 `max_tokens`([OutputLimit.known]),没写明的按服务端默认。各家对它认法不一
  * (o 系列只认 `max_completion_tokens`,有的服务商有自己的上限)。调用方每轮只执行一个工具调用时([SingleToolCall])
- * 带工具的请求发 `parallel_tool_calls: false`,不少非官方服务商不认。这类可有可无的字段([OPTIONAL_FIELDS])服务端回 400
+ * 带工具的请求发 `parallel_tool_calls: false`,不少非官方服务商不认。显式缓存的 `cache_control` 标记同理:
+ * OpenRouter 一类网关后面的个别上游不认。这类可有可无的字段([OPTIONAL_FIELDS])服务端回 400
  * 点了名时去掉再发一次,这个模型之后都不带(见 [withoutRejectedFields]),不会因为它们让请求失败。
  */
 class OpenAiCompatModel(
@@ -72,8 +73,9 @@ class OpenAiCompatModel(
         const val STREAM_DONE = "[DONE]"
         const val MAX_TOKENS = "max_tokens"
         const val PARALLEL_TOOL_CALLS = "parallel_tool_calls"
-        /** 不发也能用、服务端不认时可以去掉的字段。 */
-        val OPTIONAL_FIELDS = listOf(MAX_TOKENS, PARALLEL_TOOL_CALLS)
+        const val CACHE_CONTROL = "cache_control"
+        /** 不发也能用、服务端不认时可以去掉的字段。`cache_control` 在消息内容块里,去掉即不再标缓存。 */
+        val OPTIONAL_FIELDS = listOf(MAX_TOKENS, PARALLEL_TOOL_CALLS, CACHE_CONTROL)
     }
 
     override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
@@ -148,6 +150,7 @@ class OpenAiCompatModel(
             when (field) {
                 MAX_TOKENS -> maxTokens != null
                 PARALLEL_TOOL_CALLS -> single && tools.isNotEmpty()
+                CACHE_CONTROL -> capabilities.promptCaching == PromptCaching.Explicit
                 else -> false
             }
         }
@@ -175,7 +178,8 @@ class OpenAiCompatModel(
             val wire = listOf(buildJsonObject { put("role", "system"); put("content", system) }) +
                 messages.take(stable).flatMap { serialize(it, replayReasoning) }
             val tail = messages.drop(stable).flatMap { serialize(it, replayReasoning) }
-            put("messages", JsonArray((if (capabilities.promptCaching == PromptCaching.Explicit) withCacheMarks(wire) else wire) + tail))
+            val markCache = capabilities.promptCaching == PromptCaching.Explicit && CACHE_CONTROL !in omit
+            put("messages", JsonArray((if (markCache) withCacheMarks(wire) else wire) + tail))
             if (tools.isNotEmpty()) putJsonArray("tools") { tools.forEach { add(toolJson(it)) } }
             if (single && tools.isNotEmpty() && PARALLEL_TOOL_CALLS !in omit) put(PARALLEL_TOOL_CALLS, false)
             if (stream) {

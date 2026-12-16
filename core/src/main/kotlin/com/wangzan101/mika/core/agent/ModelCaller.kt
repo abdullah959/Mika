@@ -11,7 +11,6 @@ import com.wangzan101.mika.core.model.ModelNeed
 import com.wangzan101.mika.core.model.ModelReply
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.Role
-import com.wangzan101.mika.core.model.SingleToolCall
 import com.wangzan101.mika.core.model.StreamingChatModel
 import com.wangzan101.mika.core.model.ToolSpec
 import com.wangzan101.mika.core.model.Usage
@@ -165,7 +164,10 @@ internal class ModelCaller(
             null
         }
         val first = light?.first?.parts?.firstActionCall()
-        if (light != null && first != null && !needsMain(first)) return light
+        // Every call that would actually run must be light-safe: a main-only call must not ride
+        // along behind a harmless first call in an all-parallel-safe set.
+        val executable = light?.first?.parts?.let { ReplyCalls(it, tools::parallelSafe) { true }.executable }.orEmpty()
+        if (light != null && first != null && executable.none(::needsMain)) return light
         r.noteTrouble()
         val reply = light?.first
         val used = light?.second
@@ -359,8 +361,9 @@ internal class ModelCaller(
                 val sentAt = now()
                 lastRetryWaitMs = clock.firstAttemptAt?.let { sentAt - it } ?: 0L
                 if (clock.firstAttemptAt == null) clock.firstAttemptAt = sentAt
-                // 主循环每轮只执行第一个工具调用(其余回 parallel_tool_call_skipped):请适配器在支持的协议上关掉并行调用
-                suspend fun invokeModel(): ModelReply = withContext(SingleToolCall()) {
+                // Parallel calls are allowed: the loop runs an all-parallel-safe set together and
+                // answers any other extra calls as skipped, so no parallel_tool_calls:false is sent.
+                suspend fun invokeModel(): ModelReply {
                     val prompt = promptTransform?.invoke(systemPrompt) ?: systemPrompt
                     if (onText == null) using.complete(prompt, sent.messages, specs)
                     else if (using is StreamingChatModel) using.completeStreaming(prompt, sent.messages, specs, onText)

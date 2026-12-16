@@ -25,6 +25,26 @@ class RedactorTest {
         assertEquals("XAQ.Ab8RN6Lq_x-Zt3VwP0kJ9sY", Redactor.text("XAQ.Ab8RN6Lq_x-Zt3VwP0kJ9sY"))
     }
 
+    /** Numeric token-count fields survive maskBody (via network/pageData); string values and real tokens still mask. */
+    @Test fun numericTokenCountsKeptInBody() {
+        val body = """{"usage":{"prompt_tokens":25123,"completion_tokens":10,"total_tokens":25133,""" +
+            """"input_tokens":100,"output_tokens":5,"cached_tokens":40,"reasoning_tokens":3,""" +
+            """"cache_read_input_tokens":7,"cache_creation_input_tokens":2,"promptTokenCount":11,""" +
+            """"candidatesTokenCount":4,"thoughtsTokenCount":1,"cachedContentTokenCount":6,"max_output_tokens":512},""" +
+            """"access_token":"abc123secret","prompt_tokens_note":"x","session_tokens":"98765"}"""
+        for (out in listOf(Redactor.network(body = body).body!!, Redactor.pageData(body))) {
+            for (kept in listOf("\"prompt_tokens\":25123", "\"completion_tokens\":10", "\"total_tokens\":25133",
+                "\"input_tokens\":100", "\"output_tokens\":5", "\"cached_tokens\":40", "\"reasoning_tokens\":3",
+                "\"cache_read_input_tokens\":7", "\"cache_creation_input_tokens\":2", "\"promptTokenCount\":11",
+                "\"candidatesTokenCount\":4", "\"thoughtsTokenCount\":1", "\"cachedContentTokenCount\":6",
+                "\"max_output_tokens\":512")) assertTrue("$kept in $out", kept in out)
+            assertFalse(out, "abc123secret" in out)
+            // A string under a token-count-like name is not a count: still masked.
+            assertFalse(out, "98765" in out)
+            assertTrue(out, "\"access_token\":\"***\"" in out)
+        }
+    }
+
     @Test fun passwordFieldTextMasked() {
         val out = Redactor.args(verb("phone_type_text"), """{"text":"hunter2","ref":"@e3","snapshotId":"s1"}""", secretField = true)
         val o = Json.parseToJsonElement(out).jsonObject

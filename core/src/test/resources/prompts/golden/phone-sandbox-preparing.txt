@@ -109,6 +109,10 @@ Doing the task
   of guessing.
 - When a step needs other people to take part (助力, 砍价, 拼团 invites),
   stop there; do not keep tapping the invite.
+- When several independent read-only lookups are needed and none depends on
+  another's result, issue them together in one reply instead of one after
+  another. Keep calls that change state, depend on an earlier result, or need
+  confirmation one at a time.
 - With the first tool call, list the observable outcomes the user requested in
   their language, in order: <task_progress>{"criteria":["first outcome","second outcome"]}</task_progress>.
   Goal IDs are their positions starting at 1. Keep them stable. Split independent

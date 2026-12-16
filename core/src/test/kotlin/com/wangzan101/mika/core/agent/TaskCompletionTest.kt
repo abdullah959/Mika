@@ -231,22 +231,56 @@ class TaskCompletionTest {
         assertEquals(1, m.requests.size)
     }
 
-    @Test fun answerOnlyFinishWithoutReasonIsRejected() = runTest {
+    @Test fun answerOnlyFinishWithoutReasonIsRepaired() = runTest {
         val m = FakeModel(call("finish", "finish_task",
-            """{"summary":"Dhaka.","evidence":[]}"""), repeatLast = true)
-        assertTrue(loop(m).run("What is the capital of Bangladesh?") is TaskState.Failed)
+            """{"summary":"Dhaka.","evidence":[]}"""))
+        val result = loop(m).run("What is the capital of Bangladesh?")
+        assertTrue(result is TaskState.Succeeded)
+        assertEquals("Dhaka.", (result as TaskState.Succeeded).answer)
+        assertEquals(1, m.requests.size)
     }
 
-    @Test fun actionTakenWithoutEvidenceCannotUseAnswerOnlyFinish() = runTest {
+    @Test fun emptyFinishArgsAreRepairedFromReplyTextAndRealEvidence() = runTest {
         val m = FakeModel(call("apps", "phone_list_apps"),
-            call("finish", "finish_task",
-                """{"summary":"Listed installed apps.","evidence":[],"no_tool_needed":"No tool needed."}"""),
-            repeatLast = true)
-        val events = mutableListOf<RunEvent>()
-        val result = loop(m, events).run("List installed apps")
-        assertTrue("Action taken must require evidence: $result", result is TaskState.Failed)
-        val finishEvent = events.filterIsInstance<RunEvent.ToolResult>().first { it.callId == "finish" }
-        assertEquals(JsonPrimitive(false), Json.parseToJsonElement(finishEvent.resultJson).jsonObject["ok"])
+            ModelReply(listOf(Part.Text("Listed installed apps."),
+                Part.ToolCall("finish", "finish_task", "{}")), StopReason.ToolUse, null))
+        val result = loop(m).run("List installed apps")
+        assertTrue(result is TaskState.Succeeded)
+        assertEquals("Listed installed apps.", (result as TaskState.Succeeded).answer)
+        assertEquals(2, m.requests.size)
+    }
+
+    @Test fun repairedFinishFillsLatestEvidenceAndRejectsInventedOnly() {
+        val ok = Json.parseToJsonElement("""{"ok":true}""").jsonObject
+        val completion = TaskCompletion()
+        for (i in 1..40) {
+            val c = Part.ToolCall("e$i", "phone_list_apps", "{}")
+            completion.actionExecuted(c.name)
+            completion.observed(c, ok)
+        }
+        val filled = completion.repaired(Part.ToolCall("finish", "finish_task", "{}"), "All done.")
+        assertEquals("All done.", filled?.summary)
+        assertEquals((9..40).map { "e$it" }, filled?.evidence)
+        // Invented-only evidence is rejected even though real evidence exists to fill from.
+        assertNull(completion.repaired(Part.ToolCall("finish", "finish_task",
+            """{"summary":"Done","evidence":["invented"]}"""), ""))
+        // A real ID beside an invented one keeps the real one.
+        assertEquals(listOf("e40"), completion.repaired(Part.ToolCall("finish", "finish_task",
+            """{"summary":"Done","evidence":["invented","e40"]}"""), "")?.evidence)
+    }
+
+    @Test fun repairedFinishAnswerOnlyAndNoEvidenceCases() {
+        val answerOnly = TaskCompletion()
+        assertEquals(TaskCompletion.Repaired("Dhaka.", emptyList()),
+            answerOnly.repaired(Part.ToolCall("finish", "finish_task", """{"summary":"Dhaka."}"""), ""))
+        assertEquals(TaskCompletion.Repaired("Dhaka.", emptyList()),
+            answerOnly.repaired(Part.ToolCall("finish", "finish_task", "{}"), "Dhaka."))
+        assertNull(answerOnly.repaired(Part.ToolCall("finish", "finish_task", "{}"), ""))
+        val worked = TaskCompletion()
+        worked.actionExecuted("phone_list_apps")
+        assertNull("Work with no successful evidence cannot finish",
+            worked.repaired(Part.ToolCall("finish", "finish_task",
+                """{"summary":"Listed.","evidence":[]}"""), ""))
     }
 
     @Test fun successfulWaitCallsAreNotCompletionEvidence() {

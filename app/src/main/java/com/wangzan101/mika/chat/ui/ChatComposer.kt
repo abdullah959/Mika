@@ -54,6 +54,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.ui.components.GlassBackdrop
@@ -150,6 +151,10 @@ internal fun Composer(
     answerLength: AnswerLength = AnswerLength.DEFAULT,
     /** Null hides the control (surfaces without a per-chat length choice). */
     onAnswerLength: ((AnswerLength) -> Unit)? = null,
+    /** Opt in to the thinking-effort pill next to Short / Medium / Long; still gated by [thinkingPillVisible]. */
+    showThinking: Boolean = false,
+    /** Opens the thinking-effort picker for this chat. */
+    onThinking: () -> Unit = {},
 ) {
     val c = MikaTheme.colors
     var fieldFocused by remember { mutableStateOf(false) }
@@ -237,7 +242,20 @@ internal fun Composer(
                     }
                 }
             }
-            onAnswerLength?.let { AnswerLengthControl(answerLength, it, Modifier.padding(start = 4.dp, bottom = 6.dp)) }
+            if (onAnswerLength != null || thinkingPillVisible(showThinking, mainModel)) {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    onAnswerLength?.let { AnswerLengthControl(answerLength, it) }
+                    if (thinkingPillVisible(showThinking, mainModel)) {
+                        // weight(fill = false): on narrow screens / large fonts the pill ellipsises
+                        // instead of pushing the answer-length control off the edge.
+                        ThinkingPill(mainModel, onThinking, Modifier.weight(1f, fill = false))
+                    }
+                }
+            }
             if (vh != null) {
                 val title = if (busy && !steerTarget.isNullOrBlank()) stringResource(R.string.voice_steer_to, steerTarget)
                 else stringResource(R.string.voice_listening)
@@ -421,5 +439,37 @@ internal fun AnswerLengthControl(
                 Text(label, style = MikaType.Caption, color = if (isSelected) c.bg else c.ink2)
             }
         }
+    }
+}
+
+/**
+ * Whether the composer shows the thinking-effort pill. Mirrors the "+" sheet row: the surface must
+ * opt in ([showThinking]), a main model must be available, and the model must offer efforts — or a
+ * saved [MainModelUi.effort] must still be clearable even when the model no longer lists any.
+ */
+internal fun thinkingPillVisible(showThinking: Boolean, mainModel: MainModelUi): Boolean =
+    showThinking && mainModel.available && (mainModel.efforts.isNotEmpty() || mainModel.effort != null)
+
+/**
+ * Thinking-effort pill next to Short / Medium / Long: current level via [thinkingLevelText]
+ * (e.g. "Thinking · Default · Medium"), tapping opens the same picker as the "+" sheet row.
+ * English-only label for now (translatable="false" string), like the answer-length control.
+ */
+@Composable
+internal fun ThinkingPill(mainModel: MainModelUi, onThinking: () -> Unit, modifier: Modifier = Modifier) {
+    val c = MikaTheme.colors
+    Row(
+        modifier.clip(CircleShape).background(c.neutralSoft)
+            .clickable(onClickLabel = stringResource(R.string.chat_thinking_switch), onClick = onThinking)
+            .padding(horizontal = 12.dp, vertical = 7.dp)
+            .testTag("thinking-pill"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Icon(MikaIcons.Leaf, null, Modifier.size(13.dp), tint = c.ink2)
+        Text(
+            stringResource(R.string.chat_thinking_pill, thinkingLevelText(mainModel)),
+            style = MikaType.Caption, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
     }
 }

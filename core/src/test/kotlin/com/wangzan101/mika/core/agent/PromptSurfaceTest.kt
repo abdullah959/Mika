@@ -88,11 +88,12 @@ class PromptSurfaceTest {
         },
     )
 
-    /** [open] 时上一轮用过三组:开局都展开(本任务提供了的);否则都收着,只有入口。 */
+    /** [open] 时开局前手动展开三组(本任务提供了的;上一轮用过的组不再自动展开);否则都收着,只有入口。 */
     private fun offered(c: Combo, open: Boolean = true): FakeRequestCapture = runBlocking {
         val m = FakeRequestCapture()
-        AgentLoop(m, c.tools(), SystemPrompt.identity(), flags = c.flags, memory = c.memory)
-            .run("t", if (open) listOf(Turn("之前", "好", "succeeded", groups = listOf("phone", "web", "sandbox"))) else emptyList())
+        val tools = c.tools()
+        if (open) listOf("phone", "web", "sandbox").forEach { tools.expand(it) }
+        AgentLoop(m, tools, SystemPrompt.identity(), flags = c.flags, memory = c.memory).run("t")
         m
     }
 
@@ -113,15 +114,15 @@ class PromptSurfaceTest {
 
     /**
      * 分层之后各情形下第一次请求的全貌(系统提示词 + 每个工具的定义全文),组合同 everything、按产品路径不给确认工具:
-     * chat 只聊天(都收着)、phone / web 上一轮用过那一组(开局展开)、all 三组都展开。大小另写进 layers/sizes。
+     * chat 只聊天(都收着)、phone / web 只展开那一组、all 三组都展开。大小另写进 layers/sizes。
      */
     @Test fun layeredSurfaces() {
         val c = combos.getValue("everything")
         val sizes = StringBuilder()
         for ((name, groups) in LAYERS) {
             val m = FakeRequestCapture()
-            val prior = if (groups.isEmpty()) emptyList() else listOf(Turn("之前", "好", "succeeded", groups = groups))
-            runBlocking { AgentLoop(m, c.tools(), SystemPrompt.identity(), flags = c.flags, memory = c.memory, confirmations = null).run("t", prior) }
+            val dispatcher = c.tools().also { d -> groups.forEach { d.expand(it) } }
+            runBlocking { AgentLoop(m, dispatcher, SystemPrompt.identity(), flags = c.flags, memory = c.memory, confirmations = null).run("t") }
             PromptSurface.check("layers/$name", PromptSurface.layer(m.system!!, m.tools))
             val system = m.system!!.toByteArray().size
             val tools = m.tools.sumOf { (it.name + it.description + it.parametersJsonSchema).toByteArray().size }

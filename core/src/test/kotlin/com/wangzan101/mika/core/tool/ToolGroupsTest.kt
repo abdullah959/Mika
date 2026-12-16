@@ -26,7 +26,7 @@ import org.junit.Test
 
 /**
  * 工具分两层:一直都在的通用工具加各组的入口(短说明),第一次用到一组时展开整组(全文)并留到任务结束;
- * 顺序固定,展开只改从那一组起的部分;开局按上一轮用过的组、带着的工作区文件预先展开。
+ * 顺序固定,展开只改从那一组起的部分;开局只按这次的话(带着的工作区文件、浏览器页)预先展开,不按上一轮用过的组。
  */
 class ToolGroupsTest {
     private var seq = 0
@@ -160,33 +160,33 @@ class ToolGroupsTest {
     }
 
     @Test fun preloadRules() {
-        // 上一轮用过的组
-        assertEquals(listOf("phone", "web"), all().preload("再看一下", listOf("web", "phone")))
         // 带着工作区里的文件(附件一行写着 /workspace/ 下的路径)
-        assertEquals(listOf("sandbox"), all().preload("总结一下\n附件:/workspace/inbox/a.pdf(12 KB)", emptyList()))
-        // 从浏览器页上对着一页问的:那一页已是当前标签
+        assertEquals(listOf("sandbox"), all().preload("总结一下\n附件:/workspace/inbox/a.pdf(12 KB)"))
+        // 从浏览器页上对着一页问的:那一页已是当前标签,网页一组照常预先展开
         val page = com.wangzan101.mika.core.agent.AttachedPage.compose(com.wangzan101.mika.core.agent.AttachedPage.Page("https://shop.example.com/", "店"), "挑一个")
-        assertEquals(listOf("web"), all().preload(page, emptyList()))
+        assertEquals(listOf("web"), all().preload(page))
         // 设备不支持沙箱:不展开
         val none = toolDispatcher(FakeScreen(), sandbox = FakeSandbox(SandboxStatus.Unsupported("x86")), workspace = { "w" })
-        assertEquals(emptyList<String>(), none.preload("附件:/workspace/inbox/a.pdf", listOf("sandbox")))
-        // 本任务没有的组不展开;什么都没有就都收着
-        assertEquals(emptyList<String>(), toolDispatcher(FakeScreen()).preload("看看", listOf("web")))
-        assertEquals(emptyList<String>(), all().preload("1+1 等于几", emptyList()))
+        assertEquals(emptyList<String>(), none.preload("附件:/workspace/inbox/a.pdf"))
+        // 本任务没有的组不展开;什么都没有就都收着(上一轮用过什么都不算,见 loopDoesNotPreloadFromPreviousTurn)
+        assertEquals(emptyList<String>(), toolDispatcher(FakeScreen()).preload("看看"))
+        assertEquals(emptyList<String>(), all().preload("再看一下"))
+        assertEquals(emptyList<String>(), all().preload("1+1 等于几"))
     }
 
-    @Test fun loopPreloadsFromPreviousTurnAndRecordsUsedGroups() = runTest {
+    @Test fun loopDoesNotPreloadFromPreviousTurnButRecordsUsedGroups() = runTest {
         val m = fakeModel("main") { call("phone_launch_app", "package" to "com.x"); answer("好了") }
         val loop = AgentLoop(m, all(), SystemPrompt.identity())
         loop.run("打开看看")
         assertEquals(setOf("phone"), loop.usedGroups)
-        // 下一轮带着「上一轮用过手机」:开局第一次请求就有整组手机工具和手机一段
+        // 下一轮带着「上一轮用过手机」也不预先展开:开局只有入口,没有整组手机工具和手机一段
         val m2 = fakeModel("main") { answer("好") }
         AgentLoop(m2, all(), SystemPrompt.identity()).run("再看一下", listOf(Turn("打开看看", "好了", "succeeded", groups = loop.usedGroups.toList())))
         val first = m2.requests.first()
-        assertTrue("phone_tap" in first.tools.map { it.name })
+        assertFalse("phone_tap" in first.tools.map { it.name })
+        assertTrue("phone_launch_app" in first.tools.map { it.name })
         assertFalse("web_tap" in first.tools.map { it.name })
-        assertTrue(SystemPrompt.read("phone").lineSequence().first() in first.system)
+        assertFalse(SystemPrompt.read("phone").lineSequence().first() in first.system)
     }
 
     @Test fun childAndScheduledRunsUseTheSameLayers() = runTest {

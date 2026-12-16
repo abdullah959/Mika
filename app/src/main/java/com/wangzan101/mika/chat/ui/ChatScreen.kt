@@ -613,6 +613,8 @@ fun ChatScreen(
                 answerLength = length
                 AnswerLengthStore.set(appContext, ui.conversationId, length)
             },
+            showThinking = true,
+            onThinking = { showThinking = true },
         )
 
         val composerBottomDp = with(density) { composerHeight.toDp() }

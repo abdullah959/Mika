@@ -65,6 +65,7 @@ internal fun ProviderStore.load() {
     }
     migrate()
     repairStaleContextDefaults()
+    repairOpenRouterCacheMarks()
     // 组成员指向的配置不在了(旧文件、服务商被删):从组里去掉;成员全没了的组删掉
     val validConfigIds = _configs.value.map { it.id }.toSet()
     _groups.value = _groups.value
@@ -163,6 +164,20 @@ internal fun ProviderStore.repairStaleContextDefaults() {
     if (fixed.isEmpty()) return
     _configs.value = _configs.value.map { c ->
         fixed[c.id]?.let { window -> c.copy(capabilities = c.capabilities.copy(contextTokens = window)) } ?: c
+    }
+}
+
+/**
+ * OpenRouter 预设改成显式缓存后,把当年按旧默认(隐式)存下的配置跟上去:只认预设的 OpenRouter 地址
+ * ([ProviderPresets.forBaseUrl] 归一化后对得上),只改 [PromptCaching.Implicit];用户明确关掉的
+ * [PromptCaching.None] 和别家的配置不动。只在 [load] 读入后跑一次,改动随读入后的统一写回落盘。
+ */
+internal fun ProviderStore.repairOpenRouterCacheMarks() {
+    _configs.value = _configs.value.map { c ->
+        if (c.kind == ProviderConfig.Kind.OpenAiCompat &&
+            c.capabilities.promptCaching == PromptCaching.Implicit &&
+            ProviderPresets.forBaseUrl(c.baseUrl)?.label == "OpenRouter"
+        ) c.copy(capabilities = c.capabilities.copy(promptCaching = PromptCaching.Explicit)) else c
     }
 }
 

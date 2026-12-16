@@ -105,7 +105,7 @@ task completion
 earlier way of doing this
 
 ## parallel_call_skipped
-Phone actions run one at a time. Observe the result of the first action, then try again.
+Only the first of these calls was run: they were not all independent read-only lookups that can be issued together. Observe its result, then call the rest again if they are still needed.
 
 ## truncated_call
 Your reply hit the output length limit, so this call's arguments may be cut off. Nothing was run. Call it again with complete arguments; keep long text shorter or split it into several calls.

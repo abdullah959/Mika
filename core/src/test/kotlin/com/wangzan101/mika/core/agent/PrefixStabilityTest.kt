@@ -117,7 +117,7 @@ class PrefixStabilityTest {
 
     private class Setup(val vision: Boolean = false, val inline: Boolean = false, val fail: Set<Int> = emptySet(),
                         val light: Boolean = false, val contextTokens: Int = 1_000_000,
-                        /** 上一轮用过的组:开局就展开。 */
+                        /** 上一轮用过的组:不再据此开局展开。 */
                         val prior: List<String> = emptyList())
 
     /** 跑一遍,返回各个服务端收到的请求(主模型在前)。 */
@@ -203,10 +203,10 @@ class PrefixStabilityTest {
         assertTrue("${r.share}", r.share > 0.95)
     }
 
-    // 上一轮用过手机和沙箱:开局就展开,30 步里区 0 一次也不变
-    @Test fun preloadedGroupsNeverChangeZoneZero() {
-        val r = check(run(Setup(prior = listOf("phone", "sandbox"))).single(), "preloaded")
-        assertEquals(emptyList<Int>(), r.opened)
+    // 上一轮用过手机和沙箱也不开局展开:和没上一轮一样,第 1 步读屏、第 3 步跑命令时才展开,区 0 只在那两次变
+    @Test fun previousGroupsDoNotPreload() {
+        val r = check(run(Setup(prior = listOf("phone", "sandbox"))).single(), "previous-groups")
+        assertEquals(listOf(1, 3), r.opened)
         assertTrue("${r.share}", r.share > 0.95)
     }
 

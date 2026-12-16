@@ -212,10 +212,30 @@ object Redactor {
     private val JSON_PAIR = Regex(""""((?:[^"\\]|\\.){1,100})"(\s*:\s*)("(?:[^"\\]|\\.)*"|-?\d[\d.eE+\-]*|true|false|null)""")
     private val FORM = Regex("""^[^\s{}\[\]"<>]+=[^\s]*$""")
 
+    /**
+     * Numeric token-count fields (usage metrics) are not credentials, even though their names contain
+     * "token(s)": masking them destroys the usage numbers run records exist to keep. Allowlisted by
+     * normalized name and only when the value is a JSON number; a string under the same name still masks.
+     */
+    private val TOKEN_COUNT_FIELDS = setOf(
+        "prompttokens", "completiontokens", "totaltokens", "inputtokens", "outputtokens",
+        "cachedtokens", "reasoningtokens", "cachereadinputtokens", "cachecreationinputtokens",
+        "promptcachehittokens", "promptcachemisstokens", "totalinputtokens", "totaloutputtokens",
+        "maxtokens", "maxinputtokens", "maxoutputtokens", "maxcompletiontokens", "nprompttokens",
+        "prompttokencount", "candidatestokencount", "thoughtstokencount", "cachedcontenttokencount",
+        "totaltokencount", "inputtokencount", "outputtokencount", "tooluseprompttokencount", "tokens", "tokencount",
+    )
+    private val NON_ALNUM = Regex("[^A-Za-z0-9]+")
+
+    private fun tokenCount(name: String, value: String): Boolean =
+        name.replace(NON_ALNUM, "").lowercase() in TOKEN_COUNT_FIELDS &&
+            value.firstOrNull()?.let { it.isDigit() || it == '-' } == true
+
     private fun maskBody(b: String): String {
         if (FORM.matches(b)) return maskParams(b, bareKey = false)
         return JSON_PAIR.replace(b) { m ->
-            if (secretName(m.groupValues[1])) "\"${m.groupValues[1]}\"${m.groupValues[2]}\"$MASK\"" else m.value
+            if (secretName(m.groupValues[1]) && !tokenCount(m.groupValues[1], m.groupValues[3]))
+                "\"${m.groupValues[1]}\"${m.groupValues[2]}\"$MASK\"" else m.value
         }
     }
 

@@ -47,7 +47,15 @@ internal suspend fun AgentLoop.prepareOpening(raw: String, rawPrior: List<Turn>)
     earlierGoals.forEach { utterances?.addEarlier(UserWords.said(it, tools)) }
     // 前台派来的任务:用户是在前台对话里说的,那边的话同样算
     deskWords.forEach { utterances?.addEarlier(UserWords.said(it, tools)) }
-    val context = Conversation.context(priorTurns)
+    // 上一轮运行实际调过的工具清单(从运行记录数,不靠模型回忆):用户追问「上次用了几个/哪些工具」时
+    // 直接照清单答,不必再调 history_read 之类工具重数。接在上文末尾,仍是一条文本。
+    val toolNote = previousRunToolNote(priorTurns)
+    val context = Conversation.context(priorTurns)?.let { msg ->
+        if (toolNote == null) msg else {
+            val text = msg.parts.filterIsInstance<Part.Text>().joinToString("\n") { it.text }
+            msg.copy(parts = listOf(Part.Text("$text\n$toolNote")))
+        }
+    }
     // 仅「上一轮用户明确确认 + 再上一轮助手建议/提问」可供 memory_save 跨轮引用;更早轮次与助手原文不收。
     val confirmation = rawPrior.lastOrNull()
     val proposal = rawPrior.dropLast(1).lastOrNull()
@@ -188,4 +196,39 @@ internal suspend fun AgentLoop.appendSteers(history: MutableList<Message>, updat
         emit(RunEvent.State(now(), "steer_received", RunEvent.clip(Redactor.text(update.messageId))))
     }
     return updates.isNotEmpty()
+}
+
+/** 工具名只认标识符样子的:记录里的名字进上文前先过这一关,免得怪名字把上文撑开或塞进别的话。 */
+private val RECORDED_TOOL_NAME = Regex("[A-Za-z0-9_][A-Za-z0-9_.:\\-]{0,79}")
+
+/**
+ * 最近一轮有运行记录的运行里,模型直接调过的工具清单:只数 [RunEvent.ToolResult] 里 source=model 的,
+ * 批里/脚本里/回放的子步不算,[TaskCompletion.NAME] 是收尾控制、不算工具。按首次出现的先后聚合次数。
+ * 没有记录、记录已清掉或读不出时返回 null(不猜是 0 次);记录在而一次都没调时明说 0。
+ */
+internal suspend fun AgentLoop.previousRunToolNote(priorTurns: List<Turn>): String? {
+    val records = tools.runRecords ?: return null
+    val runId = priorTurns.lastOrNull { !it.runId.isNullOrBlank() }?.runId ?: return null
+    val events = try { records.events(runId) } catch (e: CancellationException) { throw e } catch (e: Exception) { return null }
+    if (events.isEmpty()) {
+        // 空事件分不清「记录已清掉」和「那轮什么都没记」:概要也读不到就不注入,不谎报 0 次
+        val summary = try { records.summary(runId) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+        if (summary == null) return null
+    }
+    val calls = events.filterIsInstance<RunEvent.ToolResult>()
+        .filter { it.source == "model" && it.tool != TaskCompletion.NAME }
+    val counts = linkedMapOf<String, Int>()
+    for (call in calls) if (RECORDED_TOOL_NAME.matches(call.tool)) counts[call.tool] = (counts[call.tool] ?: 0) + 1
+    val shown = counts.entries.take(40)
+    val listed = shown.sumOf { it.value }
+    val list = when {
+        calls.isEmpty() -> "none"
+        shown.isEmpty() -> "names not listable"
+        else -> shown.joinToString(", ") { (name, n) -> if (n == 1) name else "$name \u00d7$n" } +
+            if (listed < calls.size) ", and ${calls.size - listed} more call(s) not listed" else ""
+    }
+    return "Tool calls in the most recent earlier run (counted from its run record; direct model calls only, " +
+        "completion control excluded): ${calls.size} total \u2014 $list. " +
+        "If the user asks how many or which tools that run used, answer directly from this list; " +
+        "do not call tools just to recount it."
 }

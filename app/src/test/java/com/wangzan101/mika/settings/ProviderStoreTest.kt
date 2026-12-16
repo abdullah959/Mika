@@ -20,6 +20,7 @@ import com.wangzan101.mika.core.model.ModelRole
 import com.wangzan101.mika.core.model.ModelSession
 import com.wangzan101.mika.core.model.OpenAiServiceTier
 import com.wangzan101.mika.core.model.Part
+import com.wangzan101.mika.core.model.PromptCaching
 import com.wangzan101.mika.core.model.Role
 import com.wangzan101.mika.core.model.StopReason
 import com.wangzan101.mika.core.model.ToolSpec
@@ -962,6 +963,23 @@ class ProviderStoreTest {
         assertEquals(1_000_000, reloaded.configFor(ModelRole.Main)!!.capabilities.contextTokens)
         // 预设默认没变的(示例地址不对应任何预设)和用户写过的都不动
         assertEquals(64_000, reloaded.configFor(ModelRole.Light)!!.capabilities.contextTokens)
+    }
+
+    /** OpenRouter 预设改显式缓存后,按旧默认(隐式)存下的配置读入时跟上去并落盘;明确关掉的和别家的不动。 */
+    @Test fun openRouterImplicitCachingIsRepairedOnLoadButNoneAndOthersAreNot() {
+        val s = store()
+        val openRouter = s.connect("OpenRouter", ProviderConfig.Kind.OpenAiCompat, "https://openrouter.ai/api/v1", "k",
+            listOf(ListedModel("anthropic/claude-x"), ListedModel("openai/gpt-x")))
+        val other = connected(s)
+        s.use(ModelRole.Main, openRouter.id, "anthropic/claude-x", none)
+        s.use(ModelRole.Light, openRouter.id, "openai/gpt-x", none.copy(promptCaching = PromptCaching.None))
+        s.use(ModelRole.Vision, other.id, "m1", none.copy(vision = true))
+        val reloaded = store()
+        assertEquals(PromptCaching.Explicit, reloaded.configFor(ModelRole.Main)!!.capabilities.promptCaching)
+        assertEquals(PromptCaching.None, reloaded.configFor(ModelRole.Light)!!.capabilities.promptCaching)
+        assertEquals(PromptCaching.Implicit, reloaded.configFor(ModelRole.Vision)!!.capabilities.promptCaching)
+        // 修复随读入后的统一写回落盘,下次读入不再依赖修复
+        assertTrue(File(tmp.root, "providers.json").readText().contains("\"promptCaching\":\"explicit\""))
     }
 
     @Test fun manualTriggerUsesCoreBoundsAndASmallerReselectedWindowKeepsTheStoredValue() {

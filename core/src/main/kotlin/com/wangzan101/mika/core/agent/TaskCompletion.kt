@@ -27,6 +27,39 @@ internal class TaskCompletion {
         if (name == null || name !in NON_EVIDENCE) actionsTaken++
     }
 
+    /** A finish the loop may accept after repair: the summary to deliver and the real evidence behind it. */
+    data class Repaired(val summary: String, val evidence: List<String>)
+
+    /**
+     * Repair a finish_task call instead of wasting a model round on its shape: a missing or blank
+     * summary falls back to the reply text beside the call, and missing/empty evidence is filled
+     * with this run's successful evidence call IDs (the most recent [MAX_EVIDENCE]). Supplied
+     * evidence that names real calls keeps those (invented IDs beside them are dropped); supplied
+     * evidence naming no real call at all is invented-only and is rejected, never silently
+     * replaced. With no evidence to fill and no work action taken, it is an answer-only finish.
+     * Returns null when there is no usable summary, or work was done but no successful evidence
+     * exists to stand behind the finish.
+     */
+    fun repaired(call: Part.ToolCall, replyText: String): Repaired? {
+        val args = runCatching { Json.parseToJsonElement(call.argsJson) as? JsonObject }.getOrNull()
+        val suppliedSummary = (args?.get("summary") as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()
+        val summary = listOfNotNull(suppliedSummary, replyText.trim())
+            .firstOrNull { it.isNotEmpty() }?.take(MAX_SUMMARY) ?: return null
+        val supplied = args?.get("evidence") as? JsonArray
+        val refs = when {
+            supplied == null || supplied.isEmpty() -> evidence.toList().takeLast(MAX_EVIDENCE)
+            else -> {
+                val real = supplied.mapNotNull { ref ->
+                    (ref as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it in evidence }
+                }.distinct()
+                if (real.isEmpty()) return null
+                real.takeLast(MAX_EVIDENCE)
+            }
+        }
+        if (refs.isEmpty() && actionsTaken > 0) return null
+        return Repaired(summary, refs)
+    }
+
     fun summary(call: Part.ToolCall): String? = runCatching {
         val args = Json.parseToJsonElement(call.argsJson) as? JsonObject ?: return null
         if (args.keys != setOf("summary", "evidence") &&
@@ -68,12 +101,15 @@ internal class TaskCompletion {
         const val NAME = "finish_task"
         const val MAX_NUDGES = 3
         const val MAX_NUDGE_EVIDENCE = 8
+        const val MAX_EVIDENCE = 32
+        const val MAX_SUMMARY = 16_000
         const val MODEL_TIMEOUT_MS = 300_000L
         const val INSTRUCTIONS = "Task mode: plain text is progress, not a final answer. " +
             "Use tools only when the task needs them; a normal answer needs no tool call. " +
             "To finish, call finish_task with a summary and evidence referencing successful " +
             "tool-call IDs from this run. If no tool was needed and none was used, finish with " +
             "evidence [] and a no_tool_needed reason instead. " +
+            "Call finish_task on its own, never together with other tool calls. " +
             "Do not treat a partial checklist as completion. Ask real questions with ask_user; " +
             "report blockers with end_not_done. Never invent evidence."
         val SPEC = ToolSpec(NAME,

@@ -54,6 +54,8 @@ class SystemPromptTest {
     @Test fun endingContractStatedOnce() {
         val p = flat()
         assertTrue("a reply without any tool call is your final answer and ends the task" in p)
+        assertTrue("independent read-only lookups" in p && "issue them together in one reply" in p)
+        assertTrue("Call finish_task on its own, never together with other tool calls" in TaskCompletion.INSTRUCTIONS)
         assertTrue("call end_not_done" in p && "call ask_user" in p && "calling hand_to_user" in p)
         assertTrue("Do not write a separate evidence or sources line" in p)
         assertFalse("依据" in p)
@@ -193,10 +195,11 @@ class SystemPromptTest {
  * 有意的改动用 UPDATE_GOLDEN=1 重跑本测试写回快照,再在提交里一起审。
  */
 class SystemPromptAssemblyTest {
-    /** [open] 时上一轮用过手机、网页、沙箱:开局各组都展开(本任务提供了的);否则都收着,只有入口。 */
+    /** [open] 时开局前手动展开手机、网页、沙箱(本任务提供了的;上一轮用过的组不再自动展开);否则都收着,只有入口。 */
     private fun run(d: ToolDispatcher, flags: SpeedFlags = SpeedFlags.OFF, open: Boolean = true): FakeModel = runBlocking {
         val m = FakeModel(com.wangzan101.mika.core.testing.answerReply("ok"))
-        AgentLoop(m, d, SystemPrompt.identity(), flags = flags).run("t", if (open) listOf(Turn("之前", "好", "succeeded", groups = listOf("phone", "web", "sandbox"))) else emptyList())
+        if (open) listOf("phone", "web", "sandbox").forEach { d.expand(it) }
+        AgentLoop(m, d, SystemPrompt.identity(), flags = flags).run("t")
         m
     }
     private fun promptOf(d: ToolDispatcher, flags: SpeedFlags = SpeedFlags.OFF): String = run(d, flags).system!!

@@ -580,6 +580,33 @@ class OpenAiCompatModelTest {
         assertFalse(body().toString().contains("cache_control"))
     }
 
+    /** 上游不认 cache_control、400 点了名:去掉标记重发(内容恢复纯字符串),这个模型之后都不再标。 */
+    @Test fun cacheMarksDroppedWhenRejectedByName() = runTest {
+        val m = OpenAiCompatModel(server.url("/v1").toString().trimEnd('/'), "k", "m",
+            Capabilities(true, false, 32000, false, promptCaching = PromptCaching.Explicit), OkHttpClient())
+        val reply = """{"choices":[{"finish_reason":"stop","message":{"content":"ok"}}]}"""
+        server.enqueue(MockResponse().setResponseCode(400)
+            .setBody("""{"error":{"message":"messages.0.content.0.cache_control: Extra inputs are not permitted"}}"""))
+        server.enqueue(ok(reply)); server.enqueue(ok(reply))
+        m.complete("SYS", user, emptyList())
+        m.complete("SYS", user, emptyList())
+        assertTrue(body().toString().contains("cache_control"))
+        val retried = body()
+        assertFalse(retried.toString().contains("cache_control"))
+        assertEquals("SYS", retried["messages"]!!.jsonArray[0].jsonObject["content"]!!.jsonPrimitive.content)
+        assertFalse(body().toString().contains("cache_control"))
+        assertEquals(3, server.requestCount)
+    }
+
+    /** 没发标记(隐式)时 400 就算提到 cache_control 也不重发:不是我们带的东西,原样报错。 */
+    @Test fun cacheControlMentionWithoutMarksIsNotRetried() = runTest {
+        server.enqueue(MockResponse().setResponseCode(400)
+            .setBody("""{"error":{"message":"cache_control is not supported by this model"}}"""))
+        val e = runCatching { model().complete("SYS", user, emptyList()) }.exceptionOrNull()
+        assertTrue(e is ModelError)
+        assertEquals(1, server.requestCount)
+    }
+
     @Test fun sendsReasoningEffortOnlyWhenChosen() = runTest {
         val reply = """{"choices":[{"finish_reason":"stop","message":{"content":"ok"}}]}"""
         server.enqueue(ok(reply))

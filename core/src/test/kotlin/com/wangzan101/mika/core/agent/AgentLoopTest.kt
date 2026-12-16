@@ -362,6 +362,32 @@ class AgentLoopTest {
         assertFalse(results[0].isError)
     }
 
+    @Test fun parallelSafeReadsAllRunInOneStep() = runTest {
+        val first = call("memory_search", """{"query":"外卖"}""")
+        val second = call("memory_search", """{"query":"咖啡"}""")
+        val m = FakeModel(tools(first, second), finish())
+        val r = loop(m).run("t")
+        assertTrue(r is TaskState.Succeeded)
+        assertEquals(2, m.requests.size)
+        val history = m.requests[1].withoutRuntime()
+        val toolMessages = history.filter { it.role == Role.Tool }
+        assertEquals(1, toolMessages.size)
+        val results = toolMessages.single().results()
+        assertEquals(listOf(first.id, second.id), results.map { it.callId })
+        assertTrue(results.all { !it.isError && it.json().s("ok") == "true" })
+    }
+
+    @Test fun mixedParallelAndSerialCallsRunOnlyTheFirst() = runTest {
+        val s = FakeScreen()
+        val m = FakeModel(tools(call("memory_search", """{"query":"外卖"}"""), call("phone_back")), finish())
+        loop(m, s).run("t")
+        assertTrue(s.calls.isEmpty())
+        val results = m.requests[1].withoutRuntime().last().results()
+        assertEquals(2, results.size)
+        assertFalse(results[0].isError)
+        assertEquals("parallel_tool_call_skipped", results[1].json().s("error"))
+    }
+
     @Test fun unknownToolReturnsErrorToModel() = runTest {
         val m = FakeModel(tools(call("fly")), finish())
         com.wangzan101.mika.core.testing.assertAnswered(DONE, loop(m).run("t"))

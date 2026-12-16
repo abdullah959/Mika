@@ -212,7 +212,7 @@ class MiniAppToolsTest {
         val l = ledger()
         val d = dispatcher(spec(scope = l))
         // 数据来源的 Run 开局就展开这一组
-        assertEquals(listOf(MINIAPP), d.preload("t", emptyList()))
+        assertEquals(listOf(MINIAPP), d.preload("t"))
         val names = d.offeredNames()
         assertTrue("miniapp_run" in names)
         assertFalse("miniapp_save" in names)
@@ -302,7 +302,7 @@ class MiniAppToolsTest {
 
         // 真的子任务有网页面（只读的界面就它一个）
         val d = toolDispatcher(LocScreen(), web = FakeWebPort(), runSpec = spec, miniapps = port)
-        assertEquals(listOf(MINIAPP), d.preload(spec.goal, emptyList()))
+        assertEquals(listOf(MINIAPP), d.preload(spec.goal))
         d.call("miniapp_open")
         // 子任务和主任务一样能记、能撤销,只限范围里的那个小应用;数据来源的 Run 不给 miniapp_save
         assertEquals(setOf("miniapp_open", "miniapp_query", "miniapp_run", "miniapp_undo"), d.offeredNames().filter { it.startsWith("miniapp_") }.toSet())
@@ -341,14 +341,14 @@ class MiniAppToolsTest {
 
     @Test fun preloadWhenNameMentioned() = runTest {
         ledger()
-        assertEquals(listOf(MINIAPP), dispatcher(spec(goal = "账本里记一笔午饭 30 元")).preload("账本里记一笔午饭 30 元", emptyList()))
-        assertTrue(dispatcher(spec(goal = "明天天气怎么样")).preload("明天天气怎么样", emptyList()).isEmpty())
+        assertEquals(listOf(MINIAPP), dispatcher(spec(goal = "账本里记一笔午饭 30 元")).preload("账本里记一笔午饭 30 元"))
+        assertTrue(dispatcher(spec(goal = "明天天气怎么样")).preload("明天天气怎么样").isEmpty())
     }
 
     @Test fun preloadWhenBound() = runTest {
         ledger(conv = "conv-1")
-        assertEquals(listOf(MINIAPP), dispatcher(spec(thread = "conv-1")).preload("加个预算", emptyList()))
-        assertTrue(dispatcher(spec(thread = "conv-2")).preload("加个预算", emptyList()).isEmpty())
+        assertEquals(listOf(MINIAPP), dispatcher(spec(thread = "conv-1")).preload("加个预算"))
+        assertTrue(dispatcher(spec(thread = "conv-2")).preload("加个预算").isEmpty())
     }
 
     @Test fun noPortNoCapability() = runTest {
@@ -377,7 +377,7 @@ class MiniAppToolsTest {
         val i = store.create(parseManifest(LEDGER_JSON).getOrThrow(), mapOf("ui/index.html" to LEDGER_HTML.toByteArray()),
             AppOrigin.Imported, "conv-i").id
         val d = dispatcher(spec(thread = "conv-i"))
-        assertEquals(listOf(MINIAPP), d.preload("改个标题", emptyList()))
+        assertEquals(listOf(MINIAPP), d.preload("改个标题"))
         val r = d.call("miniapp_save", """{"id":"$i","baseVersion":1,"files":[{"path":"ui/notes.txt","content":"x"}],"note":"加个文件"}""")
         assertEquals(r.toString(), "true", r.s("ok"))
         val tag = "<untrusted source=\"miniapp:$i\">"

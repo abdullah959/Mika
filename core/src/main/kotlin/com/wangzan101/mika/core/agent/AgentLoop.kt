@@ -234,7 +234,7 @@ class AgentLoop(
     /** 这次任务开工时带没带「从通知里得来的」那一段;任务结束后读取(带了就不自动提取记忆,不靠读运行记录也知道)。 */
     val carriedObserved: Boolean get() = observed != null
 
-    /** 本次任务真的用过的能力组(记进这一轮,下一轮开局预先展开);任务结束后读取。 */
+    /** 本次任务真的用过的能力组(记进这一轮);任务结束后读取。 */
     val usedGroups: Set<String> get() = tools.used
 
     /** 用户本次说的话(memory_save、skill_save 的引文校验用);给了就收集,只在内存里、每个任务开始清空。 */
@@ -435,8 +435,8 @@ class AgentLoop(
         val opening = prepareOpening(raw, rawPrior)
         openingMark("opening")
         val task = opening.task
-        // 开局预先展开:上一轮用过的组,和这次的话一定用得上的(见 ToolDispatcher.preload)
-        tools.preload(task, opening.priorTurns.lastOrNull()?.groups.orEmpty()).forEach { emit(RunEvent.State(now(), "tools_preloaded", it)) }
+        // 开局预先展开:只展开这次的话一定用得上的组,不按上一轮用过的组展开(见 ToolDispatcher.preload)
+        tools.preload(task).forEach { emit(RunEvent.State(now(), "tools_preloaded", it)) }
         val offer = ToolOffer()
         val allToolNames = offer.recordPromptVersion()
         offer.refresh()
@@ -578,7 +578,7 @@ class AgentLoop(
             val text = parsed.text
             val cleanParts = cleanReplyParts(reply.parts, text)
             history += Message(Role.Assistant, cleanParts, Author.Mika).also { caller.noteReply(it, used, reply.usage) }
-            val calls = ReplyCalls(reply.parts) { acceptProgress(it, step) }
+            val calls = ReplyCalls(reply.parts, tools::parallelSafe) { acceptProgress(it, step) }
             note = text.ifEmpty { calls.action?.name ?: note }
             val tool = calls.action?.name
             val reason = calls.action?.let { tools.callReason(it.name, parseArgs(it.argsJson)) }
@@ -609,9 +609,10 @@ class AgentLoop(
             }
             truncatedCallTurns = 0
             if (explicitTaskCompletion && first?.name == TaskCompletion.NAME) {
-                val summary = completion.summary(first)
+                val repaired = completion.repaired(first, text)
+                val summary = repaired?.summary
                 val pendingGoals = progress.plan.criteria.isNotEmpty() && !progress.plan.complete
-                val accepted = summary != null && !pendingGoals && calls.actions.size == 1
+                val accepted = repaired != null && !pendingGoals && calls.actions.size == 1
                 val completionResult = buildJsonObject {
                     put("ok", accepted)
                     if (!accepted) put("error", "completion_requires_summary_and_current_evidence")
@@ -622,11 +623,13 @@ class AgentLoop(
                     recordReply(null)
                     return continueTask(step)
                 }
-                history += ctx.notice("completion_evidence", "Completion references successful calls from this run: " + first.argsJson.let { parseArgs(it)["evidence"].toString() })
+                history += ctx.notice("completion_evidence", "Completion references successful calls from this run: " + repaired!!.evidence)
                 return handleAnswer(step, calls, summary!!, reply.stopReason, ::recordReply, explicit = true)
             }
             return if (first == null) {
                 handleAnswer(step, calls, text, reply.stopReason, ::recordReply)
+            } else if (calls.executable.size > 1) {
+                handleParallelTools(step, calls, narration, ::recordReply)
             } else {
                 handleTool(step, calls, first, reason, narration, ::recordReply)
             }
@@ -708,6 +711,49 @@ class AgentLoop(
             return null
         }
 
+        /** One reply's parallel-safe calls being run: results and follow-up messages are collected, not appended per call. */
+        private class ToolBatch {
+            val results = linkedMapOf<String, Part.ToolResult>()
+            val after = mutableListOf<Message>()
+            var closeout: Closeout? = null
+        }
+
+        /**
+         * Several independent read-only calls from one reply ([ReplyCalls.executable]): run each through
+         * the normal single-call path in reply order (guards, confirmation, recording and evidence all
+         * apply per call), collecting their results, then append one tool message answering every call
+         * followed by the follow-up messages (images, knowledge, notices). A closeout one call asks for
+         * (plan complete, no new data) is deferred until the whole set has run.
+         */
+        private suspend fun handleParallelTools(
+            step: Int,
+            calls: ReplyCalls,
+            narration: String?,
+            recordReply: (String?) -> Unit,
+        ): TaskState? {
+            val batch = ToolBatch()
+            var recorded = false
+            val recordOnce: (String?) -> Unit = { argsJson ->
+                if (!recorded) { recorded = true; recordReply(argsJson) }
+            }
+            fun flush() {
+                history += calls.results(batch.results)
+                history += batch.after
+            }
+            for (call in calls.executable) {
+                val end = handleTool(step, calls, call, tools.callReason(call.name, parseArgs(call.argsJson)), narration, recordOnce, batch)
+                if (end != null) { flush(); return end }
+            }
+            flush()
+            if (!explicitTaskCompletion && progress.plan.complete) {
+                return finalTurn(task, history, offer.current, step + 1, labels, place, recorder, facts(), inbox, progress, Closeout.Completed)
+            }
+            batch.closeout?.let {
+                return finalTurn(task, history, offer.current, step + 1, labels, place, recorder, facts(), inbox, progress, it)
+            }
+            return null
+        }
+
         /** 带调用的回复:批量步、确认关卡、单步执行和执行后的收尾判断。 */
         private suspend fun handleTool(
             step: Int,
@@ -716,7 +762,16 @@ class AgentLoop(
             reason: String?,
             narration: String?,
             recordReply: (String?) -> Unit,
+            sink: ToolBatch? = null,
         ): TaskState? {
+            // In a parallel set the caller appends one results message (then the after-messages)
+            // once every call has run; a single call appends its own as before.
+            fun appendResult(result: Part.ToolResult) {
+                if (sink == null) history += calls.results(result) else sink.results[result.callId] = result
+            }
+            fun appendAfter(message: Message) {
+                if (sink == null) history += message else sink.after += message
+            }
             emptyNudged = false
             leakNudged = false
             progressOnlyTurns = 0
@@ -736,13 +791,13 @@ class AgentLoop(
             // 用户刚同意的那一步要单独做:批里的步不带同意,混进去会被关卡拦下,同意也可能被别的步用掉或作废
             if (((flags.batchSteps && first.name == DO_STEPS_TOOL) || tools.composite(first.name)) && confirmations?.hasGrant == true) {
                 val content = fail("approved_step_first", APPROVED_STEP_FIRST).content
-                history += calls.results(Part.ToolResult(first.id, content.toString(), isError = true))
+                appendResult(Part.ToolResult(first.id, content.toString(), isError = true))
                 recordReply(if (first.name == DO_STEPS_TOOL) BatchRunner.redactArgs(first.argsJson) else Redactor.args(tools.verb(first.name), first.argsJson, secretField = true))
                 recorder.result(step, first.name, tools.verb(first.name), content, JsonObject(emptyMap()), null, null, 0, "model", first.id)
                 track.after(tools.verb(first.name), ok = false, guard = false, changed = null, recovery = false, app = null)
                 return null
             }
-            if (flags.batchSteps && first.name == DO_STEPS_TOOL) {
+            if (sink == null && flags.batchSteps && first.name == DO_STEPS_TOOL) {
                 val end = batch(first, calls, history, offer.current, guards, executor, track, eachLoop, step, note, first.name, reason, narration, recordReply = recordReply,
                     app = { place = it }, steerWaiting = { inbox?.hasSteers() == true },
                     noteVerdicts = { s, sub, v ->
@@ -790,7 +845,7 @@ class AgentLoop(
                         (if (verdicts.isEmpty()) emptyMap() else mapOf("guard" to JsonArray(verdicts.map { it.toJson() }))) +
                         (advice?.let { mapOf("advice" to JsonPrimitive(it)) } ?: emptyMap()))
                     val isError = (e.content["ok"] as? JsonPrimitive)?.booleanOrNull == false
-                    history += calls.results(Part.ToolResult(first.id, ScreenElementTable.text(content, flags.tablesAtBirth && !isError), isError, e.observations.map { it.tag }))
+                    appendResult(Part.ToolResult(first.id, ScreenElementTable.text(content, flags.tablesAtBirth && !isError), isError, e.observations.map { it.tag }))
                     // 只有端口明确说「不是密码框」才记原文
                     val secret = (e.content["secret"] as? JsonPrimitive)?.booleanOrNull != false
                     if (!waitsForUser) recordReply(Redactor.args(tools.verb(first.name), first.argsJson, secret))
@@ -798,7 +853,7 @@ class AgentLoop(
                 }
 
                 override fun refused(content: JsonObject) {
-                    history += calls.results(Part.ToolResult(first.id, content.toString(), isError = true))
+                    appendResult(Part.ToolResult(first.id, content.toString(), isError = true))
                     recordReply(Redactor.args(tools.verb(first.name), first.argsJson, secretField = true))
                 }
 
@@ -837,7 +892,7 @@ class AgentLoop(
             exec.place?.let { place = it }
             track.after(tools.verb(first.name), !isError, ran.verdicts.isNotEmpty() || advice != null, exec.changed, false, exec.place?.name)
             if (eachLoop.feed(verb, !isError)) {
-                history += ctx.notice(EACH_LOOP_SOURCE, Feedback.format("loop.repeating_items", "count" to EachLoopDetector.REPEATS))
+                appendAfter(ctx.notice(EACH_LOOP_SOURCE, Feedback.format("loop.repeating_items", "count" to EachLoopDetector.REPEATS)))
                 track.markRecovery()
             }
             val picture = ran.picture
@@ -859,7 +914,7 @@ class AgentLoop(
                 if (stopNow == null && questionEnd) {
                     endQuestioned = true
                     emit(RunEvent.State(now(), "end_not_done_questioned", first.name))
-                    history += ctx.notice(END_QUESTION_SOURCE, Feedback["loop.end_not_done_after_change"])
+                    appendAfter(ctx.notice(END_QUESTION_SOURCE, Feedback["loop.end_not_done_after_change"]))
                     return null
                 }
                 // 模型自己说做不成(end_not_done)时用户刚补了话:不收尾,带着这句话接着做;守卫叫停照样结束
@@ -872,16 +927,23 @@ class AgentLoop(
 
             if (exec.images.isNotEmpty()) {
                 // 读到的图片文件不是屏幕画面,不带 screenshotId
-                history += Message(Role.User, listOf(Part.Text(NoticePolicy.imageNote(verb, offScreen))) +
-                    exec.images.mapIndexed { i, img -> tools.modelImage(img, if (offScreen) null else exec.imageIds.getOrNull(i)) }, Author.Mika)
+                appendAfter(Message(Role.User, listOf(Part.Text(NoticePolicy.imageNote(verb, offScreen))) +
+                    exec.images.mapIndexed { i, img -> tools.modelImage(img, if (offScreen) null else exec.imageIds.getOrNull(i)) }, Author.Mika))
             }
+            val afterTarget = sink?.after ?: history
             for (lookup in NoticePolicy.knowledgeAfter(verb, exec.place, !isError)) when (lookup) {
-                is KnowledgeLookup.App -> injectKnowledge(history, knowledge?.byPackage(lookup.pkg), lookup.pkg)
+                is KnowledgeLookup.App -> injectKnowledge(afterTarget, knowledge?.byPackage(lookup.pkg), lookup.pkg)
                 // 同一份知识不会重复注入
-                is KnowledgeLookup.Site -> if (visitedSites.add(lookup.host)) injectKnowledge(history, knowledge?.byDomain(lookup.host), null)
+                is KnowledgeLookup.Site -> if (visitedSites.add(lookup.host)) injectKnowledge(afterTarget, knowledge?.byDomain(lookup.host), null)
             }
-            if (!explicitTaskCompletion && progress.plan.complete) return finalTurn(task, history, offer.current, step + 1, labels, place, recorder, facts(), inbox, progress, Closeout.Completed)
-            if (noNewData) return finalTurn(task, history, offer.current, step + 1, labels, place, recorder, facts(), inbox, progress, Closeout.NoNewData)
+            if (!explicitTaskCompletion && progress.plan.complete) {
+                if (sink != null) { sink.closeout = Closeout.Completed; return null }
+                return finalTurn(task, history, offer.current, step + 1, labels, place, recorder, facts(), inbox, progress, Closeout.Completed)
+            }
+            if (noNewData) {
+                if (sink != null) { if (sink.closeout == null) sink.closeout = Closeout.NoNewData; return null }
+                return finalTurn(task, history, offer.current, step + 1, labels, place, recorder, facts(), inbox, progress, Closeout.NoNewData)
+            }
             return null
         }
     }
