@@ -16,7 +16,7 @@ val gitHash: String = runCatching {
 
 // Stable Nusa dev signing (dev-only): every .dev/perf/test APK shares one certificate so
 // updates install over the previous build and keep data. CI may override via environment
-// secrets; otherwise the committed dev-only keystore (signing/nusa-dev.keystore.b64,
+// secrets; otherwise the committed dev-only keystore (app/signing/nusa-dev.keystore.b64,
 // password/alias "nusa-dev") is decoded at configure time. This key is public by design
 // and must never sign a release build.
 val nusaDevInstall: Boolean = providers.gradleProperty("devInstall").isPresent
@@ -27,7 +27,7 @@ val nusaDevKeyPassword: String? = providers.environmentVariable("NUSA_DEV_KEY_PA
 val hasEnvNusaDevSigning: Boolean =
     nusaDevKeystorePath != null && nusaDevKeystorePassword != null && nusaDevKeyAlias != null && nusaDevKeyPassword != null
 val repoNusaDevKeystore: File? = if (!hasEnvNusaDevSigning && nusaDevInstall) {
-    val encoded = rootProject.file("signing/nusa-dev.keystore.b64")
+    val encoded = rootProject.file("app/signing/nusa-dev.keystore.b64")
     if (encoded.exists()) {
         val decoded = layout.buildDirectory.file("nusa-dev.keystore").get().asFile
         decoded.parentFile.mkdirs()
