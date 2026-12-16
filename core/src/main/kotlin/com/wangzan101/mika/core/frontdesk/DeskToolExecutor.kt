@@ -34,6 +34,8 @@ class DeskToolExecutor(
     private val words: DeskWords,
     private val clock: () -> Long,
     private val conversationId: String,
+    /** Direct read-only tools for the chat itself (web search/fetch, memory); null answers unsupported. */
+    private val reads: DeskReads? = null,
     private val onDispatched: (DeskTaskEntry) -> Unit = {},
 ) {
     /** 查重和登记要连着做,否则同一句话并发派两次会都派出去。 */
@@ -48,6 +50,8 @@ class DeskToolExecutor(
         DeskTools.ANSWER -> withVerifiedTask(args) { id, words -> accepted(tasks.answer(id, words)) }
         DeskTools.CANCEL -> cancel(args)
         DeskTools.READ_RESULT -> readResult(args)
+        DeskTools.WEB_SEARCH, DeskTools.WEB_FETCH, DeskTools.MEMORY_SEARCH ->
+            reads?.execute(name, args) ?: status("unsupported")
         else -> status("unsupported")
     }
 

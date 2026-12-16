@@ -535,6 +535,31 @@ class DeskBrainTest {
         assertEquals(0, strict.asked)
     }
 
+    // One reply with several calls runs them together, not one after another.
+    @Test
+    fun callsInOneReplyRunTogether() = runBlocking {
+        val batch = listOf(
+            Part.ToolCall("c1", DeskTools.WEB_SEARCH, """{"query":"a"}"""),
+            Part.ToolCall("c2", DeskTools.WEB_FETCH, """{"url":"https://example.com"}"""),
+            Part.ToolCall("c3", DeskTools.MEMORY_SEARCH, """{"query":"b"}"""),
+        )
+        val model = Scripted(batch, listOf(Part.Text("done")))
+        val inFlight = java.util.concurrent.atomic.AtomicInteger(0)
+        val peak = java.util.concurrent.atomic.AtomicInteger(0)
+        val ctx = object : ReplyContext {
+            override suspend fun say(delta: String) {}
+            override suspend fun callTool(name: String, arguments: JsonObject): JsonObject {
+                val now = inFlight.incrementAndGet()
+                peak.updateAndGet { maxOf(it, now) }
+                kotlinx.coroutines.delay(150)
+                inFlight.decrementAndGet()
+                return buildJsonObject { put("ok", true) }
+            }
+        }
+        LlmBrain(model, "rules", deskTools).reply("look these up", ctx)
+        assertEquals(3, peak.get())
+    }
+
     // 没有派活工具的前台(AI 电话那一套)说了也开不了工,不判断
     @Test
     fun deskThatCannotStartWorkIsNotJudged() = runBlocking {

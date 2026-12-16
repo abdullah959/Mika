@@ -227,9 +227,14 @@ object Redactor {
     )
     private val NON_ALNUM = Regex("[^A-Za-z0-9]+")
 
-    private fun tokenCount(name: String, value: String): Boolean =
-        name.replace(NON_ALNUM, "").lowercase() in TOKEN_COUNT_FIELDS &&
-            value.firstOrNull()?.let { it.isDigit() || it == '-' } == true
+    private fun tokenCount(name: String, value: String): Boolean {
+        val normalized = name.replace(NON_ALNUM, "").lowercase()
+        // Any numeric field whose name ends in tokens/tokenCount is a usage count
+        // (allInputTokens, avgTokens, …), never a credential; strings still mask.
+        val countName = normalized in TOKEN_COUNT_FIELDS ||
+            normalized.endsWith("tokens") || normalized.endsWith("tokencount")
+        return countName && value.firstOrNull()?.let { it.isDigit() || it == '-' } == true
+    }
 
     private fun maskBody(b: String): String {
         if (FORM.matches(b)) return maskParams(b, bareKey = false)

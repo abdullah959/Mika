@@ -22,6 +22,9 @@ object DeskTools {
     const val CANCEL = "cancel_task"
     const val READ_RESULT = "read_task_result"
     const val ASK_OWNER = "ask_owner"
+    const val WEB_SEARCH = "web_search"
+    const val WEB_FETCH = "web_fetch"
+    const val MEMORY_SEARCH = "memory_search"
 
     /** 用户定的原文,逐字使用。 */
     private const val WORDS_DESCRIPTION = "用户说过的原话，逐字照抄，不要改写"
@@ -40,7 +43,7 @@ object DeskTools {
         "a Linux environment (shell, curl, Python, Node), reads, converts and writes files, and writes, runs and tests code."
 
     fun specs(set: DeskToolSet): List<JsonObject> = when (set) {
-        DeskToolSet.User -> listOf(dispatch(), add(), answer(), cancel(), readResult())
+        DeskToolSet.User -> listOf(dispatch(), add(), answer(), cancel(), readResult(), webSearch(), webFetch(), memorySearch())
         DeskToolSet.Phone -> listOf(askOwner())
     }
 
@@ -94,6 +97,40 @@ object DeskTools {
     ) {
         string("task_id", "The task id of the finished task.")
         string("offset", "Where to start reading, as a number of characters from the start; 0 or empty reads from the beginning.")
+    }
+
+    private fun webSearch() = tool(
+        WEB_SEARCH,
+        "Search the web directly, here in this conversation, and get results back at once. Read-only. " +
+            "Use it for a quick lookup you can answer from the results; dispatch_task is for work that " +
+            "changes something, operates the phone, or needs many steps. When several independent " +
+            "lookups are needed and none depends on another's result, call them together in one reply " +
+            "instead of one after another; how many to batch is your call.",
+        required = listOf("query"),
+    ) {
+        string("query", "Words to search for.")
+        string("count", "Optional result count as a number, 1-10 (default 5).")
+    }
+
+    private fun webFetch() = tool(
+        WEB_FETCH,
+        "Read one web page as text directly, here in this conversation, without opening a browser. " +
+            "Read-only. Use it when the user gives a link or a search result needs reading; several " +
+            "independent pages can be read together in one reply. Long pages come back in parts: " +
+            "call again with the nextOffset given.",
+        required = listOf("url"),
+    ) {
+        string("url", "The page address, starting with http:// or https://.")
+        string("offset", "Optional character offset to read on from, as a number (default 0).")
+    }
+
+    private fun memorySearch() = tool(
+        MEMORY_SEARCH,
+        "Search what is saved about the user directly, here in this conversation. Read-only. " +
+            "Use it when the answer may be in saved memory and it is not already in front of you.",
+        required = listOf("query"),
+    ) {
+        string("query", "Words to search saved memory for.")
     }
 
     private fun askOwner() = tool(

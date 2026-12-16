@@ -128,7 +128,7 @@ class DeskToolExecutorTest {
             override fun dispatch(words: String, note: String, parentConversation: String) = DispatchOutcome.Failed("no_model")
         }
         val result = runBlocking {
-            DeskToolExecutor(failing, ledger, words, { now }, "c1", { notified += it })
+            DeskToolExecutor(failing, ledger, words, { now }, "c1", onDispatched = { notified += it })
                 .execute(DeskTools.DISPATCH, args("words" to "查天气", "title" to "天气"))
         }
         assertEquals(buildJsonObject { put("status", "failed"); put("reason", "no_model") }, result)
@@ -203,9 +203,9 @@ class DeskToolExecutorTest {
     }
 
     @Test
-    fun toolSetsCarryOnlyHandoffTools() {
+    fun toolSetsCarryHandoffAndDirectReadTools() {
         fun names(set: DeskToolSet) = DeskTools.specs(set).map { LlmBrain.toolSpec(it).name }.toSet()
-        assertEquals(setOf("dispatch_task", "add_to_task", "answer_task", "cancel_task", "read_task_result"), names(DeskToolSet.User))
+        assertEquals(setOf("dispatch_task", "add_to_task", "answer_task", "cancel_task", "read_task_result", "web_search", "web_fetch", "memory_search"), names(DeskToolSet.User))
         assertEquals(setOf("ask_owner"), names(DeskToolSet.Phone))
         val dispatchSpec = LlmBrain.toolSpec(DeskTools.specs(DeskToolSet.User).first { LlmBrain.toolSpec(it).name == DeskTools.DISPATCH })
         assertFalse(dispatchSpec.description.startsWith("\""))
@@ -320,7 +320,7 @@ class DeskToolExecutorTest {
             override fun dispatch(words: String, note: String, parentConversation: String): DispatchOutcome = error("service gone")
         }
         val result = runBlocking {
-            DeskToolExecutor(throwing, ledger, words, { now }, "c1", { notified += it })
+            DeskToolExecutor(throwing, ledger, words, { now }, "c1", onDispatched = { notified += it })
                 .execute(DeskTools.DISPATCH, args("words" to "查天气", "title" to "天气"))
         }
         assertEquals(buildJsonObject { put("status", "failed"); put("reason", "service gone") }, result)

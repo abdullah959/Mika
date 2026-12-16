@@ -17,6 +17,8 @@ import com.wangzan101.mika.core.model.usage.ConversationMeter
 import com.wangzan101.mika.core.prompt.Prompts
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -206,11 +208,18 @@ class LlmBrain(
             calledTool = true
             val results = mutableListOf<Part>()
             try {
-                for (call in calls) {
-                    val args = runCatching { Json.parseToJsonElement(call.argsJson).jsonObject }.getOrElse { JsonObject(emptyMap()) }
-                    val result = ctx.callTool(call.name, args) ?: buildJsonObject { put("status", "no_result") }
-                    results += Part.ToolResult(call.id, result.toString(), isError = false)
+                // Calls in one reply run together: the model batches independent lookups, and
+                // dispatching is deduped under its own lock, so nothing here needs one-at-a-time.
+                val done = coroutineScope {
+                    calls.map { call ->
+                        async {
+                            val args = runCatching { Json.parseToJsonElement(call.argsJson).jsonObject }.getOrElse { JsonObject(emptyMap()) }
+                            val result = ctx.callTool(call.name, args) ?: buildJsonObject { put("status", "no_result") }
+                            Part.ToolResult(call.id, result.toString(), isError = false)
+                        }
+                    }.awaitAll()
                 }
+                results += done
             } finally {
                 // A cancelled reply must still leave every tool call answered, or the next request is invalid.
                 withContext(NonCancellable) {

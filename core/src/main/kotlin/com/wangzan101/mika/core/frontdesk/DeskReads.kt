@@ -1,0 +1,135 @@
+package com.wangzan101.mika.core.frontdesk
+
+import com.wangzan101.mika.core.model.wholeEnd
+import com.wangzan101.mika.core.net.scalar
+import com.wangzan101.mika.core.screen.observation.Untrusted
+import com.wangzan101.mika.core.search.WebFetch
+import com.wangzan101.mika.core.search.WebFetchResult
+import com.wangzan101.mika.core.search.WebSearch
+import com.wangzan101.mika.core.search.WebSearchResult
+import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+/**
+ * Direct read-only tools for the chat itself, so a quick lookup does not need a dispatched task:
+ * web search, reading one page as text, and searching saved memory. All three only read, so the
+ * model may call several in one reply when the lookups are independent; how many, and whether to
+ * batch at all, is the model's call. Anything that changes something, operates the phone, or
+ * needs many steps still goes through dispatch_task. A missing port answers plainly instead of
+ * pretending, so the model can fall back to dispatching.
+ */
+class DeskReads(
+    private val webSearch: WebSearch? = null,
+    private val webFetch: WebFetch? = null,
+    private val memory: (suspend (String) -> String?)? = null,
+) {
+    suspend fun execute(name: String, args: JsonObject): JsonObject = try {
+        when (name) {
+            DeskTools.WEB_SEARCH -> search(args)
+            DeskTools.WEB_FETCH -> fetch(args)
+            DeskTools.MEMORY_SEARCH -> memorySearch(args)
+            else -> buildJsonObject { put("status", "unsupported") }
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        buildJsonObject {
+            put("ok", false)
+            put("error", "read_failed")
+            put("message", e.message ?: e::class.simpleName ?: "read failed")
+        }
+    }
+
+    private suspend fun search(args: JsonObject): JsonObject {
+        val query = args.scalar("query")?.trim()?.takeIf { it.isNotEmpty() }
+            ?: return failure("missing_query", "Give the words to search for.")
+        val service = webSearch ?: return failure(
+            "web_search_not_configured",
+            "Web search is not set up here. Start the lookup with dispatch_task instead.",
+        )
+        val count = (args.scalar("count")?.trim()?.toIntOrNull() ?: 5).coerceIn(1, WebSearch.MAX_COUNT)
+        return when (val result = service.search(query.take(500), count)) {
+            is WebSearchResult.Success -> buildJsonObject {
+                put("ok", true)
+                put("results", JsonArray(result.hits.map { hit ->
+                    buildJsonObject {
+                        put("title", Untrusted.wrap(hit.title))
+                        put("url", Untrusted.wrap(hit.url))
+                        put("snippet", Untrusted.wrap(hit.snippet))
+                    }
+                }))
+                if (result.hits.isEmpty()) put("hint", "No results. Try a different query.")
+            }
+            is WebSearchResult.Failure -> buildJsonObject {
+                put("ok", false)
+                put("error", result.code)
+                put("message", result.message)
+                result.retryAfterSeconds?.let { put("retryAfterSeconds", it) }
+            }
+        }
+    }
+
+    private suspend fun fetch(args: JsonObject): JsonObject {
+        val raw = args.scalar("url")?.trim().orEmpty()
+        val target = WebFetch.parseUrl(raw) ?: return failure("invalid_url", "Enter an HTTP or HTTPS address.")
+        val service = webFetch ?: return failure(
+            "web_fetch_unavailable",
+            "Reading a page directly is not available here. Start it with dispatch_task instead.",
+        )
+        val offset = (args.scalar("offset")?.trim()?.toIntOrNull() ?: 0).coerceAtLeast(0)
+        return when (val result = service.fetch(target.toString())) {
+            is WebFetchResult.Success -> {
+                val page = result.page
+                val from = offset.coerceAtMost(page.text.length)
+                val end = page.text.wholeEnd(from, MAX_FETCH_CHARS)
+                buildJsonObject {
+                    put("ok", true)
+                    put("url", page.url)
+                    if (page.finalUrl.isNotBlank() && page.finalUrl != page.url) put("finalUrl", page.finalUrl)
+                    if (page.title.isNotBlank()) put("title", Untrusted.wrap(page.title))
+                    put("text", Untrusted.wrap(page.text.substring(from, end)))
+                    put("chars", page.text.length)
+                    if (from > 0) put("offset", from)
+                    if (end < page.text.length) {
+                        put("truncated", true)
+                        put("nextOffset", end)
+                        put("hint", "Call web_fetch again with offset=$end to read on.")
+                    }
+                    if (page.cut) put("pageCut", true)
+                }
+            }
+            is WebFetchResult.Failure -> buildJsonObject {
+                put("ok", false)
+                put("error", result.code)
+                put("message", result.message)
+                result.retryAfterSeconds?.let { put("retryAfterSeconds", it) }
+            }
+        }
+    }
+
+    private suspend fun memorySearch(args: JsonObject): JsonObject {
+        val query = args.scalar("query")?.trim()?.takeIf { it.isNotEmpty() }
+            ?: return failure("missing_query", "Give the words to search memory for.")
+        val recall = memory ?: return failure("memory_unavailable", "Saved memory is not available here.")
+        val found = recall(query.take(500))
+        return buildJsonObject {
+            put("ok", true)
+            put("found", found != null)
+            if (found != null) put("memories", found)
+        }
+    }
+
+    private fun failure(code: String, message: String) = buildJsonObject {
+        put("ok", false)
+        put("error", code)
+        put("message", message)
+    }
+
+    companion object {
+        /** One page read returns at most this much text; offset reads on. */
+        const val MAX_FETCH_CHARS = 12_000
+    }
+}

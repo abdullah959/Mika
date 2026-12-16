@@ -12,6 +12,7 @@ import com.wangzan101.mika.core.frontdesk.DeskLedger
 import com.wangzan101.mika.core.frontdesk.DeskSink
 import com.wangzan101.mika.core.frontdesk.DeskTaskEntry
 import com.wangzan101.mika.core.frontdesk.DeskTaskPort
+import com.wangzan101.mika.core.frontdesk.DeskReads
 import com.wangzan101.mika.core.frontdesk.DeskToolExecutor
 import com.wangzan101.mika.core.frontdesk.DeskWords
 import com.wangzan101.mika.core.frontdesk.FrontDesk
@@ -54,6 +55,8 @@ class DeskRegistry(
     private val memory: suspend (String) -> String?,
     /** 用户的小应用，每个一行名字和用处（按用户这句话排）；没有、总开关关着时为 null。 */
     private val miniApps: suspend (String) -> String? = { null },
+    /** Direct read tools for the chat, rebuilt per executor so settings changes apply at once. */
+    private val reads: () -> DeskReads? = { null },
     private val clock: () -> Long = System::currentTimeMillis,
     context: CoroutineContext = Dispatchers.Default,
 ) {
@@ -80,6 +83,16 @@ class DeskRegistry(
             { app.memory.store().let { it.reloadIfNeeded(); it.items.value } },
         )::recall,
         miniApps = { said -> withContext(Dispatchers.IO) { MiniApps.get(app).deskIndex(said) } },
+        reads = {
+            val search = com.wangzan101.mika.settings.WebSearchSettings.get(app)
+            DeskReads(
+                webSearch = search.service(),
+                webFetch = search.fetch(),
+                memory = AppDeskMemory(
+                    { app.memory.store().let { it.reloadIfNeeded(); it.items.value } },
+                )::recall,
+            )
+        },
     )
 
     private val root = SupervisorJob()
@@ -102,7 +115,7 @@ class DeskRegistry(
      */
     fun executor(conversationId: String, words: DeskWords): DeskToolExecutor {
         val entry = entry(conversationId)
-        return DeskToolExecutor(tasks, entry.ledger, words, clock, conversationId) { entry.desk.track(it.taskId, it.title) }
+        return DeskToolExecutor(tasks, entry.ledger, words, clock, conversationId, reads = reads()) { entry.desk.track(it.taskId, it.title) }
     }
 
     /** 每次调模型前给前台备的背景:这条会话的任务板、这句话的相关记忆和用户的小应用。 */

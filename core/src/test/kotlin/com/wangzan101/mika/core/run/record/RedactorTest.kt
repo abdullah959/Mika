@@ -30,14 +30,15 @@ class RedactorTest {
         val body = """{"usage":{"prompt_tokens":25123,"completion_tokens":10,"total_tokens":25133,""" +
             """"input_tokens":100,"output_tokens":5,"cached_tokens":40,"reasoning_tokens":3,""" +
             """"cache_read_input_tokens":7,"cache_creation_input_tokens":2,"promptTokenCount":11,""" +
-            """"candidatesTokenCount":4,"thoughtsTokenCount":1,"cachedContentTokenCount":6,"max_output_tokens":512},""" +
+            """"candidatesTokenCount":4,"thoughtsTokenCount":1,"cachedContentTokenCount":6,"max_output_tokens":512,"allInputTokens":900,"allOutputTokens":80,"avgTokens":12.5},""" +
             """"access_token":"abc123secret","prompt_tokens_note":"x","session_tokens":"98765"}"""
         for (out in listOf(Redactor.network(body = body).body!!, Redactor.pageData(body))) {
             for (kept in listOf("\"prompt_tokens\":25123", "\"completion_tokens\":10", "\"total_tokens\":25133",
                 "\"input_tokens\":100", "\"output_tokens\":5", "\"cached_tokens\":40", "\"reasoning_tokens\":3",
                 "\"cache_read_input_tokens\":7", "\"cache_creation_input_tokens\":2", "\"promptTokenCount\":11",
                 "\"candidatesTokenCount\":4", "\"thoughtsTokenCount\":1", "\"cachedContentTokenCount\":6",
-                "\"max_output_tokens\":512")) assertTrue("$kept in $out", kept in out)
+                "\"max_output_tokens\":512", "\"allInputTokens\":900", "\"allOutputTokens\":80",
+                "\"avgTokens\":12.5")) assertTrue("$kept in $out", kept in out)
             assertFalse(out, "abc123secret" in out)
             // A string under a token-count-like name is not a count: still masked.
             assertFalse(out, "98765" in out)
