@@ -50,6 +50,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.wangzan101.mika.core.testing.verb
 import com.wangzan101.mika.core.assembly.toolDispatcher
+import com.wangzan101.mika.core.learn.memory.UserUtterances
+import com.wangzan101.mika.core.learn.memory.memStore
 
 /** 按脚本回复;脚本项是回复或要抛出的异常。 */
 /** 当看图模型用时默认按定位准度已验证([groundingVerified]);没验证的情形单独测。 */
@@ -362,11 +364,17 @@ class AgentLoopTest {
         assertFalse(results[0].isError)
     }
 
+    // memory_search 只在给了记忆存储时才提供;没给时是未知工具,测不到并行
+    private fun memoryLoop(model: ChatModel, screen: FakeScreen = FakeScreen()): AgentLoop {
+        val store = memStore()
+        return AgentLoop(model, toolDispatcher(screen, memory = store, utterances = UserUtterances()), "BASE", memory = store)
+    }
+
     @Test fun parallelSafeReadsAllRunInOneStep() = runTest {
         val first = call("memory_search", """{"query":"外卖"}""")
         val second = call("memory_search", """{"query":"咖啡"}""")
         val m = FakeModel(tools(first, second), finish())
-        val r = loop(m).run("t")
+        val r = memoryLoop(m).run("t")
         assertTrue(r is TaskState.Succeeded)
         assertEquals(2, m.requests.size)
         val history = m.requests[1].withoutRuntime()
@@ -380,7 +388,7 @@ class AgentLoopTest {
     @Test fun mixedParallelAndSerialCallsRunOnlyTheFirst() = runTest {
         val s = FakeScreen()
         val m = FakeModel(tools(call("memory_search", """{"query":"外卖"}"""), call("phone_back")), finish())
-        loop(m, s).run("t")
+        memoryLoop(m, s).run("t")
         assertTrue(s.calls.isEmpty())
         val results = m.requests[1].withoutRuntime().last().results()
         assertEquals(2, results.size)
