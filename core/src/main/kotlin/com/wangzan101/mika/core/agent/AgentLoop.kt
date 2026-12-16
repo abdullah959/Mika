@@ -711,13 +711,6 @@ class AgentLoop(
             return null
         }
 
-        /** One reply's parallel-safe calls being run: results and follow-up messages are collected, not appended per call. */
-        private class ToolBatch {
-            val results = linkedMapOf<String, Part.ToolResult>()
-            val after = mutableListOf<Message>()
-            var closeout: Closeout? = null
-        }
-
         /**
          * Several independent read-only calls from one reply ([ReplyCalls.executable]): run each through
          * the normal single-call path in reply order (guards, confirmation, recording and evidence all
@@ -762,15 +755,15 @@ class AgentLoop(
             reason: String?,
             narration: String?,
             recordReply: (String?) -> Unit,
-            sink: ToolBatch? = null,
+            batch: ToolBatch? = null,
         ): TaskState? {
             // In a parallel set the caller appends one results message (then the after-messages)
             // once every call has run; a single call appends its own as before.
             fun appendResult(result: Part.ToolResult) {
-                if (sink == null) history += calls.results(result) else sink.results[result.callId] = result
+                if (batch == null) history += calls.results(result) else batch.results[result.callId] = result
             }
             fun appendAfter(message: Message) {
-                if (sink == null) history += message else sink.after += message
+                if (batch == null) history += message else batch.after += message
             }
             emptyNudged = false
             leakNudged = false
@@ -797,7 +790,7 @@ class AgentLoop(
                 track.after(tools.verb(first.name), ok = false, guard = false, changed = null, recovery = false, app = null)
                 return null
             }
-            if (sink == null && flags.batchSteps && first.name == DO_STEPS_TOOL) {
+            if (batch == null && flags.batchSteps && first.name == DO_STEPS_TOOL) {
                 val end = batch(first, calls, history, offer.current, guards, executor, track, eachLoop, step, note, first.name, reason, narration, recordReply = recordReply,
                     app = { place = it }, steerWaiting = { inbox?.hasSteers() == true },
                     noteVerdicts = { s, sub, v ->
@@ -930,22 +923,29 @@ class AgentLoop(
                 appendAfter(Message(Role.User, listOf(Part.Text(NoticePolicy.imageNote(verb, offScreen))) +
                     exec.images.mapIndexed { i, img -> tools.modelImage(img, if (offScreen) null else exec.imageIds.getOrNull(i)) }, Author.Mika))
             }
-            val afterTarget = sink?.after ?: history
+            val afterTarget = batch?.after ?: history
             for (lookup in NoticePolicy.knowledgeAfter(verb, exec.place, !isError)) when (lookup) {
                 is KnowledgeLookup.App -> injectKnowledge(afterTarget, knowledge?.byPackage(lookup.pkg), lookup.pkg)
                 // 同一份知识不会重复注入
                 is KnowledgeLookup.Site -> if (visitedSites.add(lookup.host)) injectKnowledge(afterTarget, knowledge?.byDomain(lookup.host), null)
             }
             if (!explicitTaskCompletion && progress.plan.complete) {
-                if (sink != null) { sink.closeout = Closeout.Completed; return null }
+                if (batch != null) { batch.closeout = Closeout.Completed; return null }
                 return finalTurn(task, history, offer.current, step + 1, labels, place, recorder, facts(), inbox, progress, Closeout.Completed)
             }
             if (noNewData) {
-                if (sink != null) { if (sink.closeout == null) sink.closeout = Closeout.NoNewData; return null }
+                if (batch != null) { if (batch.closeout == null) batch.closeout = Closeout.NoNewData; return null }
                 return finalTurn(task, history, offer.current, step + 1, labels, place, recorder, facts(), inbox, progress, Closeout.NoNewData)
             }
             return null
         }
+    }
+
+    /** One reply's parallel-safe calls being run: results and follow-up messages are collected, not appended per call. */
+    private class ToolBatch {
+        val results = linkedMapOf<String, Part.ToolResult>()
+        val after = mutableListOf<Message>()
+        var closeout: Closeout? = null
     }
 
     companion object {

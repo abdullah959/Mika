@@ -365,7 +365,7 @@ internal class ModelCaller(
                 // answers any other extra calls as skipped, so no parallel_tool_calls:false is sent.
                 suspend fun invokeModel(): ModelReply {
                     val prompt = promptTransform?.invoke(systemPrompt) ?: systemPrompt
-                    if (onText == null) using.complete(prompt, sent.messages, specs)
+                    return if (onText == null) using.complete(prompt, sent.messages, specs)
                     else if (using is StreamingChatModel) using.completeStreaming(prompt, sent.messages, specs, onText)
                     else using.complete(prompt, sent.messages, specs).also { result ->
                         result.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }
