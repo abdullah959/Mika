@@ -56,6 +56,16 @@ class TaskCompletionTest {
         assertTrue(m.offeredTools.first().contains("finish_task"))
     }
 
+    @Test fun plainFinalAnswerAfterWorkAutoFinishes() = runTest {
+        val m = FakeModel(call("apps", "phone_list_apps"), text("Listed installed apps."))
+        val events = mutableListOf<RunEvent>()
+        val result = loop(m, events).run("List installed apps")
+        assertTrue(result is TaskState.Succeeded)
+        assertEquals("Listed installed apps.", (result as TaskState.Succeeded).answer)
+        assertEquals(2, m.requests.size)
+        assertTrue(events.any { it is RunEvent.State && it.kind == "auto_finish" })
+    }
+
     @Test fun explicitFinishEndsWithoutAnotherModelRequest() = runTest {
         val m = FakeModel(call("apps", "phone_list_apps"), finish())
         val events = mutableListOf<RunEvent>()

@@ -191,6 +191,8 @@ class AgentLoop(
     internal val stages: TaskStages? = null,
     /** Product task mode requires explicit completion; chat/evaluation callers may keep text answers. */
     internal val explicitTaskCompletion: Boolean = false,
+    /** Continuation reminders before a no-progress task fails; parallel children fail fast. */
+    internal val maxContinuationNudges: Int = TaskCompletion.MAX_NUDGES,
 ) {
     init {
         require(maxSteps > 0) { "maxSteps must be positive" }
@@ -222,7 +224,7 @@ class AgentLoop(
      * 语言提示和回答的语言检查按它;记忆、技能的引文收的是 [UserWords.said](还认他引的自己说过的话)。
      */
     internal var latestWords = ""
-    internal var completion = TaskCompletion()
+    internal var completion = TaskCompletion(maxContinuationNudges)
 
     internal val _state = MutableStateFlow<TaskState>(TaskState.Idle)
     val state: StateFlow<TaskState> = _state.asStateFlow()
@@ -287,7 +289,7 @@ class AgentLoop(
         tokenBudget: Long? = null,
     ): TaskState {
         cancelRequested = false
-        completion = TaskCompletion()
+        completion = TaskCompletion(maxContinuationNudges)
         provenance = runProvenance
         user.begin(threadId, runProvenance, interaction)
         inbox?.bind(object : RunInbox.Handler {
@@ -655,7 +657,16 @@ class AgentLoop(
             recordReply(null)
             // 模型给出最终回答时,先收下在途的用户插话,再决定是否交出回答。
             if (keepFinished(history, inbox)) { completion.invalidateEvidence(); return null }
-            if (explicitTaskCompletion && !explicit) return continueTask(step)
+            if (explicitTaskCompletion && !explicit) {
+                // Work done + successful evidence + a real final answer: accept it as the finish
+                // instead of burning another model round on finish_task. Pending plan criteria
+                // still block, exactly as they block an explicit finish.
+                val pendingGoals = progress.plan.criteria.isNotEmpty() && !progress.plan.complete
+                val auto = if (pendingGoals || stopReason == StopReason.MaxTokens) null else completion.plainAnswer(text)
+                if (auto == null) return continueTask(step)
+                emit(RunEvent.State(now(), "auto_finish", auto.evidence.joinToString(",")))
+                history += ctx.notice("completion_evidence", "Completion references successful calls from this run: " + auto.evidence)
+            }
             // 空回复、被输出上限截断的半截话不是回答:提醒一次,再这样就结束
             if (text.isEmpty() || stopReason == StopReason.MaxTokens) {
                 val n = TurnPolicy.afterEmpty(emptyNudged, truncated = text.isNotEmpty()) ?: return StopRules.noAnswer()

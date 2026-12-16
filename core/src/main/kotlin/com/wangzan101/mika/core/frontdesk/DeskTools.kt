@@ -25,6 +25,8 @@ object DeskTools {
     const val WEB_SEARCH = "web_search"
     const val WEB_FETCH = "web_fetch"
     const val MEMORY_SEARCH = "memory_search"
+    const val PHONE_LIST_APPS = "phone_list_apps"
+    const val MIKA_STATUS = "mika_status"
 
     /** 用户定的原文,逐字使用。 */
     private const val WORDS_DESCRIPTION = "用户说过的原话，逐字照抄，不要改写"
@@ -43,7 +45,7 @@ object DeskTools {
         "a Linux environment (shell, curl, Python, Node), reads, converts and writes files, and writes, runs and tests code."
 
     fun specs(set: DeskToolSet): List<JsonObject> = when (set) {
-        DeskToolSet.User -> listOf(dispatch(), add(), answer(), cancel(), readResult(), webSearch(), webFetch(), memorySearch())
+        DeskToolSet.User -> listOf(dispatch(), add(), answer(), cancel(), readResult(), webSearch(), webFetch(), memorySearch(), phoneListApps(), mikaStatus())
         DeskToolSet.Phone -> listOf(askOwner())
     }
 
@@ -132,6 +134,24 @@ object DeskTools {
     ) {
         string("query", "Words to search saved memory for.")
     }
+
+    private fun phoneListApps() = tool(
+        PHONE_LIST_APPS,
+        "List the apps installed on the user's phone directly, here in this conversation. Read-only. " +
+            "Use it for a quick check of what is installed; opening or operating an app is dispatch_task work. " +
+            "Several independent reads can be called together in one reply; how many is your call.",
+        required = emptyList(),
+    ) {
+        string("query", "Optional words to filter app names/packages by; empty lists all.")
+    }
+
+    private fun mikaStatus() = tool(
+        MIKA_STATUS,
+        "Read your own status directly, here in this conversation (version, model, accessibility, " +
+            "sandbox, running work). Read-only. Use it when the user asks how you are set up or whether " +
+            "something is on, instead of dispatching a task just to look.",
+        required = emptyList(),
+    ) {}
 
     private fun askOwner() = tool(
         ASK_OWNER,

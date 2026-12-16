@@ -19,6 +19,7 @@ import com.wangzan101.mika.core.frontdesk.FrontDesk
 import com.wangzan101.mika.core.frontdesk.ReportPolicy
 import com.wangzan101.mika.core.frontdesk.deskBackground
 import com.wangzan101.mika.core.model.takeWhole
+import com.wangzan101.mika.core.self.toJson
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.miniapp.MiniApps
 import com.wangzan101.mika.task.SteerNote
@@ -88,6 +89,12 @@ class DeskRegistry(
             DeskReads(
                 webSearch = search.service(),
                 webFetch = search.fetch(),
+                installedApps = {
+                    withContext(Dispatchers.IO) {
+                        com.wangzan101.mika.cap.phone.a11y.launchableApps(app.packageManager, app.packageName)
+                    }
+                },
+                status = { com.wangzan101.mika.self.AndroidSelfPort(app, "", "").status().toJson() },
                 memory = AppDeskMemory(
                     { app.memory.store().let { it.reloadIfNeeded(); it.items.value } },
                 )::recall,

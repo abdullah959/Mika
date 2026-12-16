@@ -25,12 +25,18 @@ class DeskReads(
     private val webSearch: WebSearch? = null,
     private val webFetch: WebFetch? = null,
     private val memory: (suspend (String) -> String?)? = null,
+    /** Installed apps as (package, label) pairs; null when unavailable here. */
+    private val installedApps: (suspend () -> List<Pair<String, String>>)? = null,
+    /** Own status as a JSON object; null when unavailable here. */
+    private val status: (suspend () -> JsonObject)? = null,
 ) {
     suspend fun execute(name: String, args: JsonObject): JsonObject = try {
         when (name) {
             DeskTools.WEB_SEARCH -> search(args)
             DeskTools.WEB_FETCH -> fetch(args)
             DeskTools.MEMORY_SEARCH -> memorySearch(args)
+            DeskTools.PHONE_LIST_APPS -> listApps(args)
+            DeskTools.MIKA_STATUS -> ownStatus()
             else -> buildJsonObject { put("status", "unsupported") }
         }
     } catch (e: CancellationException) {
@@ -122,6 +128,35 @@ class DeskReads(
         }
     }
 
+    private suspend fun listApps(args: JsonObject): JsonObject {
+        val port = installedApps ?: return failure(
+            "phone_list_apps_unavailable",
+            "Listing installed apps directly is not available here. Start it with dispatch_task instead.",
+        )
+        val query = args.scalar("query")?.trim()?.lowercase().orEmpty()
+        val all = port()
+        val matched = if (query.isEmpty()) all else all.filter {
+            query in it.first.lowercase() || query in it.second.lowercase()
+        }
+        val shown = matched.take(MAX_APPS)
+        return buildJsonObject {
+            put("ok", true)
+            put("count", matched.size)
+            put("apps", JsonArray(shown.map { (pkg, label) ->
+                buildJsonObject { put("package", pkg); put("label", Untrusted.wrap(label)) }
+            }))
+            if (matched.size > shown.size) put("hint", "Showing ${shown.size} of ${matched.size}; call again with a query to narrow.")
+        }
+    }
+
+    private suspend fun ownStatus(): JsonObject {
+        val port = status ?: return failure(
+            "mika_status_unavailable",
+            "Reading own status directly is not available here. Start it with dispatch_task instead.",
+        )
+        return buildJsonObject { put("ok", true); put("status", port()) }
+    }
+
     private fun failure(code: String, message: String) = buildJsonObject {
         put("ok", false)
         put("error", code)
@@ -131,5 +166,7 @@ class DeskReads(
     companion object {
         /** One page read returns at most this much text; offset reads on. */
         const val MAX_FETCH_CHARS = 12_000
+        /** One app list returns at most this many entries; query narrows. */
+        const val MAX_APPS = 300
     }
 }

@@ -9,7 +9,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /** Explicit task completion is a loop control, never a device or workspace action. */
-internal class TaskCompletion {
+internal class TaskCompletion(private val maxNudges: Int = MAX_NUDGES) {
     private val evidence = linkedSetOf<String>()
     private var nudges = 0
     private var actionsTaken = 0
@@ -85,12 +85,23 @@ internal class TaskCompletion {
         summary
     }.getOrNull()
 
+    /**
+     * A plain-text final answer the loop may accept as the finish, with no extra finish_task
+     * round: work was done and successful evidence stands behind it. No evidence (nothing done,
+     * or everything failed) returns null, so narration before any work still gets nudged.
+     */
+    fun plainAnswer(text: String): Repaired? {
+        val summary = text.trim().takeIf { it.isNotEmpty() }?.take(MAX_SUMMARY) ?: return null
+        if (evidence.isEmpty()) return null
+        return Repaired(summary, evidence.toList().takeLast(MAX_EVIDENCE))
+    }
+
     fun nudge(): String? {
-        if (nudges >= MAX_NUDGES) return null
+        if (nudges >= maxNudges) return null
         nudges++
         // Cap the IDs spelled out in a nudge so a long run cannot inflate every reminder.
         val refs = evidence.toList().takeLast(MAX_NUDGE_EVIDENCE).joinToString(", ").ifEmpty { "none yet" }
-        return "Task is still running ($nudges/$MAX_NUDGES continuation reminders). " +
+        return "Task is still running ($nudges/$maxNudges continuation reminders). " +
             "Narration is not completion. Call the next tool now, use ask_user for a real question, " +
             "or call finish_task with a summary and successful evidence call IDs " +
             "(answer-only with no tool needed: evidence [] plus a no_tool_needed reason). " +
@@ -104,9 +115,10 @@ internal class TaskCompletion {
         const val MAX_EVIDENCE = 32
         const val MAX_SUMMARY = 16_000
         const val MODEL_TIMEOUT_MS = 300_000L
-        const val INSTRUCTIONS = "Task mode: plain text is progress, not a final answer. " +
+        const val INSTRUCTIONS = "Task mode: plain text before any work is progress, not a final answer. " +
             "Use tools only when the task needs them; a normal answer needs no tool call. " +
-            "To finish, call finish_task with a summary and evidence referencing successful " +
+            "Once the work is done, a plain-text final answer finishes the task by itself; " +
+            "or call finish_task with a summary and evidence referencing successful " +
             "tool-call IDs from this run. If no tool was needed and none was used, finish with " +
             "evidence [] and a no_tool_needed reason instead. " +
             "Call finish_task on its own, never together with other tool calls. " +

@@ -128,6 +128,7 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
                 // 子任务也操作手机(一次只派一个时,见 SpawnAgent):和主任务同一道每步关卡,也不碰 Mika 自己的界面
                 gate = gate?.let { g -> stepGate(ph, g) { childTools.surface } } ?: {}, selfPackage = service.packageName,
                 reviewFinalAnswer = false, explicitTaskCompletion = true,
+                maxContinuationNudges = if (childSpec.parallelChild) 1 else 2,
                 flags = speed, outwardPacing = pace.outwardPacing(), personaLabel = personaLabel)
         },
         store = (service.application as MikaApp).childRuns,

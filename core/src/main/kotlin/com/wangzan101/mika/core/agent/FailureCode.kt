@@ -119,7 +119,7 @@ object FailureTexts {
         FailureCode.CloseoutNoResult -> "任务进度已经完成,但模型没有给出结果。"
         is FailureCode.NoNewData -> "连续 ${code.limit} 次没有读到新数据,任务已停止。"
         is FailureCode.TaskStalled -> when (code.reason) {
-            TaskStallReason.ContinuationLimit -> "The task made no progress after three continuation reminders. The task is incomplete; retry with another model or clarify what to do next."
+            TaskStallReason.ContinuationLimit -> "The task made no progress after continuation reminders. The task is incomplete; retry with another model or clarify what to do next."
             TaskStallReason.ModelTimeout -> "The model request did not finish within three minutes. The task is incomplete; retry or change model."
             TaskStallReason.StepLimit -> "The task stopped without explicit completion and successful evidence. Review the results before continuing."
             TaskStallReason.NoNewData -> "The task stopped because it found no new data. Review the results before retrying."

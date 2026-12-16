@@ -53,8 +53,8 @@ internal object SpawnAgent : AgentTool {
     override val boundedInside = true
     override val def = ToolDef("spawn_agent", Prompts.tool("spawn_agent",
         "steps" to DEFAULT_STEPS, "maxSteps" to MAX_STEPS, "chars" to DEFAULT_RESULT_CHARS, "maxChars" to MAX_RESULT_CHARS), mapOf(
-        "goal" to str("One bounded research question, for a single child agent. Use tasks instead to run several at once."),
-        "tasks" to strArray("Run several child agents at the same time, one goal per item. They all run in parallel and this call returns when every one is done; use it whenever the answers do not depend on each other. Up to $MAX_BATCH items.", MAX_BATCH),
+        "goal" to str("One bounded multi-step research/reasoning piece for a single child agent. Never for a single tool call or direct read — call that tool yourself. Use tasks instead to run several pieces at once."),
+        "tasks" to strArray("Run several child agents at the same time, one multi-step piece per item; returns when every one is done. Only for pieces that each need several steps — never to parallelise single tool calls or direct reads (batch those tools in one reply instead). Parallel children have web/sandbox/miniapp only, no phone tools, so never give them phone work. Up to $MAX_BATCH items.", MAX_BATCH),
         "format" to str("Optional output format.", listOf("text", "json")),
         "maxSteps" to int("Optional step budget for the child, 1-$MAX_STEPS (default $DEFAULT_STEPS); larger values are lowered to $MAX_STEPS.", 1),
         "maxResultChars" to int("Optional length limit of the returned result in characters, $MIN_RESULT_CHARS-$MAX_RESULT_CHARS (default $DEFAULT_RESULT_CHARS); values outside are moved into range.", 1),

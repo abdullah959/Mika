@@ -57,11 +57,28 @@ class DeskReadsTest {
         assertEquals("invalid_url", fetch["error"]!!.jsonPrimitive.content)
     }
 
+    @Test fun phoneListAppsAndStatusReadDirectly() = runBlocking {
+        val reads = DeskReads(
+            installedApps = { listOf("com.example.alpha" to "Alpha", "com.example.beta" to "Beta") },
+            status = { buildJsonObject { put("accessibility", "on") } },
+        )
+        val all = reads.execute(DeskTools.PHONE_LIST_APPS, args())
+        assertEquals("2", all["count"]!!.jsonPrimitive.content)
+        val filtered = reads.execute(DeskTools.PHONE_LIST_APPS, args("query" to "beta"))
+        assertEquals("1", filtered["count"]!!.jsonPrimitive.content)
+        val status = reads.execute(DeskTools.MIKA_STATUS, args())
+        assertEquals("on", status["status"]!!.jsonObject["accessibility"]!!.jsonPrimitive.content)
+        val missing = DeskReads().execute(DeskTools.PHONE_LIST_APPS, args())
+        assertEquals("phone_list_apps_unavailable", missing["error"]!!.jsonPrimitive.content)
+    }
+
     @Test fun userToolSetIncludesDirectReads() {
         val names = DeskTools.specs(DeskToolSet.User).map { it["name"]!!.jsonPrimitive.content }
         assertTrue(DeskTools.WEB_SEARCH in names)
         assertTrue(DeskTools.WEB_FETCH in names)
         assertTrue(DeskTools.MEMORY_SEARCH in names)
+        assertTrue(DeskTools.PHONE_LIST_APPS in names)
+        assertTrue(DeskTools.MIKA_STATUS in names)
         assertTrue(DeskTools.DISPATCH in names)
     }
 }
