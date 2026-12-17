@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="device_dirs_title">Папки устройства</string>
-    <string name="device_dirs_group">Папки, которые Mika может читать</string>
+    <string name="device_dirs_group">Папки, которые Nusa может читать</string>
     <string name="device_dirs_entry">Папки устройства</string>
     <string name="device_dirs_add">Добавить папку</string>
     <string name="device_dirs_recursive">Включая вложенные папки</string>
@@ -13,6 +13,6 @@
     <string name="device_dirs_path_invalid">Укажите папку в общем хранилище, например /sdcard/Download</string>
     <string name="device_dirs_save">Сохранить</string>
     <string name="device_dirs_cancel">Отмена</string>
-    <string name="device_dirs_footer">Mika читает выбранные папки и может сохранять текст в те, где разрешена запись.</string>
+    <string name="device_dirs_footer">Nusa читает выбранные папки и может сохранять текст в те, где разрешена запись.</string>
     <string name="device_dirs_write_failed">Не удалось сохранить настройки папок. Перезапустите приложение и повторите попытку.</string>
 </resources>

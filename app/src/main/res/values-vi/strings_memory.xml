@@ -10,7 +10,7 @@
     <string name="memory_procedures">Cách làm</string>
     <string name="memory_fact">Sự kiện</string>
     <string name="search">Tìm kiếm</string>
-    <string name="memory_unreadable">Bộ nhớ trước đây không đọc được; nó đã được để sang một bên và Mika bắt đầu lại từ đầu.</string>
+    <string name="memory_unreadable">Bộ nhớ trước đây không đọc được; nó đã được để sang một bên và Nusa bắt đầu lại từ đầu.</string>
     <string name="memory_memory">Bộ nhớ</string>
     <string name="memory_skills">Kỹ năng</string>
     <string name="memory_empty">Chưa ghi nhớ gì</string>
@@ -34,12 +34,12 @@
     <string name="skill_missing_description">Cần một dòng mô tả</string>
     <string name="skill_missing_section">Cần năm phần: điểm bắt đầu, các bước, lỗi thường gặp, thế nào là hoàn thành, và khi nào dừng lại để bàn giao</string>
     <string name="skill_too_long">Kỹ năng quá dài; tối đa 4000 ký tự</string>
-    <string name="skill_unknown_tool">Nó nhắc tới các công cụ mà Mika không có</string>
+    <string name="skill_unknown_tool">Nó nhắc tới các công cụ mà Nusa không có</string>
     <string name="memory_manual">Do bạn viết</string>
     <string name="date_pattern_md">MMM d</string>
     <string name="memory_said_via">Bạn đã nói vào %1$s qua %2$s: “%3$s”</string>
     <string name="memory_said">Bạn đã nói vào %1$s: “%2$s”</string>
-    <string name="memory_inferred">Kết luận của Mika vào %1$s, theo yêu cầu của bạn: “%2$s”</string>
+    <string name="memory_inferred">Kết luận của Nusa vào %1$s, theo yêu cầu của bạn: “%2$s”</string>
     <string name="verify_returned">Được kiểm tra gửi trả lại</string>
     <string name="skills_hide_full">Ẩn toàn văn</string>
     <string name="skills_view_full">Xem toàn văn</string>

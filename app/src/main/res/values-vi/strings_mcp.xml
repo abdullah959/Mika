@@ -46,7 +46,7 @@
     <string name="mcp_task_log_via_usb">USB</string>
     <string name="mcp_task_log_via_network">Wi-Fi / VPN</string>
     <string name="mcp_task_log_via_relay">Cổng từ xa</string>
-    <string name="mcp_intro">Công cụ AI trên máy tính (như Claude Code, Codex) có thể giao việc cho Mika trên điện thoại này, theo dõi tiến độ và nhận kết quả.</string>
+    <string name="mcp_intro">Công cụ AI trên máy tính (như Claude Code, Codex) có thể giao việc cho Nusa trên điện thoại này, theo dõi tiến độ và nhận kết quả.</string>
     <string name="mcp_never_connected">Chưa kết nối máy tính nào</string>
     <string name="mcp_connected">Đã kết nối máy tính</string>
     <string name="mcp_access_off_sub">Mọi cách kết nối trong Cho phép máy tính đều đang tắt nên máy tính không kết nối được. Hãy bật một cách.</string>

@@ -30,7 +30,7 @@
     <string name="mcp_port_custom">Port</string>
     <string name="mcp_port_invalid">Enter a whole number from 1024 to 65535.</string>
     <string name="mcp_port_apply">Apply</string>
-    <string name="mcp_cli_install_prompt">Follow https://github.com/wangzan101/Mika/blob/main/docs/agent-quickstart.en.md to connect this computer to Mika on my phone: install the Skill if you support Skills; otherwise install Mika CLI if you can run commands; otherwise add Mika as an MCP server following its MCP section. If the phone is plugged in, use authorized ADB; if not, use the Wi-Fi/private VPN HTTP address and a private token file. Verify with connect (or by listing the MCP tools). Do not submit phone tasks or print tokens in the conversation.</string>
+    <string name="mcp_cli_install_prompt">Follow https://github.com/wangzan101/Mika/blob/main/docs/agent-quickstart.en.md to connect this computer to Nusa on my phone: install the Skill if you support Skills; otherwise install Nusa CLI if you can run commands; otherwise add Nusa as an MCP server following its MCP section. If the phone is plugged in, use authorized ADB; if not, use the Wi-Fi/private VPN HTTP address and a private token file. Verify with connect (or by listing the MCP tools). Do not submit phone tasks or print tokens in the conversation.</string>
     <string name="mcp_copy_command">Copy command</string>
     <string name="mcp_copy_token">Copy token</string>
     <string name="mcp_history_title">View history</string>
@@ -46,7 +46,7 @@
     <string name="mcp_task_log_via_usb">USB</string>
     <string name="mcp_task_log_via_network">Wi-Fi / VPN</string>
     <string name="mcp_task_log_via_relay">Remote gateway</string>
-    <string name="mcp_intro">AI tools on your computer (like Claude Code or Codex) can hand tasks to Mika on this phone, check progress and get the results.</string>
+    <string name="mcp_intro">AI tools on your computer (like Claude Code or Codex) can hand tasks to Nusa on this phone, check progress and get the results.</string>
     <string name="mcp_never_connected">No computer connected yet</string>
     <string name="mcp_connected">Computer connected</string>
     <string name="mcp_access_off_sub">All connection methods under Allow computers are off, so no computer can connect. Turn one on.</string>

@@ -46,7 +46,7 @@
     <string name="mcp_task_log_via_usb">USB</string>
     <string name="mcp_task_log_via_network">Wi-Fi / VPN</string>
     <string name="mcp_task_log_via_relay">Uzak ağ geçidi</string>
-    <string name="mcp_intro">Bilgisayarındaki yapay zekâ araçları (Claude Code veya Codex gibi) bu telefondaki Mika’ya iş verebilir, ilerlemeyi izleyip sonucu alabilir.</string>
+    <string name="mcp_intro">Bilgisayarındaki yapay zekâ araçları (Claude Code veya Codex gibi) bu telefondaki Nusa’ya iş verebilir, ilerlemeyi izleyip sonucu alabilir.</string>
     <string name="mcp_never_connected">Henüz bilgisayar bağlanmadı</string>
     <string name="mcp_connected">Bilgisayar bağlı</string>
     <string name="mcp_access_off_sub">Bilgisayarlara izin ver altındaki bağlantı yollarının hepsi kapalı, bu yüzden hiçbir bilgisayar bağlanamaz. Birini açın.</string>

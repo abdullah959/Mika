@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="trigger_reminder">Mika hatırlatması</string>
+    <string name="trigger_reminder">Nusa hatırlatması</string>
     <string name="trigger_not_started_body">Bir zamanlanmış görev başlayamadı. Zamanlanmış görevler sayfasından kontrol edin ve tekrar çalıştırın.</string>
     <string name="trigger_start_failed">Başlatılamadı</string>
     <string name="trigger_not_started">Zamanlanmış görev başlamadı</string>
-    <string name="trigger_interrupted_body">Bir zamanlanmış görev kesildi ve sonucu doğrulanamıyor. Önce gerçekte ne olduğunu kontrol edin; Mika onu otomatik tekrarlamaz.</string>
+    <string name="trigger_interrupted_body">Bir zamanlanmış görev kesildi ve sonucu doğrulanamıyor. Önce gerçekte ne olduğunu kontrol edin; Nusa onu otomatik tekrarlamaz.</string>
     <string name="trigger_unconfirmed">Zamanlanmış görev sonucunun kontrol edilmesi gerekiyor</string>
     <string name="trigger_unlock_failed">Zamanlanmış görev telefonu uyandıramadı veya kilidini açamadı. Bir sonraki çalıştırmadan önce kilidi açın ya da Ayarlar › Bilgisayara bağlan altında \“Uzaktan uyandırma ve kilit açmaya izin ver\”i ve kayıtlı ekran kilidi kimliğini kontrol edin.</string>
     <string name="trigger_alarm_title">Zamanlanmış görevler \“Alarmlar ve hatırlatıcılar\” iznine ihtiyaç duyar</string>
     <string name="trigger_alarm_body">Bu izin olmadan zamanlanmış görevler geç ya da hiç çalışmayabilir. Açmak için buraya dokunun.</string>
     <string name="op_failed">Bir şeyler ters gitti</string>
-    <string name="plans_empty">Henüz zamanlanmış görev yok\nBir tane oluşturmak için +\'ya dokunun ya da bir sohbette Mika\'ya ne zaman hatırlatacağını veya sizin için ne yapacağını söyleyin.</string>
+    <string name="plans_empty">Henüz zamanlanmış görev yok\nBir tane oluşturmak için +\'ya dokunun ya da bir sohbette Nusa\'ya ne zaman hatırlatacağını veya sizin için ne yapacağını söyleyin.</string>
     <string name="plans_footer">Sohbette "her gün 8’de…" ya da "fiyat düşünce haber ver" de diyebilirsiniz.</string>
     <string name="plans_open_chat">Sohbeti aç</string>
     <string name="plans_run_now">Şimdi çalıştır</string>
@@ -21,7 +21,7 @@
     <string name="plans_add">Yeni zamanlanmış görev</string>
     <string name="plans_task_mode">Bir görev çalıştır</string>
     <string name="plans_reminder_mode">Yalnızca hatırlatma</string>
-    <string name="plans_content_task">Mika ne yapsın?</string>
+    <string name="plans_content_task">Nusa ne yapsın?</string>
     <string name="plans_content_reminder">Hatırlatma metni</string>
     <string name="plans_repeat_interval">Aralık</string>
     <string name="plans_repeat_weekly">Haftalık</string>
@@ -33,7 +33,7 @@
     <string name="plans_notify_change">Değişince</string>
     <string name="plans_notify_each">Her seferinde</string>
     <string name="plans_cooldown_minutes">Çalıştırmalar arası minimum dakika (isteğe bağlı)</string>
-    <string name="plans_when_idle">Mika boşta olana kadar bekle</string>
+    <string name="plans_when_idle">Nusa boşta olana kadar bekle</string>
     <string name="plans_execution_window">Yalnızca şu aralıkta çalıştır</string>
     <string name="plans_window_anytime">Her zaman</string>
     <string name="plans_window_off_peak">Yoğun olmayan saatler</string>
@@ -116,7 +116,7 @@
     <string name="plans_screen_off_unlock">Telefon adımları için kilit açma</string>
     <string name="plans_screen_off_fix">Düzelt</string>
     <string name="plans_screen_off_foot">Hatırlatıcılar, web ve korumalı alan adımları ekran kapalıyken kilit açılmadan çalışır. Desen kilidi otomatik olarak açılamaz.</string>
-    <string name="plans_screen_off_open_failed">Bu ayar sayfası açılamadı. Sistem Ayarlarından Mika uygulamasını bulun.</string>
+    <string name="plans_screen_off_open_failed">Bu ayar sayfası açılamadı. Sistem Ayarlarından Nusa uygulamasını bulun.</string>
     <string name="plans_preauth_call_title">Tek bir numarayı doğrudan aramaya izin ver</string>
     <string name="plans_preauth_call_sub">Bu görev arama yapacağı zaman size tekrar sormaz. Yalnızca bu numara.</string>
     <string name="plans_preauth_call_number">Onaylı numara</string>

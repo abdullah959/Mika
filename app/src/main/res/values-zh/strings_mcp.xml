@@ -46,7 +46,7 @@
     <string name="mcp_task_log_via_usb">USB</string>
     <string name="mcp_task_log_via_network">局域网 / 私有组网</string>
     <string name="mcp_task_log_via_relay">远程网关</string>
-    <string name="mcp_intro">电脑上的 AI 工具（比如 Claude Code、Codex）可以把事情交给手机上的 Mika 去办，查进度、拿结果。</string>
+    <string name="mcp_intro">电脑上的 AI 工具（比如 Claude Code、Codex）可以把事情交给手机上的 Nusa 去办，查进度、拿结果。</string>
     <string name="mcp_never_connected">还没连过电脑</string>
     <string name="mcp_connected">已连上电脑</string>
     <string name="mcp_access_off_sub">「允许电脑」里的连接方式都关着，电脑连不上。打开其中一个就行。</string>

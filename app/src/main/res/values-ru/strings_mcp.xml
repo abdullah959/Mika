@@ -46,7 +46,7 @@
     <string name="mcp_task_log_via_usb">USB</string>
     <string name="mcp_task_log_via_network">Wi-Fi / VPN</string>
     <string name="mcp_task_log_via_relay">Удалённый шлюз</string>
-    <string name="mcp_intro">ИИ-инструменты на компьютере (например, Claude Code или Codex) могут поручать задачи Mika на этом телефоне, следить за ходом и получать результат.</string>
+    <string name="mcp_intro">ИИ-инструменты на компьютере (например, Claude Code или Codex) могут поручать задачи Nusa на этом телефоне, следить за ходом и получать результат.</string>
     <string name="mcp_never_connected">Компьютер ещё не подключался</string>
     <string name="mcp_connected">Компьютер подключён</string>
     <string name="mcp_access_off_sub">Все способы подключения в разделе «Разрешить компьютерам» выключены, поэтому компьютер не подключится. Включите любой.</string>
