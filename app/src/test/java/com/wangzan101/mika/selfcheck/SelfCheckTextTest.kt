@@ -32,7 +32,7 @@ class SelfCheckTextTest {
 
     @Test
     fun containsIgnoresCaseAndWhitespace() {
-        assertTrue(SelfCheckText.contains("MIKA 123", "Nusa 123"))
+        assertTrue(SelfCheckText.contains("NUSA 123", "Nusa 123"))
         assertTrue(SelfCheckText.contains("text  CLICKED 1 here", "Clicked 1"))
         assertFalse(SelfCheckText.contains("Clicked 0", "Clicked 1"))
     }
