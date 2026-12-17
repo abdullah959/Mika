@@ -60,7 +60,7 @@ class AnswerLengthTest {
     }
 
     @Test fun withDirectiveAppendsWithoutTouchingBase() {
-        val base = "You are Mika."
+        val base = "You are Nusa."
         val combined = AnswerLength.withDirective(base, AnswerLength.SHORT)
         assertTrue(combined.startsWith(base))
         assertTrue(combined.contains(AnswerLength.SHORT.directive()))

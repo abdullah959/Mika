@@ -73,7 +73,7 @@ class UpdateCheckerTest {
         assertEquals(listOf("/api"), hits)
         val req = server.takeRequest()
         assertEquals("application/vnd.github+json", req.getHeader("Accept"))
-        assertTrue(req.getHeader("User-Agent")!!.startsWith("Mika/"))
+        assertTrue(req.getHeader("User-Agent")!!.startsWith("Nusa/"))
     }
 
     @Test
@@ -231,7 +231,7 @@ class UpdateCheckerTest {
     @Test
     fun sameVersionPreservesNotesAndOnlyReusesIntegrityForSameApk() = runTest {
         fun metadata(url: String, notes: String, integrity: String) = MockResponse().setBody(
-            """{"tag_name":"v0.2.0","body":"$notes","assets":[{"name":"Mika.apk","browser_download_url":"$url"$integrity}]}"""
+            """{"tag_name":"v0.2.0","body":"$notes","assets":[{"name":"Nusa.apk","browser_download_url":"$url"$integrity}]}"""
         )
         val c = checker()
         github = metadata("https://example.com/a.apk", "release notes", ",\"size\":123,\"digest\":\"sha256:abc\"")
@@ -284,7 +284,7 @@ class UpdateCheckerTest {
                     path.contains("/mirror/") && path.endsWith("/releases/expanded_assets/v0.2.0") ->
                         MockResponse().setBody("")
                     path == "/api" && officialAvailable -> MockResponse().setBody(
-                        """{"tag_name":"v0.2.0","body":"notes","assets":[{"name":"Mika-v0.2.0-arm64.apk","browser_download_url":"$architectureUrl","size":123,"digest":"sha256:abc"}]}"""
+                        """{"tag_name":"v0.2.0","body":"notes","assets":[{"name":"Nusa-v0.2.0-arm64.apk","browser_download_url":"$architectureUrl","size":123,"digest":"sha256:abc"}]}"""
                     )
                     else -> MockResponse().setResponseCode(500)
                 }
@@ -293,7 +293,7 @@ class UpdateCheckerTest {
         val settings = MirrorSettings(enabled = true, mirrors = listOf(mirror))
         val c = checker(mirrors = settings, abis = listOf("arm64-v8a"))
         c.check(manual = true)
-        assertTrue(c.state.value.latest!!.apkUrl!!.endsWith("/Mika-v0.2.0.apk"))
+        assertTrue(c.state.value.latest!!.apkUrl!!.endsWith("/Nusa-v0.2.0.apk"))
 
         officialAvailable = true
         fallbackAvailable = false
@@ -325,7 +325,7 @@ class UpdateCheckerTest {
                     path.endsWith("/releases/latest") ->
                         MockResponse().setResponseCode(302).setHeader("Location", "/releases/tag/v0.2.0")
                     assetsAvailable -> MockResponse().setBody(
-                        """<ul><li><a href="/releases/download/v0.2.0/Mika-v0.2.0-arm64.apk">arm64</a></li></ul>""",
+                        """<ul><li><a href="/releases/download/v0.2.0/Nusa-v0.2.0-arm64.apk">arm64</a></li></ul>""",
                     )
                     else -> MockResponse().setResponseCode(404)
                 }
@@ -507,7 +507,7 @@ class UpdateCheckerTest {
     fun legacyRecordHasUnknownAuthorityUntilOfficialRefresh() = runTest {
         val url = "https://example.com/Mika.apk"
         github = MockResponse().setBody(
-            """{"tag_name":"v0.2.0","assets":[{"name":"Mika.apk","browser_download_url":"$url","digest":"sha256:legacy"}]}"""
+            """{"tag_name":"v0.2.0","assets":[{"name":"Nusa.apk","browser_download_url":"$url","digest":"sha256:legacy"}]}"""
         )
         checker().check(manual = true)
         val file = tmp.root.resolve("update.json")
@@ -515,7 +515,7 @@ class UpdateCheckerTest {
         file.writeText(kotlinx.serialization.json.JsonObject(record - "latestOfficial").toString())
 
         github = MockResponse().setBody(
-            """{"tag_name":"v0.2.0","assets":[{"name":"Mika.apk","browser_download_url":"$url"}]}"""
+            """{"tag_name":"v0.2.0","assets":[{"name":"Nusa.apk","browser_download_url":"$url"}]}"""
         )
         val migrated = checker()
         migrated.load()
@@ -528,7 +528,7 @@ class UpdateCheckerTest {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse =
                 if (request.path.orEmpty().contains("/mirror/")) MockResponse().setBody(
-                    """{"tag_name":"v0.2.0","assets":[{"name":"Mika.apk","browser_download_url":"$url","digest":"sha256:mirror"}]}"""
+                    """{"tag_name":"v0.2.0","assets":[{"name":"Nusa.apk","browser_download_url":"$url","digest":"sha256:mirror"}]}"""
                 ) else MockResponse().setResponseCode(500)
         }
         val restarted = checker(mirrors = MirrorSettings(enabled = true, mirrors = listOf(mirror)))
@@ -547,7 +547,7 @@ class UpdateCheckerTest {
         }
         val c = checker(mirrors = MirrorSettings(enabled = true, mirrors = listOf(mirror)))
         c.check(manual = true)
-        assertEquals("Mika v0.2.0", c.state.value.latest?.name)
+        assertEquals("Nusa v0.2.0", c.state.value.latest?.name)
     }
 
     /** 关掉镜像时一个镜像请求都不发。 */

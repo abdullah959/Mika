@@ -9,7 +9,7 @@ class ReleasesTest {
     private val github = """
         {
           "tag_name": "v0.2.0",
-          "name": "Mika 0.2.0",
+          "name": "Nusa 0.2.0",
           "html_url": "https://github.com/wangzan101/Mika/releases/tag/v0.2.0",
           "published_at": "2026-11-05T08:30:00Z",
           "prerelease": false,
@@ -25,7 +25,7 @@ class ReleasesTest {
     fun readsGitHubRelease() {
         val r = Releases.fromGitHub(github)
         assertEquals("0.2.0", r.version)
-        assertEquals("Mika 0.2.0", r.name)
+        assertEquals("Nusa 0.2.0", r.name)
         assertEquals("2026-11-05", r.date)
         assertEquals("https://github.com/wangzan101/Mika/releases/tag/v0.2.0", r.pageUrl)
         assertEquals("https://github.com/x/mika-0.2.0.apk", r.apkUrl)

@@ -33,21 +33,34 @@ import com.wangzan101.mika.core.screen.uistate.AppWait
 import com.wangzan101.mika.core.screen.uistate.action
 import com.wangzan101.mika.core.screen.uistate.session
 
+private const val MAX_LISTED_APPS = 300
+
 /** 列出、打开手机上的 App:永远作用于手机。 */
 internal object ListApps : PhoneTool {
     override val verb = Verb.ListApps
     override val label = "查看已装的 App"
     override val risk = Risk.Read
     override val entry = Entry.Alone
-    override val def = ToolDef("phone_list_apps", Prompts.tool("phone_list_apps"))
+    override val def = ToolDef("phone_list_apps", Prompts.tool("phone_list_apps"), mapOf(
+        "query" to str("Only apps whose package or label contains this text (case-insensitive). Leave out for all apps."),
+        "count_only" to bool("True when only how many apps there are is needed: returns count with no list."),
+    ))
 
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution {
-        val apps = ctx.phone.screen.listApps()
+        val query = a.str("query")?.trim()?.lowercase().orEmpty()
+        val all = ctx.phone.screen.listApps()
+        val apps = if (query.isEmpty()) all else all.filter {
+            query in it.first.lowercase() || query in it.second.lowercase()
+        }
+        if (a.bool("count_only", false)) return ok { put("count", apps.size) }
         // 也装在分身、工作资料一类的另一份用户里的:每一份单列一项,带上打开它要用的 user
         val copies = ctx.phone.screen.appCopies().groupBy { it.packageName }
         val access = ctx.phone.screen.appAccess.current()
+        val shown = apps.take(MAX_LISTED_APPS)
         return ok {
-            put("apps", JsonArray(apps.flatMap { (p, l) ->
+            put("count", apps.size)
+            if (apps.size > shown.size) put("hint", "Showing ${shown.size} of ${apps.size}; call again with a query to narrow.")
+            put("apps", JsonArray(shown.flatMap { (p, l) ->
                 listOf(buildJsonObject {
                     put("package", p); put("label", l)
                     // false 是默认态,不为每个 App 重复写;这份结果会留在后续每一步的历史里。
@@ -195,7 +208,7 @@ internal object AppAfterTask : PhoneTool {
 }
 
 /**
- * 把一段文字分享给一个 App(ACTION_SEND text/plain),在 Mika 的屏上打开它的分享页:收件人、发出都在那一页上点,
+ * 把一段文字分享给一个 App(ACTION_SEND text/plain),在 Nusa 的屏上打开它的分享页:收件人、发出都在那一页上点,
  * 这里不发出任何东西。读不到的界面里打不进字时,经分享把字带进去。
  */
 internal object ShareText : PhoneTool {

@@ -275,10 +275,10 @@ class CascadeVoiceSessionTest {
     fun `greeting is spoken verbatim and remembered`() = runTest {
         val brain = ScriptBrain { _, _ -> }
         val (session, events) = session(brain, FakeListen())
-        assertTrue(session.sendGreeting("Hello, this is Mika."))
+        assertTrue(session.sendGreeting("Hello, this is Nusa."))
         advanceUntilIdle()
-        assertEquals(listOf("Hello, this is Mika."), brain.remembered)
-        assertEquals("Hello, this is Mika.", events.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().single().delta)
+        assertEquals(listOf("Hello, this is Nusa."), brain.remembered)
+        assertEquals("Hello, this is Nusa.", events.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().single().delta)
         session.close()
     }
 
@@ -286,14 +286,14 @@ class CascadeVoiceSessionTest {
     fun `callee talking before the greeting is audible does not cancel it`() = runTest {
         val brain = ScriptBrain { _, ctx -> ctx.say("Reply.") }
         val (session, events) = session(brain, FakeListen("喂"), synthMs = 3_000)
-        assertTrue(session.sendGreeting("Hello, this is Mika."))
+        assertTrue(session.sendGreeting("Hello, this is Nusa."))
         runCurrent()
         session.talk(400)
         advanceUntilIdle()
         assertFalse(events.any { it is VolcRealtimeEvent.AssistantInterrupted })
         val said = events.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().map { it.delta }
         // 开场白照常说完,回复排在后面
-        assertEquals(listOf("Hello, this is Mika.", "Reply."), said)
+        assertEquals(listOf("Hello, this is Nusa.", "Reply."), said)
         session.close()
     }
 
@@ -302,7 +302,7 @@ class CascadeVoiceSessionTest {
         val brain = ScriptBrain { _, ctx -> ctx.say("Reply.") }
         val listen = LateListen("喂")
         val (session, events) = session(brain, listen, secondsPerPiece = 4, synthMs = 1_000)
-        assertTrue(session.sendGreeting("Hello, this is Mika."))
+        assertTrue(session.sendGreeting("Hello, this is Nusa."))
         runCurrent()
         session.talk(400)
         advanceTimeBy(1_500)
@@ -316,7 +316,7 @@ class CascadeVoiceSessionTest {
             events.any { it is VolcRealtimeEvent.AssistantInterrupted },
         )
         val said = events.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().map { it.delta }
-        assertEquals(listOf("Hello, this is Mika.", "Reply."), said)
+        assertEquals(listOf("Hello, this is Nusa.", "Reply."), said)
         // 对方这时再插话,照旧停下
         events.clear()
         session.talk(600)
@@ -329,7 +329,7 @@ class CascadeVoiceSessionTest {
     fun `talking over the greeting interrupts it`() = runTest {
         val brain = ScriptBrain { _, ctx -> ctx.say("Reply.") }
         val (session, events) = session(brain, FakeListen("等一下"), secondsPerPiece = 4)
-        assertTrue(session.sendGreeting("Hello, this is Mika."))
+        assertTrue(session.sendGreeting("Hello, this is Nusa."))
         advanceTimeBy(1_000)
         assertTrue(events.any { it is VolcRealtimeEvent.AssistantAudioEnded })
         events.clear()
@@ -542,7 +542,7 @@ class CascadeVoiceSessionTest {
         }.metered(UsageSource("p1", "Provider", "voice-main", UsagePurpose.Main), UsageSink { _, _ -> })
         val dispatcher = StandardTestDispatcher(testScheduler)
         val session = CascadeVoiceSession(
-            brain = LlmBrain(model, "You are Mika", emptyList()),
+            brain = LlmBrain(model, "You are Nusa", emptyList()),
             listen = FakeListen("hello"),
             speak = { CascadeVoiceSession.PcmAudioOut(ByteArray(16_000 * 2), 16_000) },
             silenceMs = 500,

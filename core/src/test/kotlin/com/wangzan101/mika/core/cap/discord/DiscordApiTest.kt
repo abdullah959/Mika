@@ -39,8 +39,8 @@ class DiscordApiTest {
         val server = MockWebServer()
         server.start()
         try {
-            server.enqueue(MockResponse().setBody("""{"id":"111","username":"mika_bot","global_name":"Mika","bot":true}"""))
-            server.enqueue(MockResponse().setBody("""{"id":"222","name":"Mika App","flags":524288}"""))
+            server.enqueue(MockResponse().setBody("""{"id":"111","username":"mika_bot","global_name":"Nusa","bot":true}"""))
+            server.enqueue(MockResponse().setBody("""{"id":"222","name":"Nusa App","flags":524288}"""))
             server.enqueue(MockResponse().setResponseCode(429).setBody("""{"retry_after":0.05}"""))
             server.enqueue(MockResponse().setBody("""{"id":"msg1"}"""))
 
@@ -164,11 +164,11 @@ class DiscordApiTest {
         val server = MockWebServer()
         server.start()
         try {
-            server.enqueue(MockResponse().setBody("""{"id":"msg-901","channel_id":"c1","content":"Mika is thinking…"}"""))
+            server.enqueue(MockResponse().setBody("""{"id":"msg-901","channel_id":"c1","content":"Nusa is thinking…"}"""))
             server.enqueue(MockResponse().setResponseCode(204))
 
             val api = DiscordApi(OkHttpClient(), baseUrl = server.url("/api/v10").toString().trimEnd('/'))
-            assertEquals("msg-901", api.sendMessage("Bot token", "c1", "Mika is thinking…"))
+            assertEquals("msg-901", api.sendMessage("Bot token", "c1", "Nusa is thinking…"))
 
             api.deleteMessage("Bot token", "c1", "msg-901")
             server.takeRequest()

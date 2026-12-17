@@ -66,6 +66,18 @@ class TaskCompletionTest {
         assertTrue(events.any { it is RunEvent.State && it.name == "auto_finish" })
     }
 
+    @Test fun scriptRewriteRoundRecordsAutoFinishOnlyOnce() = runTest {
+        // User writes Banglish (Latin); first final answer in Bangla script is sent back for a
+        // rewrite, and auto_finish must be recorded only for the accepted answer, not twice.
+        val bangla = "আপনার ফোনে অনেকগুলো অ্যাপ ইনস্টল করা আছে এবং সবগুলো অ্যাপ ঠিকমতো কাজ করছে এখন কোনো সমস্যা ছাড়াই প্রতিদিন ব্যবহার করা যাচ্ছে সহজে"
+        val m = FakeModel(call("apps", "phone_list_apps"), text(bangla), text("Phone e app ache, list kore dilam."))
+        val events = mutableListOf<RunEvent>()
+        val result = loop(m, events).run("phone e koyta app ache bolo ekhon")
+        assertTrue(result is TaskState.Succeeded)
+        assertEquals(3, m.requests.size)
+        assertEquals(1, events.count { it is RunEvent.State && it.name == "auto_finish" })
+    }
+
     @Test fun explicitFinishEndsWithoutAnotherModelRequest() = runTest {
         val m = FakeModel(call("apps", "phone_list_apps"), finish())
         val events = mutableListOf<RunEvent>()

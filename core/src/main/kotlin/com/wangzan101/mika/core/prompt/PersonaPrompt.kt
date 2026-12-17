@@ -13,7 +13,7 @@ import com.wangzan101.mika.core.model.TokenEstimate
 object PersonaPrompt {
     const val MAX_NAME = 40
     /** 助理默认的自称。 */
-    const val DEFAULT_NICKNAME = "Mika"
+    const val DEFAULT_NICKNAME = "Nusa"
     /** 称呼最多这么多个字(按码点)。 */
     const val MAX_NICKNAME = 16
     const val MAX_PROMPT_CHARS = 4_000
@@ -72,7 +72,7 @@ object PersonaPrompt {
         val collapsed = kept.toString().replace(Regex(" +"), " ").trim()
         val clipped = if (collapsed.codePointCount(0, collapsed.length) <= MAX_NICKNAME) collapsed
         else collapsed.substring(0, collapsed.offsetByCodePoints(0, MAX_NICKNAME)).trim()
-        return clipped.ifEmpty { DEFAULT_NICKNAME }
+        return if (clipped.isEmpty() || clipped.equals("Mika", ignoreCase = true)) DEFAULT_NICKNAME else clipped
     }
 
     /** 用户输入的称呼能不能原样用:留空可以(就是默认),否则清洗前后必须一样(没有被去掉或截掉的字)。界面据此提示。 */

@@ -134,7 +134,7 @@ class AgentLoop(
     internal val approvals: ApprovalSettings = ApprovalSettings.ASK,
     /** 等用户回答确认的时限,到时按不同意;为 null 时一直等(测试)。 */
     confirmTimeoutMs: Long? = null,
-    /** Mika 自己的包名:作用在它上面的写操作不做。 */
+    /** Nusa 自己的包名:作用在它上面的写操作不做。 */
     internal val selfPackage: String? = null,
     /** 追问(ask_user 与开工前的歧义问题)等用户回答的时限;计时走协程调度器的时钟,测试里用虚拟时间。 */
     inputTimeoutMs: Long = DEFAULT_INPUT_TIMEOUT_MS,
@@ -166,7 +166,7 @@ class AgentLoop(
     internal val autonomous: Boolean = false,
     /** 主动能力从通知里攒下、够格带进这次任务的那一段(见 [com.wangzan101.mika.core.proactive.ObservedContext]);没有为 null。 */
     internal val observed: String? = null,
-    /** 前台派活时附的补充说明(背景和整理);以 Mika 的说明进上下文,不进用户原话([utterances])。没有为 null。 */
+    /** 前台派活时附的补充说明(背景和整理);以 Nusa 的说明进上下文,不进用户原话([utterances])。没有为 null。 */
     internal val deskNote: String? = null,
     /** 派活的前台对话里用户自己说过的话:只用来认记忆、技能的引文(「记住刚才那个地址」),不进上下文。 */
     internal val deskWords: List<String> = emptyList(),
@@ -493,7 +493,7 @@ class AgentLoop(
         private var languageNudged = false
         // 工具调用漏成文字的回复刚退回过一次(见 [LeakedToolCall]);正常调了工具就重新算
         private var leakNudged = false
-        // 上一次结果自己说明改动成了的调用(工具在结果上声明 committed,见 [ToolExecution.committed]:存小应用、记一笔或撤销一批、写记忆、改定时任务和 Mika 自己的设置)之后还没有调用失败过。
+        // 上一次结果自己说明改动成了的调用(工具在结果上声明 committed,见 [ToolExecution.committed]:存小应用、记一笔或撤销一批、写记忆、改定时任务和 Nusa 自己的设置)之后还没有调用失败过。
         // 这时调 end_not_done 多半是拿它当「收尾」:「任务已完成，无需结束失败。」,任务却记成没办成。先提醒一次,再调才算数
         private var changeWentThrough = false
         private var endQuestioned = false
@@ -657,15 +657,17 @@ class AgentLoop(
             recordReply(null)
             // 模型给出最终回答时,先收下在途的用户插话,再决定是否交出回答。
             if (keepFinished(history, inbox)) { completion.invalidateEvidence(); return null }
+            var autoEvidence: List<String>? = null
             if (explicitTaskCompletion && !explicit) {
                 // Work done + successful evidence + a real final answer: accept it as the finish
                 // instead of burning another model round on finish_task. Pending plan criteria
-                // still block, exactly as they block an explicit finish.
+                // still block, exactly as they block an explicit finish. The auto_finish event is
+                // emitted only after every check below passes, so a rewrite round (e.g. language
+                // script mismatch) never records a finish that did not happen.
                 val pendingGoals = progress.plan.criteria.isNotEmpty() && !progress.plan.complete
                 val auto = if (pendingGoals || stopReason == StopReason.MaxTokens) null else completion.plainAnswer(text)
                 if (auto == null) return continueTask(step)
-                emit(RunEvent.State(now(), "auto_finish", auto.evidence.joinToString(",")))
-                history += ctx.notice("completion_evidence", "Completion references successful calls from this run: " + auto.evidence)
+                autoEvidence = auto.evidence
             }
             // 空回复、被输出上限截断的半截话不是回答:提醒一次,再这样就结束
             if (text.isEmpty() || stopReason == StopReason.MaxTokens) {
@@ -711,6 +713,10 @@ class AgentLoop(
                     TurnPolicy.language(mismatch).let { history += ctx.notice(it.source, it.text) }
                     return null
                 }
+            }
+            autoEvidence?.let { evidence ->
+                emit(RunEvent.State(now(), "auto_finish", evidence.joinToString(",")))
+                history += ctx.notice("completion_evidence", "Completion references successful calls from this run: " + evidence)
             }
             // 不带调用的回复就是最终回答；产品路径只整理来源。
             val result = conclude(task, text, step, currentFacts, history)
@@ -877,7 +883,7 @@ class AgentLoop(
                         track.after(tools.verb(first.name), ok = false, guard = false, changed = null, recovery = false, app = null)
                         return null
                     }
-                    // 模型单步只会被守卫叫停、被确认关卡拦下或因作用在 Mika 自己身上不做;别的拒绝说明执行入口和这里对不上
+                    // 模型单步只会被守卫叫停、被确认关卡拦下或因作用在 Nusa 自己身上不做;别的拒绝说明执行入口和这里对不上
                     check(action.hit != null || action.code == Refusals.OWN_APP) { "unexpected refusal ${action.code} for ${first.name}" }
                     // 被确认关卡拦下:不计入失败熔断,交给模型走确认流程
                     track.after(tools.verb(first.name), ok = false, guard = action.before.isNotEmpty(), changed = null, recovery = false, app = null)

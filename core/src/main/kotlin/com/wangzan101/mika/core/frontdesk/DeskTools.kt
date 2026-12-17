@@ -138,11 +138,12 @@ object DeskTools {
     private fun phoneListApps() = tool(
         PHONE_LIST_APPS,
         "List the apps installed on the user's phone directly, here in this conversation. Read-only. " +
-            "Use it for a quick check of what is installed; opening or operating an app is dispatch_task work. " +
+            "Use it for a quick check of what is installed; the result starts with count, the exact number matched — use that number, never count the list yourself. Opening or operating an app is dispatch_task work. " +
             "Several independent reads can be called together in one reply; how many is your call.",
         required = emptyList(),
     ) {
         string("query", "Optional words to filter app names/packages by; empty lists all.")
+        string("count_only", "Optional: \"true\" when only how many apps there are is needed; returns count with no list.")
     }
 
     private fun mikaStatus() = tool(

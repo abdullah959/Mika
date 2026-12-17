@@ -138,6 +138,9 @@ class DeskReads(
         val matched = if (query.isEmpty()) all else all.filter {
             query in it.first.lowercase() || query in it.second.lowercase()
         }
+        if (args["count_only"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content } == "true") {
+            return buildJsonObject { put("ok", true); put("count", matched.size) }
+        }
         val shown = matched.take(MAX_APPS)
         return buildJsonObject {
             put("ok", true)
