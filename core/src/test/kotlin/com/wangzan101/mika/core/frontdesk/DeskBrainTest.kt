@@ -511,7 +511,29 @@ class DeskBrainTest {
         val note = model.seen[1].last()
         assertEquals(Author.Mika, note.author)
         assertEquals(LlmBrain.NOT_STARTED_NOTE, note.text())
-        assertEquals("好的，我这就去打开它处理。", ctx.said.toString())
+        // The fake "started" claim is held back and never shown; no duplicate message.
+        assertEquals("", ctx.said.toString())
+    }
+
+    // Repeated fake "started" claims: held back every time, then a plain failure, never the claim.
+    @Test
+    fun repeatedFakeDispatchEndsWithPlainFailure() = runBlocking {
+        val model = Scripted(promise)
+        val ctx = ToolRecorder()
+        LlmBrain(model, "rules", deskTools, judge = Judge("STARTED_NOTHING")).reply("打开它把上面的事做了", ctx)
+        assertEquals(emptyList<String>(), ctx.calls)
+        assertEquals(LlmBrain.FAILED_TO_START, ctx.said.toString())
+    }
+
+    // A read-only lookup does not count as starting work: a following claim is still sent back.
+    @Test
+    fun readToolThenFakeClaimIsSentBackToDispatch() = runBlocking {
+        val read = listOf(Part.ToolCall("r1", DeskTools.WEB_SEARCH, """{"query":"x"}"""))
+        val model = Scripted(read, promise, dispatch, listOf(Part.Text("")))
+        val ctx = ToolRecorder()
+        LlmBrain(model, "rules", deskTools, judge = Judge("STARTED_NOTHING")).reply("打开它把上面的事做了", ctx)
+        assertEquals(listOf(DeskTools.WEB_SEARCH, DeskTools.DISPATCH), ctx.calls)
+        assertEquals("", ctx.said.toString())
     }
 
     // 判词说没问题、这一轮已经调过工具、或是 [update] 通知:都不退回,也不多问判断模型

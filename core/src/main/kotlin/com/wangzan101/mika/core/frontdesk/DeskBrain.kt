@@ -191,21 +191,35 @@ class LlmBrain(
      * Notes and late results never are: an `[update]` must not start anything on its own.
      */
     private suspend fun run(ctx: ReplyContext, userText: String? = null) {
-        var calledTool = false
-        var sentBack = false
+        var startedWork = false
+        var sendBacks = 0
         repeat(maxToolRounds) { round ->
-            val reply = complete(ctx, step = round + 1)
+            // Hold the reply text until we know it is not a fake "task started" claim:
+            // showing it first and then sending the model back is what produced the
+            // duplicate message. Held text is flushed once the reply is accepted,
+            // and discarded when the model is sent back to actually dispatch.
+            val held = StringBuilder()
+            val hold = userText != null && canStartWork && !startedWork
+            val reply = complete(ctx, step = round + 1) { delta -> if (hold) held.append(delta) else ctx.say(delta) }
             val calls = reply.filterIsInstance<Part.ToolCall>()
             add(Message(Role.Assistant, reply.filterNot { it is Part.Thinking }.ifEmpty { listOf(Part.Text("")) }, Author.Mika))
             if (calls.isEmpty()) {
-                if (userText == null || calledTool || sentBack || round == maxToolRounds - 1) return
                 val said = reply.filterIsInstance<Part.Text>().joinToString("") { it.text }
-                if (!promisedWithoutStarting(userText, said)) return
-                sentBack = true
-                addUser(NOT_STARTED_NOTE, Author.Mika)
-                return@repeat
+                if (userText == null || startedWork || !promisedWithoutStarting(userText, said)) {
+                    if (held.isNotEmpty()) ctx.say(held.toString())
+                    return
+                }
+                // Claimed work is under way but nothing was dispatched: never show that claim.
+                if (sendBacks < MAX_SEND_BACKS) {
+                    sendBacks++
+                    addUser(NOT_STARTED_NOTE, Author.Mika)
+                    return@repeat
+                }
+                ctx.say(FAILED_TO_START)
+                add(Message(Role.Assistant, listOf(Part.Text(FAILED_TO_START)), Author.Mika))
+                return
             }
-            calledTool = true
+            if (held.isNotEmpty()) ctx.say(held.toString())
             val results = mutableListOf<Part>()
             try {
                 // Calls in one reply run together: the model batches independent lookups, and
@@ -215,6 +229,9 @@ class LlmBrain(
                         async {
                             val args = runCatching { Json.parseToJsonElement(call.argsJson).jsonObject }.getOrElse { JsonObject(emptyMap()) }
                             val result = ctx.callTool(call.name, args) ?: buildJsonObject { put("status", "no_result") }
+                            if (call.name in STARTS_WORK &&
+                                result["status"]?.toString()?.trim('"') in STARTED_STATUSES
+                            ) startedWork = true
                             Part.ToolResult(call.id, result.toString(), isError = false)
                         }
                     }.awaitAll()
@@ -233,7 +250,7 @@ class LlmBrain(
         }
     }
 
-    private suspend fun complete(ctx: ReplyContext, step: Int): List<Part> {
+    private suspend fun complete(ctx: ReplyContext, step: Int, say: suspend (String) -> Unit = ctx::say): List<Part> {
         val (prompt, past) = synchronized(lock) {
             val prompt = if (opening.isEmpty()) system else "$system\n\nYou opened the conversation by saying:\n$opening"
             // 历史本身保持原样,每轮都在变的摘要尾注跟在它后面(标 uncached),缓存标记仍落在稳定的历史里
@@ -249,7 +266,7 @@ class LlmBrain(
             else EmptyCoroutineContext
         if (model !is StreamingChatModel) {
             val reply = withContext(requestContext) { model.complete(prompt, messages, tools) }
-            reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }.takeIf { it.isNotBlank() }?.let { ctx.say(it) }
+            reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }.takeIf { it.isNotBlank() }?.let { say(it) }
             return reply.parts
         }
         return coroutineScope {
@@ -262,7 +279,7 @@ class LlmBrain(
                     if (full.length > spoken) {
                         val delta = full.substring(spoken)
                         spoken = full.length
-                        ctx.say(delta)
+                        say(delta)
                     }
                 }
             }
@@ -276,7 +293,7 @@ class LlmBrain(
             speaker.join()
             // Text the stream never surfaced (a provider that only returns it at the end) is spoken now.
             val text = reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }
-            if (text.length > spoken && text.isNotBlank()) ctx.say(text.substring(spoken))
+            if (text.length > spoken && text.isNotBlank()) say(text.substring(spoken))
             reply.parts
         }
     }
@@ -440,6 +457,11 @@ class LlmBrain(
         const val UPDATE_PREFIX = "[update] "
 
         /** Sent back after a reply told the user work is under way but started nothing (see [run]). */
+        /** Shown instead of a repeated fake "started" claim after [MAX_SEND_BACKS] send-backs. */
+        const val FAILED_TO_START = "I have not started that yet — starting it failed. Please try again."
+        private const val MAX_SEND_BACKS = 2
+        private val STARTS_WORK = setOf(DeskTools.DISPATCH, DeskTools.ADD, DeskTools.ANSWER)
+        private val STARTED_STATUSES = setOf("started", "queued", "already_dispatched", "ok")
         const val NOT_STARTED_NOTE = "[not started] Your reply told the user you are on it, but you called no tool, so " +
             "nothing has started. Start it now with dispatch_task (or add_to_task for work already running), without " +
             "repeating what you already said. If it should not be started, tell the user plainly that you have not " +
