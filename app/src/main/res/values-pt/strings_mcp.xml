@@ -46,7 +46,7 @@
     <string name="mcp_task_log_via_usb">USB</string>
     <string name="mcp_task_log_via_network">Wi-Fi / VPN</string>
     <string name="mcp_task_log_via_relay">Gateway remoto</string>
-    <string name="mcp_intro">As ferramentas de IA do seu computador (como Claude Code ou Codex) podem passar tarefas para o Mika neste telefone, acompanhar o andamento e receber o resultado.</string>
+    <string name="mcp_intro">As ferramentas de IA do seu computador (como Claude Code ou Codex) podem passar tarefas para o Nusa neste telefone, acompanhar o andamento e receber o resultado.</string>
     <string name="mcp_never_connected">Nenhum computador conectado ainda</string>
     <string name="mcp_connected">Computador conectado</string>
     <string name="mcp_access_off_sub">Todas as formas de conexão em Permitir computadores estão desativadas, então nenhum computador consegue se conectar. Ative uma.</string>

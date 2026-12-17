@@ -61,7 +61,7 @@
     <string name="calls_no_transcript">この通話の文字起こしは保存されていません。</string>
     <string name="calls_only_list">リスト内の番号のみ</string>
     <string name="calls_original_transcript">通話の文字起こし</string>
-    <string name="calls_setup_shell">先に Mika の内蔵アシスタントに接続してください。</string>
+    <string name="calls_setup_shell">先に Nusa の内蔵アシスタントに接続してください。</string>
     <string name="calls_sim_preferred">優先 SIM：%1$s</string>
     <string name="calls_sim_unavailable">優先 SIM を使用できません。別の SIM を選択してください。</string>
     <string name="calls_system_active">電話アプリで通話中</string>
@@ -110,7 +110,7 @@
     <string name="calls_notification_connected">AI が接続しました。いつでも自分で引き継げます。</string>
     <string name="calls_only_types">選択した種類の着信のみ</string>
     <string name="calls_pick_types">着信の種類を1つ以上選択してください</string>
-    <string name="calls_type_note">Mika はユーザー補助で電話アプリのラベルと番号を着信に照合します。確認できない着信はご自身で応答できます。</string>
+    <string name="calls_type_note">Nusa はユーザー補助で電話アプリのラベルと番号を着信に照合します。確認できない着信はご自身で応答できます。</string>
     <string name="calls_type_accessibility">ユーザー補助設定を開く</string>
     <string name="calls_type_takeout">フードデリバリー</string>
     <string name="calls_type_parcel">宅配便</string>
@@ -124,7 +124,7 @@
     <string name="calls_type_business">企業・カスタマーサービス</string>
     <string name="calls_type_transport">タクシー・配車</string>
     <string name="calls_only_strangers">連絡先にない番号のみ</string>
-    <string name="calls_strangers_note">Mika に連絡先の読み取りを許可してください。番号が未登録だと確認できた場合のみ AI が応答します。非通知や照合できない着信にはご自身で応答してください。</string>
+    <string name="calls_strangers_note">Nusa に連絡先の読み取りを許可してください。番号が未登録だと確認できた場合のみ AI が応答します。非通知や照合できない着信にはご自身で応答してください。</string>
     <string name="calls_show_dialpad">ダイヤルパッドを表示</string>
     <string name="calls_hide_dialpad">ダイヤルパッドを隠す</string>
     <string name="calls_delete_digit">削除</string>
@@ -155,7 +155,7 @@
     <string name="calls_audio_conflict_hint_xiaomi">Xiaomi・Redmi・POCO の端末：電話アプリの設定で、通話の自動録音と AI 通話アシスタント（Xiao Ai 通話）をオフにしてください。</string>
     <string name="calls_voice_openai_key">OpenAI API キー</string>
     <string name="calls_audio_check_title">双方の声は聞こえましたか？</string>
-    <string name="calls_audio_check_text">さきほどの AI 通話で、Mika と相手はお互いの声が聞こえていましたか？通話記録で確認できます。</string>
+    <string name="calls_audio_check_text">さきほどの AI 通話で、Nusa と相手はお互いの声が聞こえていましたか？通話記録で確認できます。</string>
     <string name="calls_audio_check_ok">正常</string>
     <string name="calls_audio_check_bad">異常あり</string>
     <string name="calls_audio_check_off">自動応答をオフにしました。「%1$s」で別の方法を選んでから、もう一度オンにしてください。</string>

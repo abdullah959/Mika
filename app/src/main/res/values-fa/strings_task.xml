@@ -61,7 +61,7 @@
     <string name="task_running">در حال اجرا</string>
     <string name="chip_thinking">در حال فکر</string>
     <string name="chip_take_over">نوبت شماست</string>
-    <string name="channel_task_accepted">Mika در حال فکر کردن است…</string>
+    <string name="channel_task_accepted">Nusa در حال فکر کردن است…</string>
     <string name="task_step_note">مرحلهٔ %1$d: %2$s</string>
     <string name="task_wait_unlock">در انتظار باز شدن قفل</string>
     <string name="task_wait_unlock_body">پس از باز کردن قفل گوشی ادامه می‌یابد</string>
@@ -79,7 +79,7 @@
     <string name="task_trigger_time_limit">کار زمان‌بندی‌شده بیش از %1$d دقیقه طول کشید و متوقف شد.</string>
     <string name="trigger_failed_streak">کار زمان‌بندی‌شده %1$d بار پشت سر هم ناموفق بود</string>
     <string name="trigger_failed_streak_hint">می‌توانید این برنامه را در صفحهٔ کارهای زمان‌بندی‌شده متوقف یا تغییر دهید.</string>
-    <string name="task_no_phone_helper_shizuku">کنترل گوشی آماده نیست. Shizuku را شروع کنید و به Mika مجوز بدهید (یا کنترل گوشی را در تنظیمات بررسی کنید). وظایف وب و فایل تحت تأثیر قرار نمی‌گیرند.</string>
+    <string name="task_no_phone_helper_shizuku">کنترل گوشی آماده نیست. Shizuku را شروع کنید و به Nusa مجوز بدهید (یا کنترل گوشی را در تنظیمات بررسی کنید). وظایف وب و فایل تحت تأثیر قرار نمی‌گیرند.</string>
     <string name="task_video_submitted">کار ویدیو ارسال شد</string>
     <string name="task_video_queued">کار ویدیو در صف است</string>
     <string name="task_video_running">در حال ساخت ویدیو…</string>

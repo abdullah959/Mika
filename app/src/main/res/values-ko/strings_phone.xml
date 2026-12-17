@@ -21,7 +21,7 @@
     <string name="phone_step_a11y">접근성 켜기</string>
     <string name="phone_step_a11y_body">건너뛰어도 돼요. 페어링 후 Mika가 알아서 켜요.</string>
     <string name="phone_step_a11y_assisted_body">켜면 다음 단계는 Mika가 대신 눌러 줘요.</string>
-    <string name="phone_step_a11y_confirm_body">Mika 접근성이 켜져 있어요.</string>
+    <string name="phone_step_a11y_confirm_body">Nusa 접근성이 켜져 있어요.</string>
     <string name="phone_setup_mika_working">Mika가 작업 중…</string>
     <string name="phone_setup_confirm_prompt">Android 확인 메시지를 승인하세요</string>
     <string name="phone_assist_failed">자동으로 끝내지 못했어요. 직접 해 주세요.</string>
@@ -68,7 +68,7 @@
     <string name="phone_working">페어링하고 연결하는 중이에요. 몇 초면 돼요</string>
     <string name="phone_success">휴대전화 제어 준비 완료</string>
     <string name="phone_success_note">USB 디버깅은 계속 켜 두세요. 재부팅한 뒤에는 무선 디버깅을 켜면 Mika가 자동으로 다시 연결해요.</string>
-    <string name="phone_start_using">Mika 사용 시작</string>
+    <string name="phone_start_using">Nusa 사용 시작</string>
     <string name="done">완료</string>
     <string name="fail_wrong_code">페어링 코드가 틀렸거나 만료됐어요</string>
     <string name="fail_wrong_code_body">코드는 페어링 창을 열 때마다 바뀌어요. “페어링 코드로 기기 페어링”을 다시 누르고 새 6자리를 입력하세요.</string>

@@ -16,7 +16,7 @@
     <string name="settings_advanced">고급</string>
     <string name="settings_sandbox">파일 및 컴퓨팅 환경</string>
     <string name="settings_developer">개발자 옵션</string>
-    <string name="settings_about">Mika 정보</string>
+    <string name="settings_about">Nusa 정보</string>
     <string name="pill_unsupported">지원 안 함</string>
     <string name="pill_available">준비됨</string>
     <string name="pill_needs_attention">확인 필요</string>
@@ -48,7 +48,7 @@
     <string name="capsule_mode_always">항상</string>
     <string name="capsule_mode_off_detail">알림만 사용</string>
     <string name="capsule_mode_tasks_detail">작업이 실행되거나 내 차례를 기다리는 동안 표시되고, 끝나고 몇 초 뒤에 사라져요</string>
-    <string name="capsule_mode_always_detail">작업이 없어도 화면에 Mika 아이콘을 계속 표시해요</string>
+    <string name="capsule_mode_always_detail">작업이 없어도 화면에 Nusa 아이콘을 계속 표시해요</string>
     <string name="capsule_idle_opacity">대기 중 불투명도</string>
     <string name="capsule_idle_opacity_detail">몇 초 동안 만지지 않았을 때의 농도이며, 처리가 필요한 상태는 항상 완전히 보여요</string>
     <string name="capsule_card_size">카드 크기</string>

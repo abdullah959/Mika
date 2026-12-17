@@ -61,7 +61,7 @@
     <string name="calls_no_transcript">이 통화의 기록된 대화가 없습니다.</string>
     <string name="calls_only_list">목록에 있는 번호만</string>
     <string name="calls_original_transcript">통화 대화 기록</string>
-    <string name="calls_setup_shell">먼저 Mika 내장 어시스턴트에 연결하세요.</string>
+    <string name="calls_setup_shell">먼저 Nusa 내장 어시스턴트에 연결하세요.</string>
     <string name="calls_sim_preferred">선호 SIM: %1$s</string>
     <string name="calls_sim_unavailable">선호 SIM을 사용할 수 없습니다. 다른 SIM을 선택하세요.</string>
     <string name="calls_system_active">시스템 전화 통화 중</string>

@@ -61,7 +61,7 @@
     <string name="calls_no_transcript">برای این تماس متن گفتگویی ذخیره نشد.</string>
     <string name="calls_only_list">فقط شماره‌های موجود در فهرست</string>
     <string name="calls_original_transcript">متن گفتگوی تماس</string>
-    <string name="calls_setup_shell">ابتدا دستیار داخلی Mika را متصل کنید.</string>
+    <string name="calls_setup_shell">ابتدا دستیار داخلی Nusa را متصل کنید.</string>
     <string name="calls_sim_preferred">سیم‌کارت ترجیحی: %1$s</string>
     <string name="calls_sim_unavailable">سیم‌کارت ترجیحی در دسترس نیست. سیم‌کارت دیگری انتخاب کنید.</string>
     <string name="calls_system_active">تماس سیستمی در جریان است</string>
@@ -110,7 +110,7 @@
     <string name="calls_notification_connected">هوش مصنوعی متصل شد. هر زمان می‌توانید خودتان تماس را بر عهده بگیرید.</string>
     <string name="calls_only_types">فقط انواع تماس انتخاب‌شده</string>
     <string name="calls_pick_types">دست‌کم یک نوع تماس انتخاب کنید</string>
-    <string name="calls_type_note">Mika از دسترس‌پذیری برای تطبیق برچسب و شمارهٔ برنامهٔ تلفن با تماس ورودی استفاده می‌کند. اگر تطبیق ممکن نباشد، خودتان می‌توانید پاسخ دهید.</string>
+    <string name="calls_type_note">Nusa از دسترس‌پذیری برای تطبیق برچسب و شمارهٔ برنامهٔ تلفن با تماس ورودی استفاده می‌کند. اگر تطبیق ممکن نباشد، خودتان می‌توانید پاسخ دهید.</string>
     <string name="calls_type_accessibility">باز کردن تنظیمات دسترس‌پذیری</string>
     <string name="calls_type_takeout">ارسال غذا</string>
     <string name="calls_type_parcel">ارسال بسته</string>
@@ -124,7 +124,7 @@
     <string name="calls_type_business">شرکت‌ها و خدمات مشتریان</string>
     <string name="calls_type_transport">تاکسی و خدمات سفر</string>
     <string name="calls_only_strangers">فقط شماره‌های ذخیره‌نشده</string>
-    <string name="calls_strangers_note">به Mika اجازهٔ خواندن مخاطبان را بدهید. هوش مصنوعی فقط وقتی پاسخ می‌دهد که مطمئن شود شماره ذخیره نشده است. اگر شماره پنهان باشد یا جستجو ناموفق باشد، پاسخ با شماست.</string>
+    <string name="calls_strangers_note">به Nusa اجازهٔ خواندن مخاطبان را بدهید. هوش مصنوعی فقط وقتی پاسخ می‌دهد که مطمئن شود شماره ذخیره نشده است. اگر شماره پنهان باشد یا جستجو ناموفق باشد، پاسخ با شماست.</string>
     <string name="calls_show_dialpad">نمایش صفحهٔ شماره‌گیری</string>
     <string name="calls_hide_dialpad">پنهان کردن صفحهٔ شماره‌گیری</string>
     <string name="calls_delete_digit">حذف</string>
@@ -155,9 +155,9 @@
     <string name="calls_audio_conflict_hint_xiaomi">در گوشی‌های Xiaomi، Redmi و POCO: در تنظیمات برنامه تلفن، ضبط خودکار تماس و دستیار تماس هوش مصنوعی (تماس‌های Xiao Ai) را خاموش کنید.</string>
     <string name="calls_voice_openai_key">کلید API OpenAI</string>
     <string name="calls_audio_check_title">آیا دو طرف صدای هم را شنیدند؟</string>
-    <string name="calls_audio_check_text">در آن تماس هوش مصنوعی، Mika و طرف مقابل صدای هم را شنیدند؟ سابقهٔ تماس نشان می‌دهد چه شنیده شد.</string>
+    <string name="calls_audio_check_text">در آن تماس هوش مصنوعی، Nusa و طرف مقابل صدای هم را شنیدند؟ سابقهٔ تماس نشان می‌دهد چه شنیده شد.</string>
     <string name="calls_audio_check_ok">بله</string>
     <string name="calls_audio_check_bad">نه</string>
     <string name="calls_audio_check_off">پاسخ خودکار خاموش شد. در «%1$s» روش دیگری را امتحان کنید و دوباره روشنش کنید.</string>
-    <string name="calls_audio_check_note">بعد از اولین تماس هوش مصنوعی، Mika یک بار می‌پرسد آیا دو طرف صدای هم را شنیدند؛ اگر نه، پاسخ خودکار خاموش می‌شود.</string>
+    <string name="calls_audio_check_note">بعد از اولین تماس هوش مصنوعی، Nusa یک بار می‌پرسد آیا دو طرف صدای هم را شنیدند؛ اگر نه، پاسخ خودکار خاموش می‌شود.</string>
 </resources>

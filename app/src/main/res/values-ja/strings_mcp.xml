@@ -46,7 +46,7 @@
     <string name="mcp_task_log_via_usb">USB</string>
     <string name="mcp_task_log_via_network">Wi-Fi / VPN</string>
     <string name="mcp_task_log_via_relay">リモートゲートウェイ</string>
-    <string name="mcp_intro">パソコンの AI ツール（Claude Code や Codex など）から、このスマホの Mika に作業を任せて、進み具合や結果を受け取れます。</string>
+    <string name="mcp_intro">パソコンの AI ツール（Claude Code や Codex など）から、このスマホの Nusa に作業を任せて、進み具合や結果を受け取れます。</string>
     <string name="mcp_never_connected">まだパソコンと接続していません</string>
     <string name="mcp_connected">パソコンと接続済み</string>
     <string name="mcp_access_off_sub">「パソコンに許可」の接続方法がすべてオフなので、パソコンからつながりません。どれか 1 つをオンにしてください。</string>

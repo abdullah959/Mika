@@ -7,8 +7,8 @@
     <string name="capsule_arc_open_shortcuts">바로가기 열기</string>
     <string name="capsule_arc_new_chat">새 대화</string>
     <string name="capsule_arc_voice_call">음성 통화</string>
-    <string name="capsule_arc_teach">Mika 가르치기</string>
-    <string name="capsule_arc_open_mika">Mika 열기</string>
+    <string name="capsule_arc_teach">Nusa 가르치기</string>
+    <string name="capsule_arc_open_mika">Nusa 열기</string>
     <string name="capsule_arc_progress">진행 상황 보기 · %1$s</string>
     <string name="capsule_arc_result">결과 보기 · %1$s · %2$s</string>
     <string name="capsule_arc_progress_untitled">진행 상황 보기</string>

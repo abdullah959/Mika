@@ -46,7 +46,7 @@
     <string name="mcp_task_log_via_usb">USB</string>
     <string name="mcp_task_log_via_network">Wi-Fi / VPN</string>
     <string name="mcp_task_log_via_relay">دروازه راه دور</string>
-    <string name="mcp_intro">ابزارهای هوش مصنوعی روی رایانه (مثل Claude Code یا Codex) می‌توانند کارها را به Mika روی این گوشی بسپارند، پیشرفت را ببینند و نتیجه را بگیرند.</string>
+    <string name="mcp_intro">ابزارهای هوش مصنوعی روی رایانه (مثل Claude Code یا Codex) می‌توانند کارها را به Nusa روی این گوشی بسپارند، پیشرفت را ببینند و نتیجه را بگیرند.</string>
     <string name="mcp_never_connected">هنوز رایانه‌ای وصل نشده</string>
     <string name="mcp_connected">رایانه وصل است</string>
     <string name="mcp_access_off_sub">همهٔ روش‌های اتصال در «اجازه به رایانه‌ها» خاموش است و رایانه نمی‌تواند وصل شود. یکی را روشن کنید.</string>

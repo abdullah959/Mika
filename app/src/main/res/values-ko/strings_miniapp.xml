@@ -37,7 +37,7 @@
     <string name="miniapp_ask_mika">Mika에게 묻기</string>
     <string name="miniapp_edit">고치기</string>
     <string name="miniapp_ask_about">"%1$s 관련: "</string>
-    <string name="miniapp_suggestion">Mika 제안: %1$s</string>
+    <string name="miniapp_suggestion">Nusa 제안: %1$s</string>
     <string name="miniapp_suggestion_yes">좋아요</string>
     <string name="miniapp_suggestion_no">괜찮아요</string>
     <string name="miniapp_unavailable">이 미니 앱은 더 이상 없습니다</string>
@@ -93,7 +93,7 @@
     <string name="miniapp_log_empty">아직 변경 기록이 없습니다.</string>
     <string name="miniapp_log_note">최근 변경 100개, 기록은 30일간 보관됩니다.</string>
     <string name="miniapp_log_by_you">나</string>
-    <string name="miniapp_log_by_mika">Mika</string>
+    <string name="miniapp_log_by_mika">Nusa</string>
     <string name="miniapp_log_by_computer">컴퓨터</string>
     <string name="miniapp_log_by_feed">데이터 소스</string>
     <string name="miniapp_log_by_script">스크립트</string>

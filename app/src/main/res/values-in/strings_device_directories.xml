@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="device_dirs_title">Folder perangkat</string>
-    <string name="device_dirs_group">Folder yang bisa dibaca Mika</string>
+    <string name="device_dirs_group">Folder yang bisa dibaca Nusa</string>
     <string name="device_dirs_entry">Folder perangkat</string>
     <string name="device_dirs_add">Tambah folder</string>
     <string name="device_dirs_recursive">Termasuk subfolder</string>
@@ -13,6 +13,6 @@
     <string name="device_dirs_path_invalid">Masukkan folder di penyimpanan bersama, misalnya /sdcard/Download</string>
     <string name="device_dirs_save">Simpan</string>
     <string name="device_dirs_cancel">Batal</string>
-    <string name="device_dirs_footer">Mika bisa membaca folder yang dipilih; yang mengizinkan tulis juga bisa menyimpan teks.</string>
+    <string name="device_dirs_footer">Nusa bisa membaca folder yang dipilih; yang mengizinkan tulis juga bisa menyimpan teks.</string>
     <string name="device_dirs_write_failed">Pengaturan folder tidak dapat disimpan. Mulai ulang aplikasi dan coba lagi.</string>
 </resources>

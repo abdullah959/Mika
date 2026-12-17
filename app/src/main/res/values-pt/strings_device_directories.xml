@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="device_dirs_title">Pastas do dispositivo</string>
-    <string name="device_dirs_group">Pastas que o Mika pode ler</string>
+    <string name="device_dirs_group">Pastas que o Nusa pode ler</string>
     <string name="device_dirs_entry">Pastas do dispositivo</string>
     <string name="device_dirs_add">Adicionar pasta</string>
     <string name="device_dirs_recursive">Inclui subpastas</string>
@@ -13,6 +13,6 @@
     <string name="device_dirs_path_invalid">Digite uma pasta do armazenamento compartilhado, por exemplo /sdcard/Download</string>
     <string name="device_dirs_save">Salvar</string>
     <string name="device_dirs_cancel">Cancelar</string>
-    <string name="device_dirs_footer">O Mika lê as pastas escolhidas e salva texto nas que permitem gravação.</string>
+    <string name="device_dirs_footer">O Nusa lê as pastas escolhidas e salva texto nas que permitem gravação.</string>
     <string name="device_dirs_write_failed">Não foi possível salvar as configurações de pasta. Reinicie o aplicativo e tente novamente.</string>
 </resources>

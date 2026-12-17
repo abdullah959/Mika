@@ -2,7 +2,7 @@
 <resources>
     <string name="language_title">Idioma</string>
     <string name="language_prompt_title">Idioma</string>
-    <string name="language_prompt_hint">Elige el idioma que Mika utilizará para pensar, narrar pasos y responder.</string>
+    <string name="language_prompt_hint">Elige el idioma que Nusa utilizará para pensar, narrar pasos y responder.</string>
     <string name="language_search_hint">Buscar idioma</string>
     <string name="language_prompt_confirm">Confirmar</string>
     <string name="language_prompt_dismiss">Ahora no</string>
@@ -16,7 +16,7 @@
     <string name="settings_advanced">Avanzado</string>
     <string name="settings_sandbox">Archivos y entorno de cómputo</string>
     <string name="settings_developer">Opciones de desarrollador</string>
-    <string name="settings_about">Acerca de Mika</string>
+    <string name="settings_about">Acerca de Nusa</string>
     <string name="pill_unsupported">No compatible</string>
     <string name="pill_available">Listo</string>
     <string name="pill_needs_attention">Requiere atención</string>
@@ -42,13 +42,13 @@
     <string name="settings_pace_follow_global_now">Ritmo general (%1$s)</string>
     <string name="capsule_settings_title">Cápsula flotante</string>
     <string name="capsule_settings_sub">Ve el progreso de las tareas en pantalla mientras usas otras apps</string>
-    <string name="capsule_settings_background">Algunos teléfonos cierran las apps en segundo plano. Si la cápsula desaparece, permite que Mika se ejecute en segundo plano y se inicie automáticamente en los ajustes del sistema de tu teléfono.</string>
+    <string name="capsule_settings_background">Algunos teléfonos cierran las apps en segundo plano. Si la cápsula desaparece, permite que Nusa se ejecute en segundo plano y se inicie automáticamente en los ajustes del sistema de tu teléfono.</string>
     <string name="capsule_mode_off">Desactivada</string>
     <string name="capsule_mode_tasks">Durante las tareas</string>
     <string name="capsule_mode_always">Siempre</string>
     <string name="capsule_mode_off_detail">Solo notificaciones</string>
     <string name="capsule_mode_tasks_detail">Aparece mientras una tarea se ejecuta o espera por ti, y desaparece unos segundos después</string>
-    <string name="capsule_mode_always_detail">Mantiene un icono de Mika en pantalla incluso sin tareas</string>
+    <string name="capsule_mode_always_detail">Mantiene un icono de Nusa en pantalla incluso sin tareas</string>
     <string name="capsule_idle_opacity">Opacidad en reposo</string>
     <string name="capsule_idle_opacity_detail">Tras unos segundos sin tocarla; lo que necesite tu atención permanece totalmente visible</string>
     <string name="capsule_card_size">Tamaño de la tarjeta</string>
@@ -60,7 +60,7 @@
     <string name="loading">Cargando</string>
     <string name="clear">Borrar</string>
     <string name="net_proxy">Proxy de red</string>
-    <string name="net_proxy_hint">Se usa para las llamadas de Mika al modelo (chat, listas de modelos, inicio de sesión con cuenta), las descargas de actualizaciones dentro de la app, el navegador integrado y los comandos de Archivos y entorno de cómputo mientras allí está activado el acceso a la red. Las direcciones de este teléfono o de tu red local (localhost, 192.168.x.x, 10.x.x.x, nombres que terminan en .local) siempre se conectan directamente, así que los modelos locales siguen funcionando. Puede incluir usuario:contraseña@, que se guarda cifrado en este teléfono. Déjalo vacío para una conexión directa.</string>
+    <string name="net_proxy_hint">Se usa para las llamadas de Nusa al modelo (chat, listas de modelos, inicio de sesión con cuenta), las descargas de actualizaciones dentro de la app, el navegador integrado y los comandos de Archivos y entorno de cómputo mientras allí está activado el acceso a la red. Las direcciones de este teléfono o de tu red local (localhost, 192.168.x.x, 10.x.x.x, nombres que terminan en .local) siempre se conectan directamente, así que los modelos locales siguen funcionando. Puede incluir usuario:contraseña@, que se guarda cifrado en este teléfono. Déjalo vacío para una conexión directa.</string>
     <string name="net_proxy_summary">Las solicitudes del modelo, las actualizaciones, el navegador integrado y los comandos del entorno de archivos pasan por este proxy.</string>
     <string name="details">Detalles</string>
     <string name="net_proxy_invalid">Escríbelo como http://host:puerto (también valen socks5, socks5h y https), opcionalmente con usuario:contraseña@ antes del host.</string>
@@ -112,7 +112,7 @@
     <string name="skin_accent_follow">Color de énfasis de la imagen</string>
     <string name="skin_accent_follow_sub">Usa el color principal de la imagen en lugar del color de énfasis de arriba, si lo tiene</string>
     <string name="mcp_servers_title">Servidores MCP</string>
-    <string name="mcp_servers_empty_sub">Añade un servidor MCP externo para que Mika use sus herramientas.</string>
+    <string name="mcp_servers_empty_sub">Añade un servidor MCP externo para que Nusa use sus herramientas.</string>
     <string name="mcp_servers_name">Nombre</string>
     <string name="mcp_servers_url">URL del servidor</string>
     <string name="mcp_servers_token">Token de acceso (opcional)</string>
@@ -133,8 +133,8 @@
     <string name="mcp_servers_signing_in">Esperando el inicio de sesión en el navegador…</string>
     <string name="mcp_servers_sign_in_ok">Sesión iniciada. Usa Guardar y probar para comprobar las herramientas.</string>
     <string name="mcp_servers_sign_in_failed">Error al iniciar sesión: %1$s</string>
-    <string name="mcp_oauth_page_ok">Sesión iniciada. Ya puedes volver a Mika.</string>
-    <string name="mcp_oauth_page_failed">Error al iniciar sesión. Vuelve a Mika e inténtalo de nuevo.</string>
+    <string name="mcp_oauth_page_ok">Sesión iniciada. Ya puedes volver a Nusa.</string>
+    <string name="mcp_oauth_page_failed">Error al iniciar sesión. Vuelve a Nusa e inténtalo de nuevo.</string>
     <string name="mcp_servers_run_failed">Servidores MCP no disponibles: %1$s</string>
     <string name="mcp_servers_status_ok">Disponible · %1$d herramientas</string>
     <string name="mcp_servers_status_fail">Error de conexión: %1$s</string>
@@ -170,7 +170,7 @@
     <string name="mcp_connect_view_tools">Ver herramientas</string>
     <string name="mcp_connect_data_note">Tus solicitudes y datos se envían a este servicio.</string>
     <string name="mcp_connect_package_title">Descarga necesaria</string>
-    <string name="mcp_connect_package_body">Para usar este servidor, Mika descargará y almacenará este paquete en el dispositivo:\n%1$s %2$s\nde %3$s</string>
+    <string name="mcp_connect_package_body">Para usar este servidor, Nusa descargará y almacenará este paquete en el dispositivo:\n%1$s %2$s\nde %3$s</string>
     <string name="mcp_connect_package_confirm">Descargar y conectar</string>
     <string name="mcp_connect_help">Obtener una clave de API</string>
     <string name="mcp_connect_official">Documentación oficial</string>
@@ -184,7 +184,7 @@
     <string name="mcp_clear_token_title">¿Borrar el token de acceso guardado?</string>
     <string name="mcp_clear_token_body">Quita de este teléfono el token de acceso guardado para este servidor. Las próximas solicitudes se conectarán sin token.</string>
     <string name="mcp_manage_edit">Editar detalles</string>
-    <string name="mcp_manage_delete_note">Eliminar quita este servidor y sus credenciales guardadas de Mika. No revoca el acceso que concediste en el sitio oficial del servicio.</string>
+    <string name="mcp_manage_delete_note">Eliminar quita este servidor y sus credenciales guardadas de Nusa. No revoca el acceso que concediste en el sitio oficial del servicio.</string>
     <string name="mcp_custom_headers">Cabeceras de solicitud</string>
     <string name="mcp_custom_header_name">Nombre de cabecera</string>
     <string name="mcp_custom_header_value">Valor de cabecera</string>
@@ -212,7 +212,7 @@
     <string name="settings_search_hint">Buscar ajustes</string>
     <string name="settings_search_empty">No hay ajustes coincidentes</string>
     <string name="settings_splash_skip">Omitir anuncios de inicio</string>
-    <string name="settings_splash_skip_sub">Al abrir tú una app, Mika pulsa «Omitir»</string>
+    <string name="settings_splash_skip_sub">Al abrir tú una app, Nusa pulsa «Omitir»</string>
     <string name="settings_work_group_pocket">En el bolsillo</string>
     <plurals name="settings_memory_count">
         <item quantity="one">%1$d elemento</item>
@@ -237,7 +237,7 @@
     </plurals>
     <string name="settings_keep_run_screens">Guardar capturas de los pasos</string>
     <string name="settings_notif_master">Permitir notificaciones</string>
-    <string name="settings_notif_off_note">Actívalo para que Mika te avise cuando necesite que confirmes o respondas y cuando termine una tarea.</string>
+    <string name="settings_notif_off_note">Actívalo para que Nusa te avise cuando necesite que confirmes o respondas y cuando termine una tarea.</string>
     <string name="settings_task_notifs">Notificaciones de tareas</string>
     <string name="settings_live_task_updates">Actualizaciones de tareas en directo</string>
     <string name="settings_live_task_updates_detail">Elige si quieres mostrar las tareas en curso en la barra de estado</string>

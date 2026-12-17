@@ -39,7 +39,7 @@
     <string name="date_pattern_md">MMM d</string>
     <string name="memory_said_via">شما در %1$s از طریق %2$s گفتید: «%3$s»</string>
     <string name="memory_said">شما در %1$s گفتید: «%2$s»</string>
-    <string name="memory_inferred">برداشت Mika در %1$s به درخواست شما: «%2$s»</string>
+    <string name="memory_inferred">برداشت Nusa در %1$s به درخواست شما: «%2$s»</string>
     <string name="verify_returned">بازگردانده‌شده توسط بررسی</string>
     <string name="skills_hide_full">پنهان کردن متن کامل</string>
     <string name="skills_view_full">مشاهدهٔ متن کامل</string>

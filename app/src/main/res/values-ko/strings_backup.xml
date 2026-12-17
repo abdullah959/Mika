@@ -23,7 +23,7 @@
     <string name="backup_imported_title">백업이 복원되었습니다</string>
     <string name="backup_imported_body">파일 %1$d개를 복원했습니다.</string>
     <string name="backup_after_import_body">Mika를 다시 열고 무선 디버깅을 다시 페어링하고 접근성을 켠 뒤, 마지막으로 백업 ZIP을 삭제하세요.</string>
-    <string name="backup_close_app">Mika 닫기</string>
+    <string name="backup_close_app">Nusa 닫기</string>
     <string name="backup_restart_note">제거하기 전에 먼저 내보내세요. API 키와 채널 계정은 이 설치본에서만 풀 수 있습니다.</string>
     <string name="storage_label">저장 공간 사용량</string>
     <string name="storage_measuring">계산 중…</string>

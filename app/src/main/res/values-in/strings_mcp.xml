@@ -46,7 +46,7 @@
     <string name="mcp_task_log_via_usb">USB</string>
     <string name="mcp_task_log_via_network">Wi-Fi / VPN</string>
     <string name="mcp_task_log_via_relay">Gateway jarak jauh</string>
-    <string name="mcp_intro">Alat AI di komputer (seperti Claude Code atau Codex) bisa memberi tugas ke Mika di ponsel ini, memantau prosesnya, dan menerima hasilnya.</string>
+    <string name="mcp_intro">Alat AI di komputer (seperti Claude Code atau Codex) bisa memberi tugas ke Nusa di ponsel ini, memantau prosesnya, dan menerima hasilnya.</string>
     <string name="mcp_never_connected">Belum ada komputer yang terhubung</string>
     <string name="mcp_connected">Komputer terhubung</string>
     <string name="mcp_access_off_sub">Semua cara koneksi di Izinkan komputer nonaktif, jadi komputer tidak bisa terhubung. Aktifkan salah satunya.</string>
