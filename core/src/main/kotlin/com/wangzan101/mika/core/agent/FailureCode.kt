@@ -22,7 +22,8 @@ sealed interface FailureCode {
     /** 守卫叫停;[code] 是守卫的码(原样显示),[why] 是说明。 */
     data class GuardStop(val code: String, val why: GuardWhy) : FailureCode
 
-    data object ModelAuth : FailureCode
+    /** 鉴权失败:[model] 是请求的模型名,[status] 是 HTTP 状态(不知道为 0),[detail] 是脱敏后的服务端原话。 */
+    data class ModelAuth(val model: String = "", val status: Int = 0, val detail: String = "") : FailureCode
     data object IllegalHeader : FailureCode
     data object QuotaExceeded : FailureCode
     data class TaskBudget(val limit: Long) : FailureCode
@@ -61,7 +62,7 @@ sealed interface FailureCode {
     companion object {
         /** 模型错误对应的失败码。 */
         fun of(e: ModelError): FailureCode = when (e) {
-            is ModelError.Auth -> ModelAuth
+            is ModelError.Auth -> ModelAuth(e.model, e.status, safeServerDetail(e.detail).orEmpty())
             is ModelError.IllegalHeader -> IllegalHeader
             is ModelError.QuotaExceeded -> QuotaExceeded
             is ModelError.TaskBudgetExceeded -> TaskBudget(e.limit)
@@ -128,7 +129,12 @@ object FailureTexts {
         FailureCode.ToolCallAsText -> "模型的工具调用没有被服务端识别,原样作为文字返回了,没能执行。"
         is FailureCode.ModelException -> "模型调用异常:${code.detail}"
         is FailureCode.GuardStop -> "已安全停止(${code.code}):${guardWhy(code.why)}。"
-        FailureCode.ModelAuth -> "模型服务拒绝了请求:API Key 无效或没有权限。请在设置里检查 API Key 是否填写正确、是否有权使用该模型。"
+        is FailureCode.ModelAuth ->
+            if (code.status <= 0 && code.detail.isEmpty()) "模型服务拒绝了请求:API Key 无效或没有权限。请在设置里检查 API Key 是否填写正确、是否有权使用该模型。"
+            else "调用模型「${code.model.ifEmpty { "当前模型" }}」时模型服务拒绝了请求" +
+                (if (code.status > 0) "(HTTP ${code.status}${if (code.detail.isNotEmpty()) ": ${code.detail}" else ""})" else
+                    (if (code.detail.isNotEmpty()) "(${code.detail})" else "")) +
+                "。请到设置里检查 API Key 是否正确、是否有权使用该模型。"
         FailureCode.IllegalHeader -> "API Key 含有无法使用的字符。请在设置 › 模型里只粘贴密钥本身，不要带说明文字、换行或表情。"
         FailureCode.QuotaExceeded -> "模型账户额度已用完,请检查服务商账户的余额或套餐。"
         is FailureCode.TaskBudget -> "已达到本任务 ${code.limit} Token 的预算上限,任务没有完成。"

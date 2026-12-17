@@ -7,6 +7,7 @@ import com.wangzan101.mika.core.model.Author
 import com.wangzan101.mika.core.model.Capabilities
 import com.wangzan101.mika.core.model.ChatModel
 import com.wangzan101.mika.core.model.Message
+import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.ModelReply
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.Role
@@ -506,23 +507,119 @@ class DeskBrainTest {
     fun promiseWithoutStartingIsSentBackOnceAndThenStarted() = runBlocking {
         val model = Scripted(promise, dispatch, listOf(Part.Text("")))
         val ctx = ToolRecorder()
-        LlmBrain(model, "rules", deskTools, judge = Judge("STARTED_NOTHING")).reply("打开它把上面的事做了", ctx)
+        val brain = LlmBrain(model, "rules", deskTools, judge = Judge("STARTED_NOTHING"))
+        brain.reply("打开它把上面的事做了", ctx)
         assertEquals(listOf(DeskTools.DISPATCH), ctx.calls)
         val note = model.seen[1].last()
         assertEquals(Author.Mika, note.author)
         assertEquals(LlmBrain.NOT_STARTED_NOTE, note.text())
         // The fake "started" claim is held back and never shown; no duplicate message.
         assertEquals("", ctx.said.toString())
+        assertEquals(DeskFollowTrace(judgeVerdicts = listOf("STARTED_NOTHING"), sendBacks = 1), brain.lastTrace)
     }
 
-    // Repeated fake "started" claims: held back every time, then a plain failure, never the claim.
+    // Repeated fake "started" claims: held back every time; the harness starts the work itself instead of leaving nothing done.
     @Test
-    fun repeatedFakeDispatchEndsWithPlainFailure() = runBlocking {
+    fun repeatedFakeDispatchHarnessStartsTheWork() = runBlocking {
         val model = Scripted(promise)
         val ctx = ToolRecorder()
-        LlmBrain(model, "rules", deskTools, judge = Judge("STARTED_NOTHING")).reply("打开它把上面的事做了", ctx)
-        assertEquals(emptyList<String>(), ctx.calls)
-        assertEquals(LlmBrain.FAILED_TO_START, ctx.said.toString())
+        val brain = LlmBrain(model, "rules", deskTools, judge = Judge("STARTED_NOTHING"))
+        brain.reply("打开它把上面的事做了", ctx)
+        assertEquals(listOf(DeskTools.DISPATCH), ctx.calls)
+        assertEquals(LlmBrain.WORK_UNDER_WAY, ctx.said.toString())
+        assertEquals(DeskFollowTrace(judgeVerdicts = listOf("STARTED_NOTHING", "STARTED_NOTHING"), sendBacks = 2, fallback = "dispatch"), brain.lastTrace)
+    }
+
+    // A model failure (for example auth) does not leave the user with nothing: the harness searches when search is set up.
+    @Test
+    fun modelFailureFallsBackToWebSearch() = runBlocking {
+        val failing = object : ChatModel {
+            override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 8000, reasoning = false)
+            override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply =
+                throw ModelError.Auth("minimaxai/minimax-m3.1-flash", 403, "blocked")
+        }
+        val ctx = object : ReplyContext {
+            val said = StringBuilder()
+            val calls = mutableListOf<String>()
+            override suspend fun say(delta: String) { said.append(delta) }
+            override suspend fun callTool(name: String, arguments: JsonObject): JsonObject {
+                calls += name
+                return when (name) {
+                    DeskTools.WEB_SEARCH -> buildJsonObject {
+                        put("ok", true)
+                        put("results", kotlinx.serialization.json.buildJsonArray {
+                            add(buildJsonObject {
+                                put("title", "Doha weather")
+                                put("url", "https://wttr.in/Doha")
+                                put("snippet", "Sunny, 22°C")
+                            })
+                        })
+                    }
+                    else -> buildJsonObject { put("status", "started"); put("task_id", "t1") }
+                }
+            }
+        }
+        val tools = deskTools + listOf(
+            ToolSpec(DeskTools.WEB_SEARCH, "search", "{}"),
+            ToolSpec(DeskTools.WEB_FETCH, "fetch", "{}"),
+        )
+        val brain = LlmBrain(failing, "rules", tools)
+        brain.reply("what's the weather today?", ctx)
+        assertEquals(listOf(DeskTools.WEB_SEARCH), ctx.calls)
+        assertTrue(ctx.said.toString().contains("Doha weather") && ctx.said.toString().contains("Sunny, 22°C"))
+        assertEquals("web_search", brain.lastTrace?.fallback)
+        assertEquals("minimaxai/minimax-m3.1-flash", brain.modelName)
+        // The failing model is never hidden as a successful reply: the fallback text was actually spoken.
+        assertTrue(ctx.said.isNotEmpty())
+    }
+
+    // Search not configured: the harness tries web_fetch when the request has a URL, then dispatch_task otherwise.
+    @Test
+    fun modelFailureFallsBackToWebFetchThenDispatch() = runBlocking {
+        val failing = object : ChatModel {
+            override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 8000, reasoning = false)
+            override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply =
+                throw ModelError.Auth("minimaxai/minimax-m3.1-flash", 401, "invalid key")
+        }
+        val ctx = object : ReplyContext {
+            val said = StringBuilder()
+            val calls = mutableListOf<String>()
+            override suspend fun say(delta: String) { said.append(delta) }
+            override suspend fun callTool(name: String, arguments: JsonObject): JsonObject {
+                calls += name
+                return when (name) {
+                    DeskTools.WEB_SEARCH -> buildJsonObject { put("ok", false); put("error", "web_search_not_configured") }
+                    DeskTools.WEB_FETCH -> buildJsonObject { put("ok", true); put("text", "Forecast: sunny and 22°C") }
+                    DeskTools.DISPATCH -> buildJsonObject { put("status", "started"); put("task_id", "t1") }
+                    else -> buildJsonObject { put("status", "ok") }
+                }
+            }
+        }
+        val tools = deskTools + listOf(ToolSpec(DeskTools.WEB_SEARCH, "search", "{}"), ToolSpec(DeskTools.WEB_FETCH, "fetch", "{}"))
+        val brain = LlmBrain(failing, "rules", tools)
+        brain.reply("read https://wttr.in/Doha please", ctx)
+        assertEquals(listOf(DeskTools.WEB_SEARCH, DeskTools.WEB_FETCH), ctx.calls)
+        assertTrue(ctx.said.toString().contains("Forecast: sunny and 22°C"))
+        assertEquals("web_fetch", brain.lastTrace?.fallback)
+
+        val ctx2 = object : ReplyContext {
+            val said = StringBuilder()
+            val calls = mutableListOf<String>()
+            override suspend fun say(delta: String) { said.append(delta) }
+            override suspend fun callTool(name: String, arguments: JsonObject): JsonObject {
+                calls += name
+                return when (name) {
+                    DeskTools.WEB_SEARCH -> buildJsonObject { put("ok", false); put("error", "web_search_not_configured") }
+                    DeskTools.DISPATCH -> buildJsonObject { put("status", "started"); put("task_id", "t2") }
+                    else -> buildJsonObject { put("ok", false) }
+                }
+            }
+        }
+        val brain2 = LlmBrain(failing, "rules", tools)
+        brain2.reply("what's the weather today?", ctx2)
+        assertEquals(listOf(DeskTools.WEB_SEARCH, DeskTools.DISPATCH), ctx2.calls)
+        assertEquals(LlmBrain.WORK_UNDER_WAY, ctx2.said.toString())
+        assertEquals("dispatch", brain2.lastTrace?.fallback)
     }
 
     // A read-only lookup does not count as starting work: a following claim is still sent back.

@@ -3,7 +3,11 @@ package com.wangzan101.mika.core.model
 import com.wangzan101.mika.core.net.ProxyFailure
 
 sealed class ModelError(message: String, cause: Throwable? = null) : Exception(message, cause) {
-    class Auth : ModelError("API Key 无效或没有权限")
+    /**
+     * 服务商拒绝了鉴权(401/403,或 Gemini 的 400 + API_KEY_INVALID)。
+     * [model] 是请求的模型名,[status] 是 HTTP 状态(测试桩等不知道时为 0),[detail] 是服务端报错原话(截短)。
+     */
+    class Auth(val model: String = "", val status: Int = 0, val detail: String = "") : ModelError("API Key 无效或没有权限")
     /**
      * 请求头的值含有 OkHttp 拒绝的字符(换行、其它控制字符、非 ASCII)。在调用 `header()` 之前抛出,
      * 避免构造 Request 时 [IllegalArgumentException] 把进程打掉。消息里不带头的原文,免得把 Key 打进日志。

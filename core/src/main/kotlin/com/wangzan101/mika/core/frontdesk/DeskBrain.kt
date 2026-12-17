@@ -13,7 +13,9 @@ import com.wangzan101.mika.core.model.StreamingChatModel
 import com.wangzan101.mika.core.model.TokenEstimate
 import com.wangzan101.mika.core.model.ToolSpec
 import com.wangzan101.mika.core.model.takeWhole
+import com.wangzan101.mika.core.agent.UserWords
 import com.wangzan101.mika.core.model.usage.ConversationMeter
+import com.wangzan101.mika.core.net.scalar
 import com.wangzan101.mika.core.prompt.Prompts
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -25,8 +27,12 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlin.coroutines.CoroutineContext
@@ -41,6 +47,16 @@ interface ReplyContext {
     /** Emits a tool call to the session's owner and waits for its result; null when it never arrives. */
     suspend fun callTool(name: String, arguments: JsonObject): JsonObject?
 }
+
+/** What the last user reply's follow-through guard saw (for the exported desk log). */
+data class DeskFollowTrace(
+    /** Judge verdicts in order, e.g. STARTED_NOTHING or FINE; an unreadable judgement is ERROR. */
+    val judgeVerdicts: List<String> = emptyList(),
+    /** How many times the reply was sent back to actually start or do the work. */
+    val sendBacks: Int = 0,
+    /** What answered when the harness took over: web_search, web_fetch, dispatch, started or failed; null when not needed. */
+    val fallback: String? = null,
+)
 
 /** The conversational brain: the "think" step of a standard call, and the front desk that talks while tasks run behind it. */
 interface DeskBrain {
@@ -73,8 +89,10 @@ interface DeskBrain {
  * Earlier turns trimmed off the history are folded into one reference note that also trails the history and is
  * likewise [Message.uncached]: it changes as the conversation goes on, without invalidating the cached prefix.
  * When the brain can start work ([DeskTools.DISPATCH] is among [tools]) and a reply to the user ends having called
- * no tool, [judge] checks whether that reply told the user work is under way; if so the brain is sent back once
- * ([NOT_STARTED_NOTE]) to start it or say plainly it has not.
+ * no tool, [judge] checks whether that reply claimed work is under way or refused/excused an actionable request;
+ * if so the brain is sent back up to [MAX_SEND_BACKS] times ([NOT_STARTED_NOTE]) to start it, and if it still does
+ * not, [harnessFallback] does a direct lookup or dispatches the work itself. If the model call itself fails before
+ * anything started, the same fallback answers instead of leaving the user with nothing.
  */
 class LlmBrain(
     private val model: ChatModel,
@@ -94,6 +112,14 @@ class LlmBrain(
     private val history = mutableListOf<Message>()
     private val opening = StringBuilder()
     private val lock = Any()
+
+    /** The model this brain runs on (usually the model id); the prompt tells the model its own name. */
+    val modelName: String get() = model.name
+
+    /** Guard checks, send-backs and harness fallback of the latest user reply; null before the first one. */
+    @Volatile
+    var lastTrace: DeskFollowTrace? = null
+        private set
 
     /**
      * 历史开头被截掉的话折成的行(见 [trim]):最早的 [FOLDED_HEAD_TURNS] 轮固定留在 [foldedHead],之后的按先后进 [foldedTail];
@@ -189,10 +215,19 @@ class LlmBrain(
      * One reply: model rounds until one calls no tool. [userText] is set when the user is the one being answered;
      * then a reply that called no tool at all but told the user work is under way is sent back once to start it.
      * Notes and late results never are: an `[update]` must not start anything on its own.
+     * If the model call itself fails before anything was started, the harness tries a direct read or dispatches
+     * instead of leaving the user with nothing; see [harnessFallback]. Every guard check and fallback is kept in
+     * [lastTrace] for diagnostics and tests.
      */
     private suspend fun run(ctx: ReplyContext, userText: String? = null) {
         var startedWork = false
         var sendBacks = 0
+        val verdicts = mutableListOf<String>()
+        var fallbackSource: String? = null
+        fun recordTrace() {
+            if (userText != null) lastTrace = DeskFollowTrace(verdicts.toList(), sendBacks, fallbackSource)
+        }
+        recordTrace()
         repeat(maxToolRounds) { round ->
             // Hold the reply text until we know it is not a fake "task started" claim:
             // showing it first and then sending the model back is what produced the
@@ -200,23 +235,56 @@ class LlmBrain(
             // and discarded when the model is sent back to actually dispatch.
             val held = StringBuilder()
             val hold = userText != null && canStartWork && !startedWork
-            val reply = complete(ctx, step = round + 1) { delta -> if (hold) held.append(delta) else ctx.say(delta) }
+            val reply = try {
+                complete(ctx, step = round + 1) { delta -> if (hold) held.append(delta) else ctx.say(delta) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // A [update]/late result has no fallback of its own: the caller keeps its usual failure path.
+                if (userText == null) throw e
+                val source = when {
+                    startedWork -> {
+                        sayFallback(ctx, WORK_UNDER_WAY)
+                        "started"
+                    }
+                    else -> harnessFallback(userText, ctx)
+                }
+                if (source != null) {
+                    fallbackSource = source
+                    recordTrace()
+                    return
+                }
+                throw e
+            }
             val calls = reply.filterIsInstance<Part.ToolCall>()
             add(Message(Role.Assistant, reply.filterNot { it is Part.Thinking }.ifEmpty { listOf(Part.Text("")) }, Author.Mika))
             if (calls.isEmpty()) {
                 val said = reply.filterIsInstance<Part.Text>().joinToString("") { it.text }
-                if (userText == null || startedWork || !promisedWithoutStarting(userText, said)) {
+                val verdict = if (userText == null || startedWork || !canStartWork || said.isBlank()) null
+                    else followThroughVerdict(userText, said)
+                if (verdict != null) verdicts += verdict
+                if (userText == null || startedWork || verdict == null || !verdict.startsWith("STARTED_NOTHING")) {
                     if (held.isNotEmpty()) ctx.say(held.toString())
+                    recordTrace()
                     return
                 }
                 // Claimed work is under way but nothing was dispatched: never show that claim.
                 if (sendBacks < MAX_SEND_BACKS) {
                     sendBacks++
+                    recordTrace()
                     addUser(NOT_STARTED_NOTE, Author.Mika)
                     return@repeat
                 }
+                // Even after the send-backs it only made claims: start it here so the user is not left waiting.
+                val source = harnessFallback(userText, ctx)
+                if (source != null) {
+                    fallbackSource = source
+                    recordTrace()
+                    return
+                }
                 ctx.say(FAILED_TO_START)
                 add(Message(Role.Assistant, listOf(Part.Text(FAILED_TO_START)), Author.Mika))
+                recordTrace()
                 return
             }
             if (held.isNotEmpty()) ctx.say(held.toString())
@@ -248,6 +316,88 @@ class LlmBrain(
                 }
             }
         }
+    }
+
+    /**
+     * What the harness itself does when the desk model fails or keeps declining: a quick lookup goes through
+     * web_search when it is configured, then web_fetch for a URL in the request, and otherwise the work is
+     * started with dispatch_task. Returns the source that answered (for [lastTrace]), or null when none could.
+     */
+    private suspend fun harnessFallback(userText: String, ctx: ReplyContext): String? {
+        val names = tools.map { it.name }.toSet()
+        val request = UserWords.saidToDesk(userText).ifBlank { userText.trim() }
+        if (request.isEmpty()) return null
+        if (DeskTools.WEB_SEARCH in names) {
+            val result = fallbackTool(ctx, DeskTools.WEB_SEARCH, buildJsonObject { put("query", request.take(500)) })
+            if (result?.scalar("ok") == "true") {
+                val answer = searchAnswer(request, result)
+                if (answer != null) {
+                    sayFallback(ctx, answer)
+                    return "web_search"
+                }
+            }
+        }
+        val url = URL_PATTERN.find(request)?.value?.trimEnd('.', ',', ';', ')', ']', '"', '\'')
+        if (DeskTools.WEB_FETCH in names && url != null) {
+            val result = fallbackTool(ctx, DeskTools.WEB_FETCH, buildJsonObject { put("url", url) })
+            if (result?.scalar("ok") == "true") {
+                val page = plainText(result["text"]).take(1_500)
+                if (page.isNotBlank()) {
+                    sayFallback(ctx, "From $url:\n$page")
+                    return "web_fetch"
+                }
+            }
+        }
+        if (DeskTools.DISPATCH in names) {
+            val title = request.lineSequence().firstOrNull().orEmpty().trim().take(60).ifBlank { "Task" }
+            val result = fallbackTool(ctx, DeskTools.DISPATCH, buildJsonObject {
+                put("words", request)
+                put("title", title)
+            })
+            val status = result?.scalar("status")
+            if (status in FALLBACK_STARTED) {
+                sayFallback(ctx, WORK_UNDER_WAY)
+                return "dispatch"
+            }
+        }
+        return null
+    }
+
+    private suspend fun fallbackTool(ctx: ReplyContext, name: String, args: JsonObject): JsonObject? = try {
+        ctx.callTool(name, args)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
+    /** A deterministic answer from direct web_search results, for when no model is available to phrase it. */
+    private fun searchAnswer(request: String, result: JsonObject): String? {
+        val hits = (result["results"] as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty()
+        val lines = hits.take(5).mapNotNull { hit ->
+            val title = plainText(hit["title"])
+            val snippet = plainText(hit["snippet"])
+            val url = plainText(hit["url"])
+            when {
+                title.isNotEmpty() && snippet.isNotEmpty() -> "- $title: $snippet" + if (url.isNotEmpty()) " ($url)" else ""
+                snippet.isNotEmpty() -> "- $snippet" + if (url.isNotEmpty()) " ($url)" else ""
+                title.isNotEmpty() -> "- $title" + if (url.isNotEmpty()) " ($url)" else ""
+                url.isNotEmpty() -> "- $url"
+                else -> null
+            }
+        }
+        if (lines.isEmpty()) return null
+        return "Here are the web results for “${request.take(80)}”:\n" + lines.joinToString("\n")
+    }
+
+    private fun plainText(value: JsonElement?): String =
+        ((value as? JsonPrimitive)?.contentOrNull ?: "").lineSequence()
+            .filterNot { line -> val t = line.trim(); t.startsWith("<untrusted") || t == "</untrusted>" }
+            .joinToString(" ").replace(Regex("\\s+"), " ").trim()
+
+    private suspend fun sayFallback(ctx: ReplyContext, text: String) {
+        ctx.say(text)
+        add(Message(Role.Assistant, listOf(Part.Text(text)), Author.Mika))
     }
 
     private suspend fun complete(ctx: ReplyContext, step: Int, say: suspend (String) -> Unit = ctx::say): List<Part> {
@@ -299,12 +449,12 @@ class LlmBrain(
     }
 
     /**
-     * Whether [said], a reply to [userText] that called no tool, tells the user work is being done or about to be
-     * (so nothing will happen unless it is started). Judged on the whole reply by [judge]; a failed judgement keeps
-     * the reply as it is.
+     * Ask the judge whether [said], a reply to [userText] that called no tool, claims work is under way, refuses,
+     * makes an excuse or asks for permission when it could act (STARTED_NOTHING). Returns the normalized verdict
+     * (judge failure: ERROR), or null when there is nothing to judge.
      */
-    private suspend fun promisedWithoutStarting(userText: String, said: String): Boolean {
-        if (!canStartWork || said.isBlank()) return false
+    private suspend fun followThroughVerdict(userText: String, said: String): String? {
+        if (!canStartWork || said.isBlank()) return null
         val input = "<request>\n$userText\n</request>\n<reply>\n$said\n</reply>"
         val verdict = try {
             judge.complete(Prompts.role("desk_follow_through"), listOf(Message(Role.User, listOf(Part.Text(input)), Author.User)), emptyList())
@@ -313,9 +463,9 @@ class LlmBrain(
             throw e
         } catch (e: Exception) {
             log("desk follow-through check skipped: ${e::class.simpleName}: ${e.message}")
-            return false
+            return "ERROR"
         }
-        return verdict.trim().removePrefix("`").uppercase().startsWith("STARTED_NOTHING")
+        return verdict.trim().removePrefix("`").uppercase().lineSequence().firstOrNull().orEmpty().trim().take(60)
     }
 
     /** A background that fails to render only drops this note; the reply itself still goes out. */
@@ -456,16 +606,26 @@ class LlmBrain(
         /** Opens a status note the app hands the brain between user turns. */
         const val UPDATE_PREFIX = "[update] "
 
-        /** Sent back after a reply told the user work is under way but started nothing (see [run]). */
-        /** Shown instead of a repeated fake "started" claim after [MAX_SEND_BACKS] send-backs. */
+        /** Shown instead of a repeated fake "started" claim when even the harness fallback could not start anything. */
         const val FAILED_TO_START = "I have not started that yet — starting it failed. Please try again."
+
+        /** Shown when the harness fallback itself starts the work (or a task was already started before the model failed). */
+        const val WORK_UNDER_WAY = "I've started on it and will tell you when it's done."
+
+        /** Sent back after a reply told the user work is under way but started nothing (see [run]). */
         private const val MAX_SEND_BACKS = 2
         private val STARTS_WORK = setOf(DeskTools.DISPATCH, DeskTools.ADD, DeskTools.ANSWER)
         private val STARTED_STATUSES = setOf("started", "queued", "already_dispatched", "ok")
-        const val NOT_STARTED_NOTE = "[not started] Your reply told the user you are on it, but you called no tool, so " +
-            "nothing has started. Start it now with dispatch_task (or add_to_task for work already running), without " +
-            "repeating what you already said. If it should not be started, tell the user plainly that you have not " +
-            "started it and why."
+
+        /** Statuses that mean the harness fallback's dispatch_task call really started or queued the work. */
+        private val FALLBACK_STARTED = setOf("started", "queued", "already_dispatched", "ok")
+        private val URL_PATTERN = Regex("""https?://[^\s<>"']+""")
+
+        const val NOT_STARTED_NOTE = "[not started] Your reply called no tool, so nothing has started. A clear request " +
+            "needs either a direct read tool now (web_search, web_fetch, memory_search, phone_list_apps, mika_status) " +
+            "or dispatch_task (or add_to_task for work already running), without repeating what you already said. " +
+            "Never refuse, make an excuse, ask permission you don't need, or lean on an old failed task: a finished " +
+            "task is not running, so start a new one. Call the right tool in this reply."
         private const val LATE_RESULT_MARK = " result arrived] "
 
         /** The note a tool result that finished after its turn arrives as. */

@@ -95,6 +95,15 @@ class DeskPromptTest {
         assertFalse(DeskPrompt.phone("goal: x", "policy").contains(INDEX))
     }
 
+    /** 用户问用的是哪个模型时可以照实说:自己用的模型名放进指令,不算内部实现细节。 */
+    @Test fun userPromptNamesItsOwnModelWhenGiven() {
+        val prompt = DeskPrompt.user(spoken = false, toolIndex = INDEX, modelName = "minimaxai/minimax-m3.1-flash")
+        assertTrue(prompt.contains("minimaxai/minimax-m3.1-flash"))
+        assertTrue(prompt.contains("say that name plainly"))
+        assertTrue(prompt.endsWith(INDEX))
+        assertFalse(DeskPrompt.user(spoken = false).contains("You are running on the model"))
+    }
+
     @Test fun theDefaultPersonaAddsNothing() {
         val prompt = DeskPrompt.user(spoken = false)
         assertTrue(prompt.startsWith("You are Nusa"))

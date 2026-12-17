@@ -31,12 +31,12 @@ object ModelHttp {
     fun openAiError(status: Int, retryAfter: String?, body: String, model: String): ModelError =
         ModelAccessErrors.of(status, body, model) ?: reasoningEffortRejected(status, body) ?: when {
             status == 400 && errorCode(body) in Refusal.ERROR_CODES -> ModelError.ContentRefused()
-            status == 401 -> ModelError.Auth()
+            status == 401 -> ModelError.Auth(model, status, ModelAccessErrors.detail(body))
             status == 402 || body.contains("insufficient_quota") -> ModelError.QuotaExceeded()
             status == 429 -> ModelError.RateLimited(HttpSupport.retryAfterMs(retryAfter, body))
             contextTooLong(status, body) -> ModelError.ContextTooLong()
             status == 404 -> ModelError.ModelNotFound(model, ModelAccessErrors.jsonDetail(body))
-            status == 403 -> ModelError.Auth()
+            status == 403 -> ModelError.Auth(model, status, ModelAccessErrors.detail(body))
             else -> fallback(status, body)
         }
 
@@ -129,9 +129,9 @@ object ModelHttp {
         val lower = msg.lowercase()
         ModelAccessErrors.of(status, body, model)?.let { return it }
         return when {
-            status == 401 || status == 403 -> ModelError.Auth()
+            status == 401 || status == 403 -> ModelError.Auth(model, status, ModelAccessErrors.detail(body))
             // 失效的 Key 回的是 400 + API_KEY_INVALID,不是请求本身有问题:按鉴权失败处理,坏 Key 才会被耗尽并换下一把
-            isGeminiInvalidKey(status, body) -> ModelError.Auth()
+            isGeminiInvalidKey(status, body) -> ModelError.Auth(model, status, ModelAccessErrors.detail(body))
             // 这个模型额度为零的 429 上面已认成用不了;其余 429 按可重试限流处理(其限流与额度文案混用,无法可靠区分)
             status == 429 || st == "RESOURCE_EXHAUSTED" -> ModelError.RateLimited(HttpSupport.retryAfterMs(retryAfter, msg))
             status == 404 -> ModelError.ModelNotFound(model, ModelAccessErrors.jsonDetail(body))

@@ -25,7 +25,10 @@ internal fun failureText(code: FailureCode): String = when (code) {
     FailureCode.ToolCallAsText -> tr(R.string.task_fail_tool_call_as_text)
     is FailureCode.ModelException -> tr(R.string.task_fail_model_exception, code.detail)
     is FailureCode.GuardStop -> tr(R.string.task_fail_guard_stop, code.code, guardWhy(code.why))
-    FailureCode.ModelAuth -> tr(R.string.task_fail_auth)
+    is FailureCode.ModelAuth ->
+        if (code.status <= 0 && code.detail.isEmpty()) tr(R.string.task_fail_auth)
+        else tr(R.string.task_fail_auth_detail, code.status, code.detail.ifEmpty { "—" },
+            code.model.ifEmpty { tr(R.string.task_fail_current_model) })
     FailureCode.IllegalHeader -> tr(R.string.task_fail_illegal_header)
     FailureCode.QuotaExceeded -> tr(R.string.task_fail_quota)
     is FailureCode.TaskBudget -> tr(R.string.task_fail_task_budget, code.limit)

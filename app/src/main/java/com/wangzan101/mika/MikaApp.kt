@@ -713,6 +713,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                                 com.wangzan101.mika.core.frontdesk.DeskPrompt.user(
                                     spoken = false, persona = com.wangzan101.mika.frontdesk.deskPersona(app),
                                     toolIndex = com.wangzan101.mika.core.assembly.DeskToolIndex.text,
+                                    modelName = model.name,
                                 ),
                                 com.wangzan101.mika.chat.AnswerLengthStore.get(app, id),
                             ),

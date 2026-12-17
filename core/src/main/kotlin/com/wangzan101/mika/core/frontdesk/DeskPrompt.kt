@@ -24,13 +24,20 @@ object DeskPrompt {
      * ([com.wangzan101.mika.core.assembly.DeskToolIndex]):前台这边按规矩不认识能力,索引每次一样,
      * 提示词缓存不受影响。传空串(或不传)就不带这一段。
      */
-    fun user(spoken: Boolean, persona: DeskPersona = DeskPersona(), toolIndex: String = ""): String {
+    fun user(spoken: Boolean, persona: DeskPersona = DeskPersona(), toolIndex: String = "", modelName: String = ""): String {
         // 称呼落在人格围栏之外,这里自己再清洗一遍,不指望调用方洗过
         val name = PersonaPrompt.nickname(persona.assistant)
+        // 自己用的模型名可以告诉用户(用户问起时);不是内部实现细节,不该让模型吓得拒答
+        val model = modelName.replace(Regex("""[\r\n]+"""), " ").trim().take(120)
+        val modelNote = model.takeIf { it.isNotEmpty() }?.let {
+            "You are running on the model \"$it\". If the user asks which model or AI you are, say that name plainly; " +
+                "your own model name is not an internal detail to hide."
+        }
         val body = listOfNotNull(
             Prompts.fill(Prompts.role("front_desk"), mapOf("assistant" to name)),
             if (name == PersonaPrompt.DEFAULT_NICKNAME) null else Prompts.fill(Prompts.read("persona/renamed.md"), mapOf("assistant" to name)),
             persona.layer,
+            modelNote,
             toolIndex.ifBlank { null },
         ).joinToString("\n\n")
         return if (spoken) LlmBrain.SPOKEN_STYLE + "\n\n" + body else body
