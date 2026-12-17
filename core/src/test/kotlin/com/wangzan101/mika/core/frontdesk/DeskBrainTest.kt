@@ -202,7 +202,7 @@ class DeskBrainTest {
         assertEquals(ContextKind.PriorTurns, ContextBuilder.kindOf(summary))
         val text = summary.text()
         assertTrue(text, text.contains("The user said: 第1句\nMika replied: 回1句\n"))
-        assertTrue(text, text.contains("Mika replied: 回11句\n"))
+        assertTrue(text, text.contains("Nusa replied: 回11句\n"))
         assertFalse(text, text.contains("第12句"))
         assertFalse(text, text.contains("left out"))
         // 历史本身还是从用户开口的一轮起、到这句问话为止
@@ -271,7 +271,7 @@ class DeskBrainTest {
             // 默认预算下省略之后还留着最近截掉的几轮;小窗口里开头几轮就占满了,省略之后可以什么都不剩
             if (window == 0) {
                 assertTrue(lines[gap + 1], lines[gap + 1].startsWith("The user said: "))
-                assertEquals("Mika replied: 回59句", lines.last())
+                assertEquals("Nusa replied: 回59句", lines.last())
             } else assertTrue(lines.drop(gap + 1).firstOrNull()?.startsWith("The user said: ") ?: true)
             // 省略的轮数 = 截掉的 59 轮减去还留着的
             val kept = lines.count { it.startsWith("The user said: ") }
@@ -322,7 +322,7 @@ class DeskBrainTest {
         brain.seed((1..400).map { Turn("第${it}句话说得长一些好占预算", "回${it}句", "desk") })
         brain.reply("嗯", Recorder())
         val lines = ContextBuilder.bodyOf(model.seen.single().last())!!.lines().drop(1)
-        val head = (1..LlmBrain.FOLDED_HEAD_TURNS).flatMap { listOf("The user said: 第${it}句话说得长一些好占预算", "Mika replied: 回${it}句") }
+        val head = (1..LlmBrain.FOLDED_HEAD_TURNS).flatMap { listOf("The user said: 第${it}句话说得长一些好占预算", "Nusa replied: 回${it}句") }
         assertEquals(head, lines.take(head.size))
         assertTrue(lines[head.size], lines[head.size].endsWith("turns in between are left out.)"))
     }
@@ -418,7 +418,7 @@ class DeskBrainTest {
         }
 
         withContext(meter) {
-            LlmBrain(inner, "You are Mika", listOf(tool), background = background).reply("帮我查天气", ctx)
+            LlmBrain(inner, "You are Nusa", listOf(tool), background = background).reply("帮我查天气", ctx)
         }
 
         assertEquals(250L, totals.input)
