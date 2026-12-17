@@ -201,7 +201,7 @@ class DeskBrainTest {
         assertTrue(summary.text(), summary.uncached)
         assertEquals(ContextKind.PriorTurns, ContextBuilder.kindOf(summary))
         val text = summary.text()
-        assertTrue(text, text.contains("The user said: 第1句\nMika replied: 回1句\n"))
+        assertTrue(text, text.contains("The user said: 第1句\nNusa replied: 回1句\n"))
         assertTrue(text, text.contains("Nusa replied: 回11句\n"))
         assertFalse(text, text.contains("第12句"))
         assertFalse(text, text.contains("left out"))
@@ -242,7 +242,7 @@ class DeskBrainTest {
         val summary = messages.last()
         assertTrue(summary.text(), summary.uncached)
         assertEquals(ContextKind.PriorTurns, ContextBuilder.kindOf(summary))
-        assertTrue(summary.text(), ContextBuilder.bodyOf(summary)!!.endsWith("The user said: 把那件事停了\nMika replied: 好了，停了。"))
+        assertTrue(summary.text(), ContextBuilder.bodyOf(summary)!!.endsWith("The user said: 把那件事停了\nNusa replied: 好了，停了。"))
         // 调用和它的结果不进摘要
         for (hidden in listOf(DeskTools.CANCEL, "t9", "status")) assertFalse(hidden, hidden in summary.text())
     }
