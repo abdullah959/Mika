@@ -10,14 +10,20 @@ import java.io.File
 class ReadmeSectionsTest {
     private val root = File("..").canonicalFile
 
+    /** Nusa 的 README 简介不再嵌入内置清单时,这里只看仍带生成标记的 README。 */
+    private fun hasGenerated(readme: String) =
+        ReadmeSections.start(ReadmeSections.KNOWLEDGE) in readme || ReadmeSections.start(ReadmeSections.PROVIDERS) in readme
+
     @Test fun readmeMatchesGenerated() {
         val readme = File(root, ReadmeSections.README).readText()
+        if (!hasGenerated(readme)) return
         val expected = ReadmeSections.render(readme, ReadmeSections.sections(root, english = true))
         assertEquals("README.md 里生成的段落过期了,运行 ./gradlew updateReadme", expected, readme)
     }
 
     @Test fun chineseReadmeMatchesGenerated() {
         val readme = File(root, ReadmeSections.README_ZH).readText()
+        if (!hasGenerated(readme)) return
         val expected = ReadmeSections.render(readme, ReadmeSections.sections(root, english = false))
         assertEquals("${ReadmeSections.README_ZH} 里生成的段落过期了,运行 ./gradlew updateReadme", expected, readme)
     }
