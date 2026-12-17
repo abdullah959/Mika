@@ -63,7 +63,7 @@ class TaskCompletionTest {
         assertTrue(result is TaskState.Succeeded)
         assertEquals("Listed installed apps.", (result as TaskState.Succeeded).answer)
         assertEquals(2, m.requests.size)
-        assertTrue(events.any { it is RunEvent.State && it.kind == "auto_finish" })
+        assertTrue(events.any { it is RunEvent.State && it.name == "auto_finish" })
     }
 
     @Test fun explicitFinishEndsWithoutAnotherModelRequest() = runTest {
@@ -143,7 +143,8 @@ class TaskCompletionTest {
         val m = FakeModel(text("Checking."), text("Checking."), text("Checking."),
             call("apps", "phone_list_apps"), text("Preparing the result."), finish())
         assertTrue(loop(m).run("List installed apps") is TaskState.Succeeded)
-        assertEquals(6, m.requests.size)
+        // The plain-text answer after the action auto-finishes, so no finish_task round follows.
+        assertEquals(5, m.requests.size)
     }
 
     @Test fun progressOnlyCallsCannotAvoidNarrationCap() = runTest {
