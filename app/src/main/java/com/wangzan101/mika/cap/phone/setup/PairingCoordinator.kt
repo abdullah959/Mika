@@ -133,7 +133,7 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
         if (!DeveloperOptionsNavigator.awaitSettingsAfterPairing(service)) return@withContext
         runCatching {
             service.startActivity(Intent(service, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }.onFailure { Log.w(TAG, "could not return to Mika after pairing", it) }
+        }.onFailure { Log.w(TAG, "could not return to Nusa after pairing", it) }
     }
 
     /** 发出 [notice];没人理就隔一阵再弹,次数有上限。 */

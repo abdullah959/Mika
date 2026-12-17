@@ -10,7 +10,7 @@
     <string name="memory_procedures">كيفية التنفيذ</string>
     <string name="memory_fact">حقائق</string>
     <string name="search">بحث</string>
-    <string name="memory_unreadable">تعذّرت قراءة الذاكرة السابقة؛ فتم عزلها ويبدأ Mika من جديد.</string>
+    <string name="memory_unreadable">تعذّرت قراءة الذاكرة السابقة؛ فتم عزلها ويبدأ Nusa من جديد.</string>
     <string name="memory_memory">الذاكرة</string>
     <string name="memory_skills">المهارات</string>
     <string name="memory_empty">لا شيء محفوظ بعد</string>
@@ -34,12 +34,12 @@
     <string name="skill_missing_description">يلزم وصف من سطر واحد</string>
     <string name="skill_missing_section">تلزم خمسة أقسام: المدخل، والخطوات، والمزالق الشائعة، ومعيار الإنجاز، ومتى يجب التوقف وتسليم المهمة</string>
     <string name="skill_too_long">المهارة طويلة جدًا؛ الحد الأقصى 4000 حرف</string>
-    <string name="skill_unknown_tool">تشير إلى أدوات لا يملكها Mika</string>
+    <string name="skill_unknown_tool">تشير إلى أدوات لا يملكها Nusa</string>
     <string name="memory_manual">كتبتها أنت</string>
     <string name="date_pattern_md">MMM d</string>
     <string name="memory_said_via">قلت في %1$s عبر %2$s: «%3$s»</string>
     <string name="memory_said">قلت في %1$s: «%2$s»</string>
-    <string name="memory_inferred">استنتاج Mika في %1$s بطلب منك: «%2$s»</string>
+    <string name="memory_inferred">استنتاج Nusa في %1$s بطلب منك: «%2$s»</string>
     <string name="verify_returned">أعادها التحقق</string>
     <string name="skills_hide_full">إخفاء النص الكامل</string>
     <string name="skills_view_full">عرض النص الكامل</string>

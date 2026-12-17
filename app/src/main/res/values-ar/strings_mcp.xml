@@ -46,7 +46,7 @@
     <string name="mcp_task_log_via_usb">USB</string>
     <string name="mcp_task_log_via_network">Wi-Fi / VPN</string>
     <string name="mcp_task_log_via_relay">البوابة البعيدة</string>
-    <string name="mcp_intro">يمكن لأدوات الذكاء الاصطناعي على الكمبيوتر (مثل Claude Code أو Codex) إسناد المهام إلى Mika على هذا الهاتف ومتابعة التقدّم واستلام النتيجة.</string>
+    <string name="mcp_intro">يمكن لأدوات الذكاء الاصطناعي على الكمبيوتر (مثل Claude Code أو Codex) إسناد المهام إلى Nusa على هذا الهاتف ومتابعة التقدّم واستلام النتيجة.</string>
     <string name="mcp_never_connected">لم يتصل أي كمبيوتر بعد</string>
     <string name="mcp_connected">الكمبيوتر متصل</string>
     <string name="mcp_access_off_sub">كل طرق الاتصال ضمن «السماح لأجهزة الكمبيوتر» متوقفة، لذا لا يمكن لأي كمبيوتر الاتصال. فعّل إحداها.</string>

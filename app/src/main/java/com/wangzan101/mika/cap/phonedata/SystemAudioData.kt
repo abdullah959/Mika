@@ -31,18 +31,18 @@ internal class SystemAudioData(private val context: Context, private val broker:
         val values = ContentValues().apply {
             put(MediaStore.Audio.Media.DISPLAY_NAME, name)
             put(MediaStore.Audio.Media.MIME_TYPE, "audio/wav")
-            put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/Mika")
+            put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/Nusa")
             put(MediaStore.Audio.Media.IS_PENDING, 1)
         }
         val resolver = context.contentResolver
         val uri = resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
-            ?: return@withContext failResult("save_failed", "Could not create the audio file in Music/Mika.").also { fd.close() }
+            ?: return@withContext failResult("save_failed", "Could not create the audio file in Music/Nusa.").also { fd.close() }
         val bytes = ParcelFileDescriptor.AutoCloseInputStream(fd).use { input ->
             resolver.openOutputStream(uri)!!.use { out -> input.copyTo(out) }
         }
         resolver.update(uri, ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }, null, null)
         okResult {
-            put("path", "/storage/emulated/0/${Environment.DIRECTORY_MUSIC}/Mika/$name")
+            put("path", "/storage/emulated/0/${Environment.DIRECTORY_MUSIC}/Nusa/$name")
             put("uri", uri.toString()); put("bytes", bytes); put("seconds", seconds)
             put("source", info.getString("source"))
             if (info.getString("source") == "submix") put("note", "Recorded through the audio mix; the speaker may have been silent while recording.")

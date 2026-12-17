@@ -482,19 +482,19 @@ class McpServerStore(
                 StdioMcpEndpoint.connect(
                     serverId = config.id, command = argv, launcher = launcher, workspace = workspace,
                     environment = environment, timeoutSec = config.timeoutSec,
-                    clientName = "Mika", clientVersion = BuildConfig.VERSION_NAME,
+                    clientName = "Nusa", clientVersion = BuildConfig.VERSION_NAME,
                 ).map { it as McpRpcEndpoint }
             }
             "http-sse" -> LegacySseMcpEndpoint.connect(
                 serverId = config.id, url = config.url, http = http,
                 timeoutSec = config.timeoutSec,
-                clientName = "Mika", clientVersion = BuildConfig.VERSION_NAME,
+                clientName = "Nusa", clientVersion = BuildConfig.VERSION_NAME,
                 headerSource = { authHeaders(config) },
             ).map { it as McpRpcEndpoint }
             else -> HttpMcpEndpoint.connect(
                 serverId = config.id, url = config.url, http = http,
                 timeoutSec = config.timeoutSec,
-                clientName = "Mika", clientVersion = BuildConfig.VERSION_NAME,
+                clientName = "Nusa", clientVersion = BuildConfig.VERSION_NAME,
                 headerSource = { authHeaders(config) },
             ).map { it as McpRpcEndpoint }
         }
@@ -594,7 +594,7 @@ class McpServerStore(
     /** 回调后浏览器里显示的那一页,按界面语言写。 */
     internal fun oauthPage(ok: Boolean): String {
         val text = tr(if (ok) R.string.mcp_oauth_page_ok else R.string.mcp_oauth_page_failed)
-        return "<html><body><h3>Mika</h3><p>$text</p></body></html>"
+        return "<html><body><h3>Nusa</h3><p>$text</p></body></html>"
     }
 
     private fun loadServers(): List<McpServerConfig> = runCatching {
