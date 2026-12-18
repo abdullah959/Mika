@@ -16,7 +16,7 @@ import com.wangzan101.mika.voice.model.VoiceModelEnvironment
 import com.wangzan101.mika.voice.model.VoiceSelections
 
 /**
- * 前台(聊天和通话)用的思考模型:按「通话方式」里选的自定/轻/主模型及其备援链构建。
+ * 通话(AI 电话、实时语音)前台用的思考模型:按「通话方式」里选的自定/轻/主模型及其备援链构建。
  * 选了轻模型但没配时退回主模型(并按开关带上主模型备援链)。主模型都没配或自定模型未配时返回 null。
  * 一律包一层 [RetryingChatModel]:一时的故障先在同一个模型上重试,再换备援,和任务主循环同一套规则;只有一个模型也重试。
  */
@@ -32,6 +32,30 @@ fun deskModel(
     val store = ProviderStore.get(context)
     return resolveDeskModel(store, selections, session, mainOverride, mainEffort, effortCap)
 }
+
+/**
+ * 聊天页前台用的思考模型:总是用主模型(全局主模型或这个对话自己选的主模型)及其备援链,
+ * 不看通话/语音的「思考模型」选择。默认 [ThinkModel.Light] 只影响通话:聊天前台若跟着用轻量模型,
+ * 用户改主模型或换对话模型时聊天里的 Nusa 不会变,还会如实报出轻量模型的名字(2026-12-18 实测)。
+ */
+fun chatDeskModel(
+    context: Context,
+    session: ModelSession = ModelSession.fresh(),
+    mainOverride: ModelChoice? = null,
+    mainEffort: String? = null,
+): ChatModel? {
+    val selections = VoiceModelEnvironment.get(context).catalog.state.value.selections
+    val store = ProviderStore.get(context)
+    return resolveChatDeskModel(store, selections, session, mainOverride, mainEffort)
+}
+
+internal fun resolveChatDeskModel(
+    store: ProviderStore,
+    selections: VoiceSelections,
+    session: ModelSession = ModelSession.fresh(),
+    mainOverride: ModelChoice? = null,
+    mainEffort: String? = null,
+): ChatModel? = resolveDeskModel(store, selections.copy(think = ThinkModel.Main), session, mainOverride, mainEffort)
 
 /**
  * AI 电话的思考档位:对方在线上等着,一句回复想好几秒就冷场了。比 low 慢的档位(含没设档位、走服务商默认的)
