@@ -17,6 +17,7 @@ class BackupAliasRegistryTest {
     /** 有意不进备份的别名 -> 原因。 */
     private val NOT_BACKED_UP = mapOf(
         "mika-call-recordings" to "call-recordings/ 是排除目录（体积大，只服务本机）",
+        "mika-opencode-custom" to "opencode/ 整个目录不进备份（运行时二进制和会话数据太大）；自定义服务商密钥换机后在诊断页重新填写",
     )
 
     private val srcRoot = listOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }

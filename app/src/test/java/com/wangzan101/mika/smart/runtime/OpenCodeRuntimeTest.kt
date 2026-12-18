@@ -7,11 +7,15 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 import java.io.File
 import java.nio.file.Files
 
 class OpenCodeRuntimeTest {
+    @get:Rule val timeoutRule: Timeout = Timeout.seconds(30)
+
     @Test fun lockFileMatchesCompiledConstantsAndLicenseAssetExists() {
         val lock = File("../tools/opencode/opencode.lock")
         assertTrue("lock file missing: ${lock.absolutePath}", lock.isFile)

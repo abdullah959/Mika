@@ -2,6 +2,7 @@ package com.wangzan101.mika.smart.runtime
 
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okio.Buffer
@@ -10,15 +11,26 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.PosixFilePermission
+import java.util.concurrent.TimeUnit
 
 class OpenCodeRuntimeInstallerTest {
+    @get:Rule val timeout: Timeout = Timeout.seconds(30)
+
     private val license = "MIT License\n\nCopyright (c) 2025 opencode\n".toByteArray()
+    // Test HTTP client with an overall call timeout so a stuck MockWebServer exchange fails fast instead of hanging CI.
+    private val testHttp: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(10, TimeUnit.SECONDS)
+        .callTimeout(15, TimeUnit.SECONDS)
+        .build()
 
     private fun installer(
         dirs: OpenCodeDirs,
@@ -29,6 +41,7 @@ class OpenCodeRuntimeInstallerTest {
     ) = OpenCodeRuntimeInstaller(
         dirs = dirs,
         spec = spec,
+        http = { testHttp },
         licenseBytes = { license },
         abis = { listOf("arm64-v8a") },
         networkAllowed = { networkAllowed },

@@ -24,24 +24,57 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 import java.io.BufferedReader
+import java.io.EOFException
 import java.io.InputStreamReader
 import java.io.PipedInputStream
 import java.io.PipedOutputStream
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 class AcpDiagnosticTest {
+    @get:Rule val timeoutRule: Timeout = Timeout.seconds(30)
+
     private class Pipes {
         val clientOut = PipedOutputStream()
         val serverIn = PipedInputStream(clientOut, 1 shl 16)
         val serverOut = PipedOutputStream()
         val clientIn = PipedInputStream(serverOut, 1 shl 16)
-        val serverReader = BufferedReader(InputStreamReader(serverIn, Charsets.UTF_8))
-        fun readRequest(): JsonObject = Json.parseToJsonElement(serverReader.readLine()).jsonObject
+        private val serverReader = BufferedReader(InputStreamReader(serverIn, Charsets.UTF_8))
+
+        /** Bounded read: a silent client fails the test in [timeoutMs] instead of hanging the worker forever. */
+        fun readRequest(timeoutMs: Long = 3_000): JsonObject {
+            val result = CompletableFuture<String>()
+            Thread({
+                try {
+                    val line = serverReader.readLine() ?: throw EOFException("client closed its stdout before replying")
+                    result.complete(line)
+                } catch (t: Throwable) {
+                    result.completeExceptionally(t)
+                }
+            }, "acp-test-read").apply { isDaemon = true; start() }
+            val line = try {
+                result.get(timeoutMs, TimeUnit.MILLISECONDS)
+            } catch (e: TimeoutException) {
+                throw AssertionError("Timed out after $timeoutMs ms waiting for a line from the ACP client")
+            } catch (e: ExecutionException) {
+                throw AssertionError("Reading from ACP client failed: ${e.cause}")
+            }
+            return Json.parseToJsonElement(line).jsonObject
+        }
+
+        @Synchronized
         fun write(text: String) {
             serverOut.write(text.toByteArray(Charsets.UTF_8))
             serverOut.flush()
         }
+
+        @Synchronized
         fun writeSplit(text: String, chunk: Int) {
             val bytes = text.toByteArray(Charsets.UTF_8)
             var i = 0
@@ -52,7 +85,11 @@ class AcpDiagnosticTest {
                 i += n
             }
         }
-        fun closeServerOut() = serverOut.close()
+
+        @Synchronized
+        fun closeServerOut() {
+            runCatching { serverOut.close() }
+        }
     }
 
     @Test fun ndjsonDecoderHandlesSplitChunksCrlfAndOversize() {
@@ -182,13 +219,13 @@ class AcpDiagnosticTest {
         val client = AcpDiagnosticClient(p.clientIn, p.clientOut)
         try {
             p.write("{\"jsonrpc\":\"2.0\",\"id\":\"perm-1\",\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"s1\"}}\n")
-            val permReply = withTimeout(2_000) { while (true) { val line = p.serverReader.readLine() ?: break; return@withTimeout Json.parseToJsonElement(line).jsonObject } ; error("eof") }
+            val permReply = p.readRequest()
             val outcome = permReply["result"]!!.jsonObject["outcome"]!!.jsonObject["outcome"]!!.jsonPrimitive.contentOrNull
             assertEquals("cancelled", outcome)
             assertEquals(1, client.permissionRequests)
 
             p.write("{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"fs/read_text_file\",\"params\":{}}\n")
-            val errReply = withTimeout(2_000) { while (true) { val line = p.serverReader.readLine() ?: break; return@withTimeout Json.parseToJsonElement(line).jsonObject } ; error("eof") }
+            val errReply = p.readRequest()
             assertEquals(-32601, errReply["error"]!!.jsonObject["code"]!!.jsonPrimitive.intOrNull)
             assertEquals(1, client.unsupportedRequests)
         } finally {

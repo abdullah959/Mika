@@ -119,7 +119,7 @@ class BackupEngine(
      * Paths are relative to [filesDir]; `*` matches one directory name. Replace-on-import also leaves these alone.
      */
     private val excludedDirs = listOf(
-        "sandbox", "library-attachments", "voice-models", "call-recordings", "runs/*/screens",
+        "sandbox", "library-attachments", "voice-models", "call-recordings", "runs/*/screens", "opencode",
     )
 
     private fun excluded(dir: File): Boolean {
