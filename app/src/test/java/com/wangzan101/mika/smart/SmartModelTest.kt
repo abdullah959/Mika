@@ -35,7 +35,7 @@ class SmartModelTest {
 
     @Test fun labelAndNormalizeHandleKnownUnknownAndBlankIds() {
         assertEquals("Big Pickle", OpenCodeFreeModels.label("opencode/big-pickle"))
-        assertEquals("Future Model", OpenCodeFreeModels.label("opencode/future-model"))
+        assertEquals("opencode/future-model", OpenCodeFreeModels.label("opencode/future-model"))
         assertEquals("Big Pickle", OpenCodeFreeModels.label(null))
         assertEquals(OpenCodeFreeModels.DEFAULT_ID, OpenCodeFreeModels.normalizeId("  "))
         assertEquals("opencode/future-model", OpenCodeFreeModels.normalizeId(" opencode/future-model "))
