@@ -69,6 +69,7 @@ import com.wangzan101.mika.settings.Prerequisites
 import com.wangzan101.mika.settings.RecommendedTask
 import com.wangzan101.mika.settings.TaskTemplate
 import com.wangzan101.mika.settings.RecommendedTaskStore
+import com.wangzan101.mika.smart.SmartModeStore
 import com.wangzan101.mika.ui.components.ActionSheet
 import com.wangzan101.mika.ui.components.SheetAction
 import com.wangzan101.mika.ui.components.MikaDialog
@@ -166,6 +167,21 @@ fun ChatScreen(
     // Answer length: per-chat choice with a global default, re-read whenever the chat changes.
     var answerLength by remember(ui.conversationId) {
         mutableStateOf(AnswerLengthStore.get(appContext, ui.conversationId))
+    }
+    // Smart mode: persisted toggle above the composer; countdown turns it OFF when the chosen time is up.
+    var smartState by remember { mutableStateOf(SmartModeStore.get(appContext)) }
+    var smartNow by remember { mutableStateOf(System.currentTimeMillis()) }
+    var showSmartSheet by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(smartState.enabled, smartState.activeUntil) {
+        if (!smartState.enabled || smartState.activeUntil == null) return@LaunchedEffect
+        while (true) {
+            val now = System.currentTimeMillis()
+            smartNow = now
+            val next = SmartModeStore.get(appContext, now)
+            if (next != smartState) smartState = next
+            if (!next.enabled || next.activeUntil == null) break
+            delay(1000L)
+        }
     }
     val projects by vm.projects.collectAsState()
     val currentProject = remember(projects, ui.projectId) { ui.projectId?.let { pid -> projects.firstOrNull { it.id == pid } } }
@@ -532,6 +548,7 @@ fun ChatScreen(
                                 onTasks = { showTasks = true },
                                 onCallSettings = openCallSettings,
                                 onExport = { showExport = true }.takeIf { ui.conversationId != null && ui.exchanges.isNotEmpty() },
+                                onSmartMode = { showSmartSheet = true },
                                 bare = true,
                             )
                         }
@@ -613,6 +630,14 @@ fun ChatScreen(
                 answerLength = length
                 AnswerLengthStore.set(appContext, ui.conversationId, length)
             },
+            smartEnabled = smartState.enabled,
+            smartCountdown = smartState.countdown(smartNow),
+            onSmartToggle = {
+                val now = System.currentTimeMillis()
+                SmartModeStore.setEnabled(appContext, !smartState.enabled, now)
+                smartNow = now
+                smartState = SmartModeStore.get(appContext, now)
+            },
             showThinking = true,
             onThinking = { showThinking = true },
         )
@@ -649,6 +674,28 @@ fun ChatScreen(
                 onPick = vm::chooseMainModel,
                 onMore = openSettings,
                 onDismiss = { showMainModel = false },
+            )
+        }
+        if (showSmartSheet) {
+            SmartModeSheet(
+                enabled = smartState.enabled,
+                duration = smartState.duration,
+                countdown = smartState.countdown(smartNow),
+                modelLabel = ui.mainModel.label,
+                onToggle = { on ->
+                    val now = System.currentTimeMillis()
+                    SmartModeStore.setEnabled(appContext, on, now)
+                    smartNow = now
+                    smartState = SmartModeStore.get(appContext, now)
+                },
+                onDuration = { duration ->
+                    val now = System.currentTimeMillis()
+                    SmartModeStore.setDuration(appContext, duration, now)
+                    smartNow = now
+                    smartState = SmartModeStore.get(appContext, now)
+                },
+                onModel = { showSmartSheet = false; showMainModel = true },
+                onDismiss = { showSmartSheet = false },
             )
         }
         if (showThinking) {

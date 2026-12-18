@@ -49,6 +49,8 @@ internal fun ChatMoreMenu(
     onTasks: () -> Unit,
     onCallSettings: () -> Unit,
     onExport: (() -> Unit)? = null,
+    /** Opens the Smart mode sheet (toggle, active duration, model). */
+    onSmartMode: (() -> Unit)? = null,
     /** 放在顶栏共用的玻璃块里:只画图标,不自带底。 */
     bare: Boolean = false,
 ) {
@@ -70,6 +72,7 @@ internal fun ChatMoreMenu(
         DropdownMenu(open, { open = false }, shape = TopBarShape) {
             MenuRow(R.string.voicecall_records, MikaIcons.Clock, "chat-menu-records") { open = false; onRecords() }
             MenuRow(R.string.chat_menu_tasks, MikaIcons.ListChecks, "chat-menu-tasks") { open = false; onTasks() }
+            onSmartMode?.let { smart -> MenuRow(R.string.smart_mode_title, MikaIcons.Spark, "chat-menu-smart") { open = false; smart() } }
             MenuRow(R.string.voicecall_settings, MikaIcons.Wave, "chat-menu-call-settings") { open = false; onCallSettings() }
             onExport?.let { export -> MenuRow(R.string.export_conversation, MikaIcons.Share, "chat-menu-export") { open = false; export() } }
         }

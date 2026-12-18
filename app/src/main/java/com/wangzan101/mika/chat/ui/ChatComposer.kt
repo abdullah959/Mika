@@ -151,6 +151,10 @@ internal fun Composer(
     answerLength: AnswerLength = AnswerLength.DEFAULT,
     /** Null hides the control (surfaces without a per-chat length choice). */
     onAnswerLength: ((AnswerLength) -> Unit)? = null,
+    /** Smart mode pill above the input bar; null hides it. */
+    smartEnabled: Boolean = false,
+    smartCountdown: String? = null,
+    onSmartToggle: (() -> Unit)? = null,
     /** Opt in to the thinking-effort pill next to Short / Medium / Long; still gated by [thinkingPillVisible]. */
     showThinking: Boolean = false,
     /** Opens the thinking-effort picker for this chat. */
@@ -242,13 +246,16 @@ internal fun Composer(
                     }
                 }
             }
-            if (onAnswerLength != null || thinkingPillVisible(showThinking, mainModel)) {
+            if (onAnswerLength != null || thinkingPillVisible(showThinking, mainModel) || onSmartToggle != null) {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     onAnswerLength?.let { AnswerLengthControl(answerLength, it) }
+                    onSmartToggle?.let { toggle ->
+                        SmartModePill(smartEnabled, smartCountdown, toggle, Modifier.weight(1f, fill = false))
+                    }
                     if (thinkingPillVisible(showThinking, mainModel)) {
                         // weight(fill = false): on narrow screens / large fonts the pill ellipsises
                         // instead of pushing the answer-length control off the edge.

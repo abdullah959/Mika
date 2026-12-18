@@ -61,6 +61,25 @@
     <string name="chat_new">New chat</string>
     <string name="chat_expand_steps">Show steps</string>
     <string name="chat_view_process">See how it went</string>
+    <!-- Smart mode button and sheet (OpenCode engine is wired in a later step; English-only like answer length). -->
+    <string name="smart_mode_title" translatable="false">Smart mode</string>
+    <string name="smart_mode_toggle_label" translatable="false">Smart mode</string>
+    <string name="smart_mode_button_description" translatable="false">Toggle Smart mode</string>
+    <string name="smart_mode_pill_off" translatable="false">Smart · Off</string>
+    <string name="smart_mode_pill_on" translatable="false">Smart · %1$s</string>
+    <string name="smart_mode_pill_until_off" translatable="false">Smart · On</string>
+    <string name="smart_mode_note" translatable="false">Uses OpenCode for Plan and Code work. Off keeps Nusa native and fast; chat and phone tasks stay on Nusa either way.</string>
+    <string name="smart_mode_duration_title" translatable="false">Keep active for</string>
+    <string name="smart_mode_duration_5" translatable="false">5 minutes</string>
+    <string name="smart_mode_duration_10" translatable="false">10 minutes</string>
+    <string name="smart_mode_duration_15" translatable="false">15 minutes</string>
+    <string name="smart_mode_duration_30" translatable="false">30 minutes</string>
+    <string name="smart_mode_duration_until_off" translatable="false">Until I turn it off</string>
+    <string name="smart_mode_model_title" translatable="false">Model</string>
+    <string name="smart_mode_model_note" translatable="false">Same main model as this chat; changing it here updates both</string>
+    <string name="smart_mode_model_none" translatable="false">Not selected</string>
+    <string name="smart_mode_active" translatable="false">Active · %1$s</string>
+    <string name="smart_mode_active_until_off" translatable="false">Active</string>
     <!-- Answer length + final duration. English-only initial strings with translatable="false" pending localization. -->
     <string name="chat_answer_length_short" translatable="false">Short</string>
     <string name="chat_answer_length_medium" translatable="false">Medium</string>
