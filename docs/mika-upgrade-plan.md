@@ -292,6 +292,45 @@ and phone-control tasks route to the native harness. Toggle state is
 visible in the chat bar, session survives toggling, and Smart ON shows
 runtime status + elapsed timer.
 
+### Smart mode lifecycle and auto-sleep (Abdullah, 2026-12-18)
+
+Agreed additions from Abdullah's discussion (2026-12-18):
+
+1. **Auto-sleep:** even while Smart mode is ON, if there is no Smart work
+   for a short idle window (default 5–10 minutes, tunable), the OpenCode
+   runtime and sandbox go to sleep on their own to save battery and RAM;
+   the next Smart task wakes them automatically. Chat/native tasks must
+   never start or keep the runtime awake.
+2. **Active-duration option:** a visible setting for how long Smart mode
+   stays active after it is turned on / after the last Smart task, e.g.
+   **5 / 10 / 15 / 30 minutes / until I turn it off**, with a clear
+   countdown or status in the chat bar. When the chosen time runs out,
+   Smart mode auto-turns OFF cleanly (or asks if a task is still
+   running) instead of staying silently on forever. Default stays short
+   (10 minutes) so a forgotten toggle cannot drain the battery.
+3. **Honest startup state:** first Smart start shows an "engine
+   starting…" progress card with a spinner/timeout instead of looking
+   frozen; a failed/timed-out start reports the reason with retry/stop
+   actions.
+4. **One brain, two engines:** Chat always stays on Nusa's native front
+   desk. With Smart ON, Plan/Code work runs on OpenCode and phone
+   actions go through the Nusa tool bridge (native harness fallback
+   until the MCP bridge exists); with Smart OFF nothing OpenCode-related
+   runs. Never let two loops work the same request at once.
+5. **One source of model config:** Nusa's provider/model/key settings
+   feed Smart mode's OpenCode config at launch (no second model setup
+   inside OpenCode); secrets stay keystore-backed and are never logged.
+6. **Clean OFF:** turning Smart off or reaching the time limit must
+   actually stop/put to sleep the proot/OpenCode process, background
+   service and wakelock (not only flip the UI toggle).
+7. **Session durability:** OpenCode session data lives outside the
+   runtime version directory so toggling Smart mode, runtime updates or
+   app restarts preserve the session and allow resume.
+8. **Measure before claiming speed:** prototype proof must record
+   startup time, wake-from-sleep time, idle RAM and battery impact, plus
+   how long phone-tool bridge calls take; accept/reject thresholds are
+   set from those measurements, not guessed.
+
 ## Abdullah feedback 2026-12-13 (after latest Mika update)
 
 - Biggest loop problem seems fixed upstream: work no longer stops.
