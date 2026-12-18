@@ -73,6 +73,61 @@ object ProcRunner {
         addAll(command)
     }
 
+    /**
+     * OpenCode-specific PRoot argv. It deliberately does NOT bind `/root` (host `files/sandbox/home`),
+     * skills, or the MCP cache: OpenCode may see only the chosen workspace, its read-only runtime at
+     * `/opt/nusa/opencode`, and its own config/data/cache directories. `/sdcard` is never bound.
+     * [timeoutSec] 0 means no launcher timeout (long-lived ACP process).
+     */
+    fun openCodeArgv(
+        dirs: SandboxDirs, workspace: File, runtimeDir: File, configDir: File, dataDir: File, cacheDir: File,
+        cwd: String = "", timeoutSec: Int = 0, network: Boolean, command: List<String>,
+        devices: List<String> = ProotDevices.bindArgs(),
+        maxFileMb: Long = SANDBOX_WORKSPACE_MAX_BYTES shr 20,
+    ): List<String> = buildList {
+        add(dirs.lib("libmikarun.so").path)
+        if (timeoutSec > 0) addAll(listOf("--timeout", timeoutSec.toString()))
+        addAll(listOf("--net", if (network) "on" else "off"))
+        addAll(listOf("--max-file-mb", maxFileMb.toString()))
+        add("--")
+        add(dirs.lib("libproot.so").path)
+        addAll(listOf("--kill-on-exit", "--link2symlink", "-0", "-r", dirs.rootfs.path))
+        // Only the narrow OpenCode jail: device nodes and the four explicit host dirs below.
+        // Host /proc, /sys, fake proc stand-ins, /root (home), skills and mcp-cache are NOT bound.
+        addAll(devices)
+        addAll(
+            listOf(
+                "-b", "${workspace.path}:${SandboxPaths.WORKSPACE}",
+                "-b", "${runtimeDir.path}:${com.wangzan101.mika.smart.runtime.OpenCodeRuntimeLock.GUEST_DIR}",
+                "-b", "${configDir.path}:/root/.config/opencode",
+                "-b", "${dataDir.path}:/root/.local/share/opencode",
+                "-b", "${cacheDir.path}:/root/.cache/opencode",
+                "-w", if (cwd.isEmpty()) SandboxPaths.WORKSPACE else "${SandboxPaths.WORKSPACE}/$cwd",
+            ),
+        )
+        addAll(command)
+    }
+
+    /**
+     * Minimal env for the OpenCode process: same allowlist as normal sandbox commands minus the phone
+     * bridge (no MIKA_BRIDGE/MIKA_TOKEN), plus XDG base directories for OpenCode's mounted config/data/cache.
+     * Secrets are passed only through [extra] and never in argv.
+     */
+    fun openCodeEnv(
+        dirs: SandboxDirs,
+        proxy: String = "",
+        extra: Map<String, String> = emptyMap(),
+    ): Map<String, String> {
+        val env = env(dirs, bridgeName = null, token = null, conversationId = "", proxy = proxy, pty = false, extra = extra)
+        return LinkedHashMap(env).apply {
+            remove("MIKA_CONVERSATION")
+            put("HOME", "/root")
+            put("XDG_CONFIG_HOME", "/root/.config")
+            put("XDG_DATA_HOME", "/root/.local/share")
+            put("XDG_CACHE_HOME", "/root/.cache")
+        }
+    }
+
     /** 环境先清空,只给这些;桥没开时不给 MIKA_BRIDGE / MIKA_TOKEN。[pty] 时给终端用的 TERM 和空历史文件。 */
     fun env(
         dirs: SandboxDirs, bridgeName: String?, token: String?, conversationId: String,

@@ -274,6 +274,83 @@ class AndroidSandbox internal constructor(
         }
     }
 
+    /**
+     * Starts the pinned OpenCode binary (usually `opencode acp`) in the Alpine/PRoot sandbox.
+     *
+     * Compared with [openProcess], this launcher keeps the OpenCode jail narrow: only the chosen
+     * workspace, the read-only runtime at `/opt/nusa/opencode`, and OpenCode's own config/data/cache
+     * are bound. Host home, skills, mcp-cache and `/sdcard` are NOT bound. It has no 1-hour timeout
+     * by default (`timeoutSec = 0`), holds a tree lease for its whole lifetime so reset/workspace
+     * deletion stops it, and keeps stdin/stdout/stderr separate for ACP + bounded redacted stderr.
+     */
+    suspend fun openOpenCode(
+        workspace: String,
+        cwd: String? = null,
+        runtimeDir: File,
+        configDir: File,
+        dataDir: File,
+        cacheDir: File,
+        command: List<String>,
+        environment: Map<String, String> = emptyMap(),
+        timeoutSec: Int = 0,
+    ): OpenCodeProcess {
+        val ready = status() as? SandboxStatus.Ready
+            ?: throw SandboxError("sandbox_not_ready", "The Alpine sandbox is not ready yet.", recoverable = true)
+        if (!runtimeDir.isDirectory) {
+            throw SandboxError("opencode_runtime_missing", "OpenCode runtime is not installed. Run Install / verify runtime first.", recoverable = true)
+        }
+        val binary = File(runtimeDir, "opencode")
+        if (!binary.isFile || !binary.canExecute()) {
+            throw SandboxError("opencode_runtime_broken", "OpenCode runtime binary is missing or not executable. Reinstall the runtime.", recoverable = true)
+        }
+        val rel = cwd?.takeIf { it.isNotEmpty() }?.let { c ->
+            val n = SandboxPaths.normalize(c)?.takeIf(SandboxPaths::isWritable)
+                ?: throw SandboxError("path_outside_workspace", "cwd must be a directory inside /workspace.", recoverable = true)
+            n.removePrefix(SandboxPaths.WORKSPACE).trimStart('/')
+        }.orEmpty()
+        val network = ready.network
+        prepare()
+        val started = java.util.concurrent.atomic.AtomicReference<Process?>(null)
+        val lease = tree.lease(onRevoke = { started.get()?.let(::stopNow) })
+        try {
+            val process = tree.shared {
+                val ws = withContext(Dispatchers.IO) {
+                    dir(workspace).also {
+                        it.mkdirs()
+                        configDir.mkdirs()
+                        dataDir.mkdirs()
+                        cacheDir.mkdirs()
+                        dirs.tmp.mkdirs()
+                        rel.takeIf { c -> c.isNotEmpty() }?.let { c -> runCatching { files.mkdirs(it, c) } }
+                        // Mount points inside the Alpine rootfs (created through the gate, never following symlinks).
+                        for (mount in OPEN_CODE_GUEST_MOUNTS) files.mkdirs(dirs.rootfs, mount)
+                        if (network) writeResolvConf()
+                    }
+                }
+                val extraEnv = LinkedHashMap<String, String>().apply { putAll(environment) }
+                val cmd = ProcRunner.openCodeArgv(
+                    dirs = dirs, workspace = ws, runtimeDir = runtimeDir, configDir = configDir, dataDir = dataDir, cacheDir = cacheDir,
+                    cwd = rel, timeoutSec = timeoutSec, network = network, command = command,
+                    maxFileMb = maxFileMb(),
+                )
+                val env = ProcRunner.openCodeEnv(dirs, if (network) proxy() else "", extra = extraEnv)
+                val p = withContext(launcherThread + NonCancellable) {
+                    sandboxProcess(cmd, env, mergeStderr = false).start().also(started::set)
+                }
+                if (lease.revoked) {
+                    stopNow(p)
+                    throw SandboxError("sandbox_busy", "The sandbox is being reset; try again later.", recoverable = true)
+                }
+                p
+            }
+            return OpenCodeProcessHandle(process, lease)
+        } catch (e: Throwable) {
+            started.get()?.let(::stopNow)
+            lease.close()
+            throw e
+        }
+    }
+
     suspend fun openShell(key: WorkspaceKey, cols: Int = 80, rows: Int = 24): SandboxShell = openShell(key.wire, cols, rows)
 
     /**
@@ -516,6 +593,14 @@ class AndroidSandbox internal constructor(
     internal companion object {
         private val OUT_NAME = Regex("^out-(\\d+)\\.txt$")
 
+        /** Guest mount points for the OpenCode jail; created inside rootfs before PRoot binds them. */
+        private val OPEN_CODE_GUEST_MOUNTS = listOf(
+            "opt/nusa/opencode",
+            "root/.config/opencode",
+            "root/.local/share/opencode",
+            "root/.cache/opencode",
+        )
+
         private fun versionOf(context: Context): String =
             runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
 
@@ -617,6 +702,37 @@ private fun stopNow(p: Process) {
     if (!p.waitFor(DESTROY_GRACE_MS, TimeUnit.MILLISECONDS)) {
         p.destroyForcibly()
         p.waitFor(DESTROY_GRACE_MS, TimeUnit.MILLISECONDS)
+    }
+}
+
+/** [AndroidSandbox.openOpenCode] 的长驻进程:关闭/SIGTERM 启动器清掉整棵树,并交还租约。 */
+private class OpenCodeProcessHandle(
+    private val process: Process,
+    private val lease: com.wangzan101.mika.core.workspace.SandboxTree.Lease,
+) : OpenCodeProcess {
+    override val stdin: java.io.OutputStream get() = process.outputStream
+    override val stdout: java.io.InputStream get() = process.inputStream
+    override val stderr: java.io.InputStream get() = process.errorStream
+
+    override fun awaitExit(timeoutMs: Long): Int? =
+        if (process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)) process.exitValue() else null
+
+    override fun close() {
+        // 进程树退干净了才交还租约:还在写工作区的进程不该和重置撞上
+        runCatching { process.outputStream.close() }
+        runCatching { process.destroy() }
+        reapAsync(process, "mika-opencode-stdio-reaper") { lease.close() }
+        runCatching { process.inputStream.close() }
+        runCatching { process.errorStream.close() }
+    }
+
+    /** Diagnostic kill -9 test: SIGKILL the launcher/process tree, wait for exit, release resources. */
+    override fun killForcibly(): Int? {
+        runCatching { process.outputStream.close() }
+        process.destroyForcibly()
+        val code = awaitExit(3_000)
+        close()
+        return code
     }
 }
 

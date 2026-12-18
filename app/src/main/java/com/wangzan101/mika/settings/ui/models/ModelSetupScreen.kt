@@ -65,6 +65,7 @@ import com.wangzan101.mika.settings.ui.JevSettingsScreen
 import com.wangzan101.mika.settings.ui.UsageAllowanceCard
 import com.wangzan101.mika.smart.OpenCodeFreeModels
 import com.wangzan101.mika.smart.SmartModelStore
+import com.wangzan101.mika.smart.diag.OpenCodeDiagScreen
 import com.wangzan101.mika.settings.ui.UsageCopy
 import com.wangzan101.mika.setup.ui.Onboarding
 import com.wangzan101.mika.setup.ui.OnboardingStep
@@ -141,6 +142,8 @@ fun ModelSetupScreen(
     var advancedOpen by rememberSaveable { mutableStateOf(false) }
     // Settings › Model › OpenCode models picker (shares SmartModelStore with Smart mode).
     var openCodeModelsOpen by rememberSaveable { mutableStateOf(false) }
+    // WP2: Settings › Model › OpenCode models › OpenCode engine diagnostics.
+    var openCodeDiagnosticsOpen by rememberSaveable { mutableStateOf(false) }
     var openCodeModelId by remember { mutableStateOf(OpenCodeFreeModels.normalizeId(SmartModelStore.get(context).openCodeModelId)) }
     // 账号登录的面板:在添加表单和服务商详情里都能打开,登录中关掉也不打断登录
     var signInSheet by rememberSaveable { mutableStateOf<SignInKind?>(null) }
@@ -203,6 +206,7 @@ fun ModelSetupScreen(
         fallbacksOpen -> ModelSubPage.Fallbacks
         role != null -> ModelSubPage.RolePick(role)
         advancedOpen -> ModelSubPage.Advanced
+        openCodeDiagnosticsOpen -> ModelSubPage.OpenCodeDiagnostics
         openCodeModelsOpen -> ModelSubPage.OpenCodeModels
         else -> ModelSubPage.Main
     }
@@ -284,7 +288,12 @@ fun ModelSetupScreen(
                     openCodeModelsOpen = false
                 },
                 onBack = { openCodeModelsOpen = false },
+                onOpenDiagnostics = { openCodeDiagnosticsOpen = true },
             )
+        }
+        is ModelSubPage.OpenCodeDiagnostics -> {
+            BackHandler { openCodeDiagnosticsOpen = false }
+            OpenCodeDiagScreen(onBack = { openCodeDiagnosticsOpen = false })
         }
         is ModelSubPage.Fallbacks -> {
             BackHandler { fallbacksOpen = false }
@@ -413,6 +422,8 @@ private sealed class ModelSubPage(val depth: Int) {
     data object Advanced : ModelSubPage(1)
     /** 「OpenCode models」: Settings › Model 里的 OpenCode 免费模型选择页。 */
     data object OpenCodeModels : ModelSubPage(1)
+    /** 「OpenCode engine diagnostics」: WP1/WP2 安装、ACP 握手、提示词与 Gate A/B 报告。 */
+    data object OpenCodeDiagnostics : ModelSubPage(2)
     data object Decision : ModelSubPage(2)
     data object Providers : ModelSubPage(1)
     data object Groups : ModelSubPage(2)
