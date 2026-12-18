@@ -48,7 +48,7 @@ interface ReplyContext {
     suspend fun callTool(name: String, arguments: JsonObject): JsonObject?
 }
 
-/** What the last user reply's follow-through guard saw (for the exported desk log). */
+/** What the last user reply's follow-through guard saw (for diagnostics and tests). */
 data class DeskFollowTrace(
     /** Judge verdicts in order, e.g. STARTED_NOTHING or FINE; an unreadable judgement is ERROR. */
     val judgeVerdicts: List<String> = emptyList(),

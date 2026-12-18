@@ -527,13 +527,17 @@ class DeskBrainTest {
         brain.reply("打开它把上面的事做了", ctx)
         assertEquals(listOf(DeskTools.DISPATCH), ctx.calls)
         assertEquals(LlmBrain.WORK_UNDER_WAY, ctx.said.toString())
-        assertEquals(DeskFollowTrace(judgeVerdicts = listOf("STARTED_NOTHING", "STARTED_NOTHING"), sendBacks = 2, fallback = "dispatch"), brain.lastTrace)
+        assertEquals(
+            DeskFollowTrace(judgeVerdicts = listOf("STARTED_NOTHING", "STARTED_NOTHING", "STARTED_NOTHING"), sendBacks = 2, fallback = "dispatch"),
+            brain.lastTrace,
+        )
     }
 
     // A model failure (for example auth) does not leave the user with nothing: the harness searches when search is set up.
     @Test
     fun modelFailureFallsBackToWebSearch() = runBlocking {
         val failing = object : ChatModel {
+            override val name: String get() = "minimaxai/minimax-m3.1-flash"
             override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 8000, reasoning = false)
             override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply =
                 throw ModelError.Auth("minimaxai/minimax-m3.1-flash", 403, "blocked")
@@ -577,6 +581,7 @@ class DeskBrainTest {
     @Test
     fun modelFailureFallsBackToWebFetchThenDispatch() = runBlocking {
         val failing = object : ChatModel {
+            override val name: String get() = "minimaxai/minimax-m3.1-flash"
             override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 8000, reasoning = false)
             override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply =
                 throw ModelError.Auth("minimaxai/minimax-m3.1-flash", 401, "invalid key")
