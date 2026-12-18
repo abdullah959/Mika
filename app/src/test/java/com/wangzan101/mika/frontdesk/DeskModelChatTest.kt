@@ -13,6 +13,7 @@ import com.wangzan101.mika.settings.AesGcmKeyCipher
 import com.wangzan101.mika.settings.ModelChoice
 import com.wangzan101.mika.settings.ProviderConfig
 import com.wangzan101.mika.settings.ProviderStore
+import com.wangzan101.mika.settings.connect
 import com.wangzan101.mika.settings.ensureConfigId
 import com.wangzan101.mika.voice.model.VoiceSelections
 import org.junit.Assert.assertEquals
