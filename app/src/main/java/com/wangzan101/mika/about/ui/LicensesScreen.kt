@@ -78,6 +78,7 @@ object Licenses {
         Entry("Haze", "Apache-2.0", tr(R.string.licenses_note_haze, "1.2.2", "https://github.com/chrisbanes/haze")),
         Entry("xterm.js", "MIT", tr(R.string.licenses_note_xterm, "5.5.0", "@xterm/addon-fit 0.10.0", "https://github.com/xtermjs/xterm.js")),
         Entry("Shizuku API", "Apache-2.0", tr(R.string.licenses_note_shizuku, "13.1.5", "https://github.com/RikkaApps/Shizuku-API")),
+        Entry("OpenCode", "MIT", tr(R.string.licenses_note_version, "2.6.3", "https://github.com/anomalyco/opencode")),
         Entry("MCP 服务品牌 logo（mcp/mcp-logos.json）", "CC0 1.0", tr(R.string.licenses_note_mcp_logos)),
         Entry("MCP 服务品牌 logo 补充集（mcp/mcp-logos.json）", "MIT", tr(R.string.licenses_note_lobe, "1.106.0",
             "Copyright (c) 2023 LobeHub. https://github.com/lobehub/lobe-icons")),

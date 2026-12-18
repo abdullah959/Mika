@@ -1,0 +1,191 @@
+package com.wangzan101.mika.smart.runtime
+
+import com.wangzan101.mika.settings.KeyCipher
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+
+class OpenCodeRuntimeTest {
+    @Test fun lockFileMatchesCompiledConstantsAndLicenseAssetExists() {
+        val lock = File("../tools/opencode/opencode.lock")
+        assertTrue("lock file missing: ${lock.absolutePath}", lock.isFile)
+        assertEquals(emptyList<String>(), OpenCodeRuntimeLock.lockMismatches(lock.readText()))
+        assertEquals("2.6.3", OpenCodeRuntimeLock.VERSION)
+        assertEquals(125_219_281L, OpenCodeRuntimeLock.ARCHIVE_BYTES)
+        assertEquals("9cf11e5264e9343f179873923b753f2e1683a57d56a876c3eca96143e597b6c6", OpenCodeRuntimeLock.SHA256)
+        assertEquals("1fe691f1931a192a4fdbddaa0c3265170e5f5712e334c7e5eb88515478fdee4f", OpenCodeRuntimeLock.BINARY_SHA256)
+        assertEquals("/lib/ld-musl-aarch64.so.1", OpenCodeRuntimeLock.ELF_INTERPRETER)
+        val asset = File("src/main/assets/opencode/LICENSE")
+        val repoLicense = File("../tools/opencode/LICENSE")
+        assertTrue(asset.isFile)
+        assertTrue(repoLicense.isFile)
+        assertTrue(asset.readText().startsWith("MIT License"))
+        assertTrue(asset.readText().contains("opencode"))
+        assertEquals(asset.readText(), repoLicense.readText())
+    }
+
+    @Test fun lockMismatchIsReported() {
+        val bad = OpenCodeRuntimeLock.lockMismatches(File("../tools/opencode/opencode.lock").readText().replace("2.6.3", "2.6.4"))
+        assertTrue(bad.any { it.contains("version") })
+        assertTrue(OpenCodeRuntimeLock.lockMismatches("not json").single().contains("not valid JSON"))
+    }
+
+    @Test fun elfInterpreterIsParsedAndWrongArchitectureRejected() {
+        val dir = Files.createTempDirectory("oc-elf").toFile()
+        try {
+            val good = File(dir, "good").apply { writeBytes(OpenCodeTestSupport.fakeElf()) }
+            assertEquals("/lib/ld-musl-aarch64.so.1", OpenCodeElf.interpreter(good))
+            val x86 = File(dir, "x86").apply { writeBytes(OpenCodeTestSupport.fakeElf(machine = 62)) }
+            assertNull(OpenCodeElf.interpreter(x86))
+            val glibc = File(dir, "glibc").apply { writeBytes(OpenCodeTestSupport.fakeElf("/lib/ld-linux-aarch64.so.1")) }
+            assertEquals("/lib/ld-linux-aarch64.so.1", OpenCodeElf.interpreter(glibc))
+            val junk = File(dir, "junk").apply { writeText("not an elf") }
+            assertNull(OpenCodeElf.interpreter(junk))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test fun archiveExtractsRegularFileWithMode() {
+        val dir = Files.createTempDirectory("oc-archive").toFile()
+        try {
+            val archive = File(dir, "ok.tar.gz").apply { writeBytes(OpenCodeTestSupport.tarGz(listOf(
+                OpenCodeTestSupport.EntrySpec("opencode", bytes = "binary".toByteArray(), mode = 493),
+            ))) }
+            val dest = File(dir, "out")
+            val count = OpenCodeArchive.extractTarGz(archive, dest, maxBytes = 1024, maxEntries = 8)
+            assertEquals(1, count)
+            assertEquals("binary", File(dest, "opencode").readText())
+            assertTrue(File(dest, "opencode").canExecute())
+        } finally {
+            OpenCodeArchive.deleteTree(dir)
+        }
+    }
+
+    @Test fun archiveRejectsPathTraversalAbsolutePathsAndEscapingSymlinks() {
+        val dir = Files.createTempDirectory("oc-unsafe").toFile()
+        try {
+            val cases = listOf(
+                "parent" to listOf(OpenCodeTestSupport.EntrySpec("../evil", bytes = "x".toByteArray())),
+                "nested parent" to listOf(OpenCodeTestSupport.EntrySpec("a/../../evil", bytes = "x".toByteArray())),
+                "absolute" to listOf(OpenCodeTestSupport.EntrySpec("/tmp/evil", bytes = "x".toByteArray())),
+                "symlink escape" to listOf(OpenCodeTestSupport.EntrySpec("link", symlinkTarget = "../../etc/passwd")),
+                "absolute symlink" to listOf(OpenCodeTestSupport.EntrySpec("link", symlinkTarget = "/etc/passwd")),
+                "hardlink escape" to listOf(OpenCodeTestSupport.EntrySpec("h", hardlinkTarget = "../outside")),
+            )
+            for ((name, entries) in cases) {
+                val dest = File(dir, "out-${name.replace(' ', '-')}")
+                val archive = File(dir, "bad-${name.replace(' ', '-')}.tar.gz").apply { writeBytes(OpenCodeTestSupport.tarGz(entries)) }
+                try {
+                    OpenCodeArchive.extractTarGz(archive, dest, maxBytes = 1024, maxEntries = 8)
+                    fail("$name archive was accepted")
+                } catch (e: Exception) {
+                    assertTrue(name, e.message?.contains("escapes") == true || e.message?.contains("absolute") == true)
+                }
+                OpenCodeArchive.deleteTree(dest)
+            }
+            assertFalse(File(dir, "evil").exists())
+            assertFalse(File("/tmp/evil").exists())
+        } finally {
+            OpenCodeArchive.deleteTree(dir)
+        }
+    }
+
+    @Test fun archiveEnforcesEntryAndByteCaps() {
+        val dir = Files.createTempDirectory("oc-caps").toFile()
+        try {
+            val archive = File(dir, "many.tar.gz").apply { writeBytes(OpenCodeTestSupport.tarGz(listOf(
+                OpenCodeTestSupport.EntrySpec("a", bytes = ByteArray(10)),
+                OpenCodeTestSupport.EntrySpec("b", bytes = ByteArray(10)),
+            ))) }
+            try {
+                OpenCodeArchive.extractTarGz(archive, File(dir, "o1"), maxBytes = 1024, maxEntries = 1)
+                fail("entry cap not enforced")
+            } catch (e: Exception) {
+                assertTrue(e.message!!.contains("more than 1 entries"))
+            }
+            try {
+                OpenCodeArchive.extractTarGz(archive, File(dir, "o2"), maxBytes = 15, maxEntries = 8)
+                fail("byte cap not enforced")
+            } catch (e: Exception) {
+                assertTrue(e.message!!.contains("exceeds 15 bytes"))
+            }
+        } finally {
+            OpenCodeArchive.deleteTree(dir)
+        }
+    }
+
+    @Test fun configWriterNeverEmitsPlaintextSecretAndUsesEnvPlaceholder() {
+        val fakeSecret = "nusa-fake-secret-DO-NOT-WRITE-12345"
+        val config = OpenCodeConfig(
+            model = OpenCodeConfigWriter.customModelRef("my-model"),
+            customProvider = OpenCodeCustomProviderConfig("https://api.example.test/v1", "my-model"),
+        )
+        val text = OpenCodeConfigWriter.render(config)
+        assertFalse("plaintext secret leaked into config", text.contains(fakeSecret))
+        assertTrue(text.contains("\"update\": \"disable\""))
+        assertTrue(text.contains("\"model\": \"nusa-custom/my-model\""))
+        assertTrue(text.contains("{env:NUSA_OC_CUSTOM_API_KEY}"))
+        assertTrue(text.contains("https://api.example.test/v1"))
+        assertTrue(text.contains("@opencode/ai/providers/openai-compatible"))
+        assertFalse(text.contains("\"provider\"")) // new providers object, not deprecated provider
+        val plain = OpenCodeConfigWriter.render(OpenCodeConfig("opencode/big-pickle"))
+        assertTrue(plain.contains("\"update\": \"disable\""))
+        assertTrue(plain.contains("\"model\": \"opencode/big-pickle\""))
+        assertFalse(plain.contains("providers"))
+    }
+
+    @Test fun customProviderStoreEncryptsKeyAndRoundTrips() {
+        val dir = Files.createTempDirectory("oc-store").toFile()
+        try {
+            val xor = object : KeyCipher {
+                override fun encrypt(plain: ByteArray): ByteArray = ByteArray(plain.size) { (plain[it].toInt() xor 0x5a).toByte() }
+                override fun decrypt(data: ByteArray): ByteArray = ByteArray(data.size) { (data[it].toInt() xor 0x5a).toByte() }
+            }
+            val store = OpenCodeCustomProviderStore(File(dir, "custom-provider.bin"), xor)
+            assertNull(store.load())
+            val key = "sk-fake-secret-abcdef"
+            store.save(OpenCodeCustomProvider(OpenCodeCustomProviderConfig("https://api.example.test/v1", "model-1"), key))
+            val raw = String(File(dir, "custom-provider.bin").readBytes(), Charsets.ISO_8859_1)
+            assertFalse("key must not be stored in plaintext", raw.contains(key))
+            val loaded = store.load()
+            assertNotNull(loaded)
+            assertEquals("https://api.example.test/v1", loaded!!.config.baseUrl)
+            assertEquals("model-1", loaded.config.modelId)
+            assertEquals(key, loaded.apiKey)
+            store.clear()
+            assertNull(store.load())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test fun configAndProviderValidation() {
+        for (bad in listOf("", "ftp://x", "https://", "https://user:pass@x.test/v1", "https://x.test/a b")) {
+            try {
+                OpenCodeConfigWriter.validateBaseUrl(bad); fail("url accepted: $bad")
+            } catch (_: IllegalArgumentException) {
+            }
+        }
+        assertEquals("https://api.example.test/v1", OpenCodeConfigWriter.validateBaseUrl(" https://api.example.test/v1 "))
+        for (bad in listOf("", "has space", "a\nb", "../x")) {
+            try {
+                OpenCodeConfigWriter.validateModelId(bad); fail("model accepted: $bad")
+            } catch (_: IllegalArgumentException) {
+            }
+        }
+        assertEquals("gpt-4o-mini", OpenCodeConfigWriter.validateModelId(" gpt-4o-mini "))
+        for (bad in listOf("", "a\nb", "a\u0000b")) {
+            try {
+                OpenCodeConfigWriter.validateApiKey(bad); fail("key accepted")
+            } catch (_: IllegalArgumentException) {
+            }
+        }
+    }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "OpenCode",
+  "version": "2.6.3",
+  "asset": "opencode-linux-arm64-musl.tar.gz",
+  "url": "https://github.com/anomalyco/opencode/releases/download/v2.6.3/opencode-linux-arm64-musl.tar.gz",
+  "size": 125219281,
+  "sha256": "9cf11e5264e9343f179873923b753f2e1683a57d56a876c3eca96143e597b6c6",
+  "binarySha256": "1fe691f1931a192a4fdbddaa0c3265170e5f5712e334c7e5eb88515478fdee4f",
+  "source": "https://github.com/anomalyco/opencode/releases/tag/v2.6.3",
+  "repository": "https://github.com/anomalyco/opencode",
+  "license": "MIT",
+  "licenseFile": "LICENSE",
+  "binary": "opencode",
+  "unpackedBinaryBytes": 258481256,
+  "guestDir": "/opt/nusa/opencode",
+  "guestBinary": "/opt/nusa/opencode/opencode",
+  "elfInterpreter": "/lib/ld-musl-aarch64.so.1",
+  "verifiedAt": "2026-12-18"
+}

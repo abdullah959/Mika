@@ -323,6 +323,41 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
+## OpenCode
+
+- Project: https://github.com/anomalyco/opencode
+- Version: 2.6.3(Smart 模式原型钉死的版本;版本号、下载地址、归档大小与 SHA-256 见 `tools/opencode/opencode.lock`)
+- License: MIT;许可证全文随 APK 发布(`app/src/main/assets/opencode/LICENSE`,与 `tools/opencode/LICENSE` 同一份)
+- Usage: **不随 APK 发布**;用户在「设置 › 模型 › OpenCode models › OpenCode engine diagnostics」里手动点按后,
+  才从 GitHub Release 下载 `opencode-linux-arm64-musl.tar.gz`(125,219,281 字节,
+  SHA-256 `9cf11e5264e9343f179873923b753f2e1683a57d56a876c3eca96143e597b6c6`),校验通过后解到
+  `files/opencode/runtime/2.6.3/`,在 Alpine/PRoot 沙箱里以独立进程运行(只以子进程方式运行,不链接、不改其代码)。
+  解出的二进制同样按 MIT 发布,MIT 许可证与它一起放进该运行目录。
+
+```
+MIT License
+
+Copyright (c) 2025 opencode
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Shizuku API
 
 - Project: https://github.com/RikkaApps/Shizuku-API
