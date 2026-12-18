@@ -40,6 +40,13 @@ object OpenCodeConfigWriter {
     const val CUSTOM_PROVIDER_ID = "nusa-custom"
     const val CUSTOM_KEY_ENV = "NUSA_OC_CUSTOM_API_KEY"
     const val CUSTOM_PACKAGE = "@opencode/ai/providers/openai-compatible"
+    /**
+     * Conservative default limits for the generic custom provider model. Without a model `limit`,
+     * OpenCode assumes a larger output cap and some OpenAI-compatible providers reject the request
+     * (e.g. Groq: `max_completion_tokens` must be <= 16384 and below the context window).
+     */
+    const val CUSTOM_MODEL_CONTEXT = 131_072
+    const val CUSTOM_MODEL_OUTPUT = 16_384
     private val pretty = Json { prettyPrint = true }
     private val modelIdPattern = Regex("^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$")
 
@@ -90,7 +97,13 @@ object OpenCodeConfigWriter {
                         put("apiKey", "{env:$CUSTOM_KEY_ENV}")
                     }
                     putJsonObject("models") {
-                        putJsonObject(modelId) { put("name", modelId) }
+                        putJsonObject(modelId) {
+                            put("name", modelId)
+                            putJsonObject("limit") {
+                                put("context", CUSTOM_MODEL_CONTEXT)
+                                put("output", CUSTOM_MODEL_OUTPUT)
+                            }
+                        }
                     }
                 }
             }

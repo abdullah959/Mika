@@ -156,6 +156,10 @@ class OpenCodeRuntimeTest {
         assertTrue(text.contains("{env:NUSA_OC_CUSTOM_API_KEY}"))
         assertTrue(text.contains("https://api.example.test/v1"))
         assertTrue(text.contains("@opencode/ai/providers/openai-compatible"))
+        // Custom provider models need explicit limits; providers like Groq reject max_completion_tokens > 16384.
+        assertTrue(text.contains("\"limit\": {"))
+        assertTrue(text.contains("\"context\": 131072"))
+        assertTrue(text.contains("\"output\": 16384"))
         assertFalse(text.contains("\"provider\"")) // new providers object, not deprecated provider
         val plain = OpenCodeConfigWriter.render(OpenCodeConfig("opencode/big-pickle"))
         assertTrue(plain.contains("\"update\": \"disable\""))
