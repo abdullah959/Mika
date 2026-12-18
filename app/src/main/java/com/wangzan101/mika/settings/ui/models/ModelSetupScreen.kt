@@ -188,6 +188,7 @@ fun ModelSetupScreen(
         openDecision = { openDecision = true }, openSignIn = { signInSheet = it },
         openAdvanced = { advancedOpen = true }, openWebSearch = onOpenWebSearch,
         openOpenCodeModels = if (onboarding) null else { { openCodeModelsOpen = true } },
+        openCodeModelsSelected = openCodeModelId,
         setReasoningEffort = vm::setReasoningEffort, setModelContext = vm::setModelContext,
     )
     // 内部子页:标识稳定(换数据不重演动画)、带着层级(决定滑动方向)
@@ -482,6 +483,8 @@ class ModelSetupActions(
     val openWebSearch: (() -> Unit)? = null,
     /** 打开「OpenCode models」选择页;为 null 时不显示这一行(上手流程)。 */
     val openOpenCodeModels: (() -> Unit)? = null,
+    /** 当前选中的 OpenCode 模型 id,显示在设置 › 模型 › OpenCode models 行的右侧。 */
+    val openCodeModelsSelected: String = OpenCodeFreeModels.DEFAULT_ID,
     val setReasoningEffort: (ModelRole, String?) -> Unit = { _, _ -> },
     val setModelContext: (String, ModelContextSettings) -> Boolean = { _, _ -> false },
 )
@@ -554,7 +557,7 @@ fun ModelSetupContent(
                         VoiceCatalogSection(actions.openVoiceCatalog)
                     }
                     WebSearchSection(actions.openWebSearch)
-                    OpenCodeModelsSection(openCodeModelId, actions.openOpenCodeModels)
+                    OpenCodeModelsSection(actions.openCodeModelsSelected, actions.openOpenCodeModels)
                     // 不设也能正常用的调法(轻量模型、思考强度、上下文、备用模型、模型组、决策模型)收在一页里
                     GroupCard {
                         ListRow(MikaIcons.Sliders, stringResource(R.string.models_advanced), stringResource(R.string.models_advanced_sub),
