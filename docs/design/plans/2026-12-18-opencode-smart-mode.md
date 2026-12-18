@@ -108,14 +108,29 @@ AndroidSandbox.openOpenCode(workspace, ...)
                files/opencode/config → /root/.config/opencode,
                files/opencode/data → /root/.local/share/opencode,
                files/opencode/cache → /root/.cache/opencode,
-               host /proc (required by the Bun-based engine's path resolution;
-               Gate A device finding: without /proc, startup fails with
-               `ENOENT ... realpath '/tmp/opencode'`).
+               host /proc (PROTOTYPE ONLY: required by the Bun-based engine's
+               path resolution; Gate A device finding: without /proc, startup
+               fails with `ENOENT ... realpath '/tmp/opencode'`. Bound for the
+               prototype Gate test only; see the release blocker below).
                NOT bound: host home, skills, mcp-cache, /sys, fake proc
                stand-ins, /sdcard, app private data.
         runs: /opt/nusa/opencode/opencode acp
         stdio: ACP NDJSON to app; stderr: redacted bounded log
 ```
+
+> **PROTOTYPE-ONLY RELEASE BLOCKER — full host `/proc` (must fix before Smart
+> release or merge to `main`):** On 2026-12-18 Muse/Abdullah accepted binding
+> full host `/proc` read-only inside the OpenCode jail for the prototype Gate
+> test only, to prove the engine runs on device first. This exposes host
+> process entries (PIDs/names) to OpenCode. Before Smart release or any merge to
+> `main`, replace it with a **minimal synthetic `/proc` allowlist** containing
+> only what Bun/OpenCode demonstrably needs (prove each entry; no other-PID
+> visibility, no `cmdline`/`environ`/`maps` of other processes, no host
+> `/proc/<pid>` enumeration, read-only wherever possible, regression tests
+> asserting the allowlist and forbidding full `/proc` or other-PID entries).
+> The Gate Report records `ls -1 /proc` from inside the jail as evidence of the
+> current exposure and includes this blocker; do not ship or merge without
+> closing it.
 
 ### Host storage layout (all under app private `files/opencode/`, not rootfs)
 
@@ -172,11 +187,14 @@ Deliverables:
    - Same PRoot/mikarun path as `openProcess`, but **no timeout** (or a
      configurable long timeout) because OpenCode is long-lived; keep tree
      lease/revocation behavior so reset/reset-workspace kills it safely.
-   - Extra binds only for the OpenCode runtime/config/data/cache dirs and host
-     `/proc` (Bun's `realpath` needs procfs; confirmed on the S21 Ultra: without
-     it, `opencode --version` exits 1 with `ENOENT: ... realpath '/tmp/opencode'`);
-     keep the chosen workspace as the only writable user directory; never bind
-     `/sdcard`, `/sys`, fake proc stand-ins, host home/skills/mcp-cache, or app data.
+   - Extra binds only for the OpenCode runtime/config/data/cache dirs and, for
+     the **prototype Gate test only**, full host `/proc` (Bun's `realpath` needs
+     procfs; confirmed on the S21 Ultra: without it, `opencode --version` exits
+     1 with `ENOENT: ... realpath '/tmp/opencode'`). Full host `/proc` is a
+     release blocker (see above) and must become a minimal synthetic allowlist
+     before Smart release or merge to `main`. Keep the chosen workspace as the
+     only writable user directory; never bind `/sdcard`, `/sys`, fake proc
+     stand-ins, host home/skills/mcp-cache, or app data.
    - Environment: existing allowlist plus `HOME=/root`,
      `XDG_CONFIG_HOME=/root/.config`, `XDG_DATA_HOME=/root/.local/share`,
      `XDG_CACHE_HOME=/root/.cache`, proxy/no_proxy as today, and explicit
@@ -195,7 +213,8 @@ Deliverables:
 3. First diagnostic screen (debug/preview builds, reachable from Settings ›
    Model › OpenCode models or About › Diagnostics) with:
    - "Install / verify runtime"
-   - "Run version check" (`opencode --version`)
+   - "Run version check" (`opencode --version`, plus a same-jail `ls -1 /proc`
+     listing recorded as prototype `/proc` exposure evidence)
    - "Run ACP initialize" (spawn, send `initialize`, show agentInfo,
      capabilities, authMethods and handshake ms)
    - "New session + list config options" (show model list, whether

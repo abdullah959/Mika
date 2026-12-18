@@ -35,6 +35,22 @@ data class VersionTestResult(
     val ok: Boolean get() = !timedOut && exitCode == 0
 }
 
+/**
+ * Prototype Gate evidence: `ls -1 /proc` from inside the OpenCode jail. Today the jail binds full
+ * host `/proc` (prototype only), so this records what is actually visible. It becomes the
+ * "NOT RUN" / small allowlist evidence once the synthetic-proc release blocker is fixed.
+ */
+data class JailProcDiag(
+    val command: String,
+    val exitCode: Int?,
+    val elapsedMs: Long,
+    val output: String,
+    val stderrTail: String,
+    val timedOut: Boolean,
+) {
+    val ok: Boolean get() = !timedOut && exitCode == 0
+}
+
 data class AcpAuthMethod(
     val id: String,
     val name: String,
@@ -162,6 +178,7 @@ data class OpenCodeDiagState(
     val busyLabel: String? = null,
     val error: DiagError? = null,
     val versionResult: VersionTestResult? = null,
+    val procListing: JailProcDiag? = null,
     val handshake: AcpHandshakeResult? = null,
     val rssAfterStartKb: Long? = null,
     val rssAfterStartProbe: String? = null,
@@ -210,6 +227,7 @@ data class OpenCodeGateReportData(
     val providerConfigured: Boolean,
     val providerBaseUrl: String?,
     val providerModelId: String?,
+    val procListing: JailProcDiag? = null,
 )
 
 /**
@@ -270,6 +288,19 @@ object OpenCodeGateReport {
             line("Last removal: keptData=${r.keptData} before=[${renderSizes(r.before)}] after=[${renderSizes(r.after)}]")
         }
 
+        section("PROTOTYPE-ONLY RELEASE BLOCKER — FULL HOST /proc")
+        line("TODO before Smart release or merge to main: replace the full host /proc bind with a minimal synthetic /proc allowlist containing only what Bun/OpenCode demonstrably needs (no other-PID visibility, no host /proc/<pid> enumeration, read-only).")
+        line("Current prototype state: full host /proc is bound into the OpenCode jail for the prototype Gate test only. Tracked in docs/design/plans/2026-12-18-opencode-smart-mode.md.")
+        val proc = data.procListing
+        if (proc == null) {
+            line("Jail ls /proc evidence: NOT RUN")
+        } else {
+            line("Jail ls /proc evidence: ${if (proc.ok) "OK" else "FAILED"} · exit=${proc.exitCode ?: "none"} timedOut=${proc.timedOut} elapsed=${proc.elapsedMs} ms · cmd=${proc.command}")
+            val entries = proc.output.trim().lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
+            line("  visible entries (redacted, bounded): ${entries.ifEmpty { "(empty)" }}")
+            if (proc.stderrTail.isNotBlank()) line("  stderr tail: ${proc.stderrTail.trim().takeLast(1200)}")
+        }
+
         section("GATE A — ENGINE MEASUREMENTS")
         val v = data.version
         if (v == null) {
@@ -322,6 +353,7 @@ object OpenCodeGateReport {
         val missing = mutableListOf<String>()
         if (data.verify?.ok != true) missing += "runtime verified"
         if (v?.ok != true) missing += "opencode --version"
+        if (data.procListing?.ok != true) missing += "jail ls /proc evidence"
         if (h?.protocolVersion == null) missing += "ACP initialize"
         if (s == null || s.sessionId.isNullOrBlank()) missing += "session/new"
         if (data.rssAfterStartKb == null) missing += "VmRSS after start"

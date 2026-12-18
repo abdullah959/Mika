@@ -279,7 +279,7 @@ private fun DiagButton(
 
 @Composable
 private fun EngineResultsSection(state: OpenCodeDiagState) {
-    val hasAny = state.versionResult != null || state.handshake != null || state.session != null ||
+    val hasAny = state.versionResult != null || state.procListing != null || state.handshake != null || state.session != null ||
         state.freePrompt != null || state.ownPrompt != null || state.idle != null || state.stop != null
     if (!hasAny) return
     GroupLabel(stringResource(R.string.opencode_diag_section_results))
@@ -288,6 +288,15 @@ private fun EngineResultsSection(state: OpenCodeDiagState) {
             add("exit=${v.exitCode ?: "none"} · timedOut=${v.timedOut} · elapsed=${v.elapsedMs} ms · ${if (v.ok) "OK" else "FAILED"}")
             add("stdout: ${v.stdout.ifEmpty { "(empty)" }}")
             if (v.stderrTail.isNotBlank()) add("stderr tail: ${v.stderrTail.takeLast(600)}")
+        })
+    }
+    val procBlocker = stringResource(R.string.opencode_diag_proc_blocker)
+    state.procListing?.let { p ->
+        ResultCard("opencode-diag-result-proc", R.string.opencode_diag_proc_result, buildList {
+            add("ls /proc: ${if (p.ok) "OK" else "FAILED"} · exit=${p.exitCode ?: "none"} · timedOut=${p.timedOut} · elapsed=${p.elapsedMs} ms · ${p.command}")
+            add("Visible: ${p.output.trim().replace('\n', ' ').ifEmpty { "(empty)" }}")
+            if (p.stderrTail.isNotBlank()) add("stderr tail: ${p.stderrTail.takeLast(600)}")
+            add(procBlocker)
         })
     }
     state.handshake?.let { h ->

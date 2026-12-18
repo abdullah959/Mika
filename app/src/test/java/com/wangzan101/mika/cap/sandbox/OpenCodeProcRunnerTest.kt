@@ -32,7 +32,8 @@ class OpenCodeProcRunnerTest {
         assertTrue(argv.hasPair("-b", "$config:/root/.config/opencode"))
         assertTrue(argv.hasPair("-b", "$data:/root/.local/share/opencode"))
         assertTrue(argv.hasPair("-b", "$cache:/root/.cache/opencode"))
-        // Host /proc is needed by the Bun-based engine's path resolution (Gate A finding on device).
+        // PROTOTYPE ONLY: host /proc is bound for the prototype Gate test (Bun path resolution).
+        // Release blocker: replace with a minimal synthetic /proc allowlist before release/merge.
         assertTrue(argv.hasPair("-b", "/proc"))
         assertTrue(argv.hasPair("-w", "/workspace/sub"))
         assertEquals(listOf("/opt/nusa/opencode/opencode", "acp"), argv.takeLast(2))

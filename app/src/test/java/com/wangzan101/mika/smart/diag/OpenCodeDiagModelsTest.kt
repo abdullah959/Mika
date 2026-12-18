@@ -12,15 +12,56 @@ import java.io.File
  * WP2 honesty + report tests:
  * - the "Preview — engine not installed yet" label exists and is shown while the engine is absent;
  * - provider auth/limit failures are classified apart from engine failures;
- * - the gate report never carries a secret value.
+ * - the gate report never carries a secret value;
+ * - the prototype-only full `/proc` exposure is recorded as a release blocker with `ls /proc` evidence.
  */
 class OpenCodeDiagModelsTest {
     private val stringsFile = File("src/main/res/values/strings_chat.xml")
+    private val planFile = File("../docs/design/plans/2026-12-18-opencode-smart-mode.md")
 
     private fun stringsText(): String {
         assertTrue("strings_chat.xml missing: ${stringsFile.absolutePath}", stringsFile.isFile)
         return stringsFile.readText()
     }
+
+    private fun gateData(
+        version: VersionTestResult? = null,
+        procListing: JailProcDiag? = null,
+        handshake: AcpHandshakeResult? = null,
+        session: AcpSessionDiag? = null,
+        idle: IdleDiag? = null,
+        freePrompt: PromptDiagResult? = null,
+        ownPrompt: PromptDiagResult? = null,
+        stop: StopDiag? = null,
+        verify: OpenCodeVerifyResult? = OpenCodeVerifyResult(ok = false, reason = "runtime binary is missing"),
+    ) = OpenCodeGateReportData(
+        generatedAtMs = 1_700_000_000_000L,
+        appVersion = "1.0.9",
+        gitHash = "deadbee",
+        device = DeviceDiagInfo("Samsung", "SM-S918B", "14", 34, "arm64-v8a"),
+        runtimeChecked = true,
+        verify = verify,
+        runtimeState = null,
+        sizesBaseline = OpenCodeSizes(),
+        sizesAfterInstall = null,
+        sizesAfterAcpStart = null,
+        sizesCurrent = OpenCodeSizes(),
+        lastInstall = null,
+        lastRemoval = null,
+        version = version,
+        handshake = handshake,
+        rssAfterStartKb = null,
+        rssAfterStartProbe = null,
+        session = session,
+        idle = idle,
+        freePrompt = freePrompt,
+        ownPrompt = ownPrompt,
+        stop = stop,
+        providerConfigured = true,
+        providerBaseUrl = "https://api.example.test/v1",
+        providerModelId = "my-model",
+        procListing = procListing,
+    )
 
     @Test fun previewLabelExistsAndIsUsedWhileEngineIsAbsent() {
         val text = stringsText()
@@ -52,26 +93,7 @@ class OpenCodeDiagModelsTest {
 
     @Test fun gateReportMarksMissingMeasurementsAndNeverLeaksTheSecret() {
         val secret = "nusa-fake-secret-DO-NOT-LEAK-98765"
-        val data = OpenCodeGateReportData(
-            generatedAtMs = 1_700_000_000_000L,
-            appVersion = "1.0.8",
-            gitHash = "deadbee",
-            device = DeviceDiagInfo("Samsung", "SM-S918B", "14", 34, "arm64-v8a"),
-            runtimeChecked = true,
-            verify = OpenCodeVerifyResult(ok = false, reason = "runtime binary is missing"),
-            runtimeState = null,
-            sizesBaseline = OpenCodeSizes(),
-            sizesAfterInstall = null,
-            sizesAfterAcpStart = null,
-            sizesCurrent = OpenCodeSizes(),
-            lastInstall = null,
-            lastRemoval = null,
-            version = null,
-            handshake = null,
-            rssAfterStartKb = null,
-            rssAfterStartProbe = null,
-            session = null,
-            idle = null,
+        val data = gateData(
             freePrompt = PromptDiagResult(
                 gate = "B1", title = "Free model", model = "opencode/big-pickle", ok = false,
                 stopReason = null, elapsedMs = 1200, firstUpdateMs = null, updateCount = 0,
@@ -79,11 +101,6 @@ class OpenCodeDiagModelsTest {
                 permissionRequestsCancelled = 0, malformedLines = 0, sessionId = "s1",
                 rssProbeAvailable = false, rssMaxKb = null, rssLastKb = null,
             ),
-            ownPrompt = null,
-            stop = null,
-            providerConfigured = true,
-            providerBaseUrl = "https://api.example.test/v1",
-            providerModelId = "my-model",
         )
         val report = OpenCodeGateReport.render(data) { it.replace(secret, "[redacted]") }
         assertFalse("secret leaked into the gate report", report.contains(secret))
@@ -94,5 +111,44 @@ class OpenCodeDiagModelsTest {
         assertTrue(report.contains("API key: [present, stored encrypted; value never shown]"))
         assertTrue(report.contains("INCOMPLETE — missing:"))
         assertTrue(report.contains("Gate A automatic completeness:"))
+        assertTrue(report.contains("jail ls /proc evidence"))
+        // Prototype-only /proc exposure must be an explicit release blocker in the report.
+        assertTrue(report.contains("PROTOTYPE-ONLY RELEASE BLOCKER — FULL HOST /proc"))
+        assertTrue(report.contains("TODO before Smart release or merge to main"))
+        assertTrue(report.contains("Jail ls /proc evidence: NOT RUN"))
+    }
+
+    @Test fun gateReportRecordsJailProcListingAndTreatsItAsGateEvidence() {
+        val secret = "nusa-fake-secret-IN-PROC-LISTING-98765"
+        val listing = JailProcDiag(
+            command = "/bin/ls -1 /proc",
+            exitCode = 0,
+            elapsedMs = 42,
+            output = "1\n2\nself\n$secret\nversion",
+            stderrTail = "",
+            timedOut = false,
+        )
+        val okReport = OpenCodeGateReport.render(gateData(procListing = listing)) { it.replace(secret, "[redacted]") }
+        assertTrue(okReport.contains("Jail ls /proc evidence: OK · exit=0 timedOut=false elapsed=42 ms · cmd=/bin/ls -1 /proc"))
+        assertTrue(okReport.contains("visible entries (redacted, bounded): 1 2 self [redacted] version"))
+        assertFalse("secret leaked from /proc listing", okReport.contains(secret))
+        val okMissing = okReport.substringAfter("Gate A automatic completeness:").lineSequence().first()
+        assertFalse("a recorded /proc listing must not be missing", okMissing.contains("jail ls /proc evidence"))
+
+        val failedReport = OpenCodeGateReport.render(
+            gateData(procListing = listing.copy(exitCode = 1, output = "")),
+        ) { it.replace(secret, "[redacted]") }
+        assertTrue(failedReport.contains("Jail ls /proc evidence: FAILED · exit=1"))
+        val failedMissing = failedReport.substringAfter("Gate A automatic completeness:").lineSequence().first()
+        assertTrue("a failed /proc listing must count as missing Gate A evidence", failedMissing.contains("jail ls /proc evidence"))
+    }
+
+    @Test fun planRecordsPrototypeProcReleaseBlocker() {
+        assertTrue("plan doc missing: ${planFile.absolutePath}", planFile.isFile)
+        val text = planFile.readText()
+        assertTrue(text.contains("PROTOTYPE-ONLY RELEASE BLOCKER"))
+        assertTrue(text.contains("minimal synthetic `/proc` allowlist"))
+        assertTrue(text.contains("merge to `main`"))
+        assertTrue(text.contains("ls -1 /proc"))
     }
 }

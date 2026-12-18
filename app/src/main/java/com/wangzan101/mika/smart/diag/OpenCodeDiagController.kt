@@ -308,6 +308,11 @@ class OpenCodeDiagController private constructor(private val app: Context) {
         ensureSandboxReady(DiagRetry.VERSION)
         val result = runOneShot(listOf(OpenCodeRuntimeLock.GUEST_BINARY, "--version"))
         _state.update { it.copy(versionResult = result) }
+        // Prototype Gate evidence: what /proc looks like from inside the same jail. Full host /proc
+        // is bound for this prototype only; the report records this exposure and its release TODO.
+        _state.update { it.copy(busyLabel = "Recording jail /proc visibility…") }
+        val proc = runProcListing()
+        _state.update { it.copy(procListing = proc) }
     }
 
     fun initializeAcp() = launchOp(label = "Starting OpenCode ACP and running initialize…", retry = DiagRetry.INITIALIZE) {
@@ -442,6 +447,7 @@ class OpenCodeDiagController private constructor(private val app: Context) {
                 ownPrompt = null,
                 stop = null,
                 versionResult = null,
+                procListing = null,
                 engineAlive = false,
                 engineModel = null,
                 provider = if (deleteData) null else (loaded?.config ?: it.provider),
@@ -914,6 +920,21 @@ class OpenCodeDiagController private constructor(private val app: Context) {
         }
     }
 
+    /** `ls -1 /proc` in the same OpenCode jail, bounded and redacted like every other measurement. */
+    private suspend fun runProcListing(): JailProcDiag {
+        val command = listOf("/bin/ls", "-1", "/proc")
+        val result = runOneShot(command)
+        val text = result.stdout.trim()
+        return JailProcDiag(
+            command = result.command,
+            exitCode = result.exitCode,
+            elapsedMs = result.elapsedMs,
+            output = if (text.length > 6_000) text.take(6_000) + "\n... [truncated]" else text,
+            stderrTail = result.stderrTail,
+            timedOut = result.timedOut,
+        )
+    }
+
     // ---------- report ----------
 
     fun generateReport(): String {
@@ -950,6 +971,7 @@ class OpenCodeDiagController private constructor(private val app: Context) {
             providerConfigured = st.provider != null,
             providerBaseUrl = st.provider?.baseUrl,
             providerModelId = st.provider?.modelId,
+            procListing = st.procListing,
         )
         val report = OpenCodeGateReport.render(data, ::redact)
         _state.update { it.copy(report = report) }

@@ -279,8 +279,10 @@ class AndroidSandbox internal constructor(
      *
      * Compared with [openProcess], this launcher keeps the OpenCode jail narrow: only the chosen
      * workspace, the read-only runtime at `/opt/nusa/opencode`, OpenCode's own config/data/cache,
-     * host `/proc` (required by the Bun-based engine), and device nodes are bound. Host home, skills,
-     * mcp-cache, `/sys`, fake proc stand-ins and `/sdcard` are NOT bound. It has no 1-hour timeout
+     * host `/proc` (PROTOTYPE ONLY — required by the Bun-based engine; release blocker to replace
+     * with a minimal synthetic allowlist before Smart release/merge), and device nodes are bound.
+     * Host home, skills, mcp-cache, `/sys`, fake proc stand-ins and `/sdcard` are NOT bound. It has
+     * no 1-hour timeout
      * by default (`timeoutSec = 0`), holds a tree lease for its whole lifetime so reset/workspace
      * deletion stops it, and keeps stdin/stdout/stderr separate for ACP + bounded redacted stderr.
      */

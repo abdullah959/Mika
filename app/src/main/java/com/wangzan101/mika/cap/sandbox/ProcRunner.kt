@@ -78,7 +78,9 @@ object ProcRunner {
      * skills, `/sys`, fake proc stand-ins, or the MCP cache: OpenCode may see only the chosen workspace,
      * its read-only runtime at `/opt/nusa/opencode`, its own config/data/cache directories, and host
      * `/proc`. `/proc` is required because the pinned OpenCode 2.6.3 (Bun 1.4.4) resolves paths through
-     * procfs; without it startup fails with `ENOENT ... realpath '/tmp/opencode'`. `/sdcard` is never bound.
+     * procfs; without it startup fails with `ENOENT ... realpath '/tmp/opencode'`. Full host `/proc` is
+     * a PROTOTYPE-ONLY release blocker (tracked in the plan + Gate Report): before Smart release or
+     * merge to main it must become a minimal synthetic `/proc` allowlist. `/sdcard` is never bound.
      * [timeoutSec] 0 means no launcher timeout (long-lived ACP process).
      */
     fun openCodeArgv(
@@ -94,8 +96,9 @@ object ProcRunner {
         add("--")
         add(dirs.lib("libproot.so").path)
         addAll(listOf("--kill-on-exit", "--link2symlink", "-0", "-r", dirs.rootfs.path))
-        // Narrow OpenCode jail: device nodes, host /proc (needed by Bun's path resolution), and the
-        // five explicit host dirs below. /sys, fake proc stand-ins, /root (home), skills and
+        // PROTOTYPE ONLY: host /proc is bound for the prototype Gate test (Bun's path resolution
+        // needs procfs). Release blocker: replace with a minimal synthetic /proc allowlist before
+        // Smart release or merge to main. /sys, fake proc stand-ins, /root (home), skills and
         // mcp-cache are NOT bound.
         addAll(devices)
         addAll(listOf("-b", "/proc"))

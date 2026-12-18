@@ -422,6 +422,8 @@
     <string name="opencode_diag_stop_button" translatable="false">Stop and verify clean exit</string>
     <string name="opencode_diag_section_results" translatable="false">Measurements</string>
     <string name="opencode_diag_version_result" translatable="false">Version check</string>
+    <string name="opencode_diag_proc_result" translatable="false">Jail /proc visibility (ls /proc)</string>
+    <string name="opencode_diag_proc_blocker" translatable="false">Prototype only: full host /proc is visible in this jail. Before Smart release or merge to main it must be tightened to a minimal synthetic /proc allowlist.</string>
     <string name="opencode_diag_handshake_result" translatable="false">ACP initialize</string>
     <string name="opencode_diag_rss_start_result" translatable="false">VmRSS after start</string>
     <string name="opencode_diag_session_result" translatable="false">Session config options</string>
