@@ -60,6 +60,8 @@ class OpenCodeDiagModelsTest {
         providerConfigured = true,
         providerBaseUrl = "https://api.example.test/v1",
         providerModelId = "my-model",
+        providerContextTokens = 131_072,
+        providerOutputTokens = 512,
         procListing = procListing,
     )
 
@@ -116,6 +118,14 @@ class OpenCodeDiagModelsTest {
         assertTrue(report.contains("PROTOTYPE-ONLY RELEASE BLOCKER — FULL HOST /proc"))
         assertTrue(report.contains("TODO before Smart release or merge to main"))
         assertTrue(report.contains("Jail ls /proc evidence: NOT RUN"))
+    }
+
+    @Test fun gateReportShowsTheProviderLimitsThatWereUsed() {
+        // The limits decide `max_completion_tokens`; the report has to show them so a phone run can
+        // be read without guessing which numbers OpenCode was given.
+        val report = OpenCodeGateReport.render(gateData()) { it }
+        assertTrue(report.contains("context=131072"))
+        assertTrue(report.contains("output=512"))
     }
 
     @Test fun gateReportRecordsJailProcListingAndTreatsItAsGateEvidence() {

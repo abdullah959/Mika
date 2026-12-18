@@ -227,6 +227,8 @@ data class OpenCodeGateReportData(
     val providerConfigured: Boolean,
     val providerBaseUrl: String?,
     val providerModelId: String?,
+    val providerContextTokens: Int? = null,
+    val providerOutputTokens: Int? = null,
     val procListing: JailProcDiag? = null,
 )
 
@@ -366,7 +368,7 @@ object OpenCodeGateReport {
         out.renderPrompt(data.freePrompt, "B1 free model")
 
         section("GATE B2 — CUSTOM PROVIDER (NUSA_OC_CUSTOM_API_KEY)")
-        line("Provider saved: ${data.providerConfigured} · baseURL=${data.providerBaseUrl ?: "-"} · modelId=${data.providerModelId ?: "-"} · API key: ${if (data.providerConfigured) "[present, stored encrypted; value never shown]" else "[none]"}")
+        line("Provider saved: ${data.providerConfigured} · baseURL=${data.providerBaseUrl ?: "-"} · modelId=${data.providerModelId ?: "-"} · context=${data.providerContextTokens ?: "-"} · output=${data.providerOutputTokens ?: "-"} · API key: ${if (data.providerConfigured) "[present, stored encrypted; value never shown]" else "[none]"}")
         out.renderPrompt(data.ownPrompt, "B2 custom provider")
 
         line()

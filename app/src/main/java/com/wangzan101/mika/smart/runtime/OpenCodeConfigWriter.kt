@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -22,6 +23,8 @@ import java.net.URI
 data class OpenCodeCustomProviderConfig(
     val baseUrl: String,
     val modelId: String,
+    val contextTokens: Int = OpenCodeConfigWriter.CUSTOM_MODEL_CONTEXT,
+    val outputTokens: Int = OpenCodeConfigWriter.CUSTOM_MODEL_OUTPUT,
 )
 
 /** Full custom provider entry, including the API key only in memory / encrypted storage. */
@@ -41,12 +44,20 @@ object OpenCodeConfigWriter {
     const val CUSTOM_KEY_ENV = "NUSA_OC_CUSTOM_API_KEY"
     const val CUSTOM_PACKAGE = "@opencode/ai/providers/openai-compatible"
     /**
-     * Conservative default limits for the generic custom provider model. Without a model `limit`,
-     * OpenCode assumes a larger output cap and some OpenAI-compatible providers reject the request
-     * (e.g. Groq: `max_completion_tokens` must be <= 16384 and below the context window).
+     * Default limits for the generic custom provider model.
+     *
+     * OpenCode sends `max_completion_tokens` from `limit.output`, and free / on-demand providers
+     * with a per-minute output ceiling refuse a bigger request before the model answers
+     * (Groq: `provider.rate-limit`, "on output tokens per minute (OTPM): Limit 1000"). The default
+     * therefore stays under that ceiling; the diagnostics screen lets the user raise it when their
+     * own provider allows more.
      */
     const val CUSTOM_MODEL_CONTEXT = 131_072
-    const val CUSTOM_MODEL_OUTPUT = 16_384
+    const val CUSTOM_MODEL_OUTPUT = 512
+    const val MIN_CUSTOM_MODEL_CONTEXT = 1_024
+    const val MAX_CUSTOM_MODEL_CONTEXT = 4_194_304
+    const val MIN_CUSTOM_MODEL_OUTPUT = 16
+    const val MAX_CUSTOM_MODEL_OUTPUT = 131_072
     private val pretty = Json { prettyPrint = true }
     private val modelIdPattern = Regex("^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$")
 
@@ -79,6 +90,30 @@ object OpenCodeConfigWriter {
         return v
     }
 
+    /** Context window in tokens; OpenCode keeps the request inside it. */
+    fun validateContextTokens(value: Int): Int {
+        require(value in MIN_CUSTOM_MODEL_CONTEXT..MAX_CUSTOM_MODEL_CONTEXT) {
+            "Context window must be between $MIN_CUSTOM_MODEL_CONTEXT and $MAX_CUSTOM_MODEL_CONTEXT tokens."
+        }
+        return value
+    }
+
+    /** Answer size in tokens; OpenCode sends it as `max_completion_tokens`. */
+    fun validateOutputTokens(value: Int): Int {
+        require(value in MIN_CUSTOM_MODEL_OUTPUT..MAX_CUSTOM_MODEL_OUTPUT) {
+            "Max output tokens must be between $MIN_CUSTOM_MODEL_OUTPUT and $MAX_CUSTOM_MODEL_OUTPUT."
+        }
+        return value
+    }
+
+    /** Saved value or the safe default when it is missing or out of range (old or damaged file). */
+    fun contextTokensOrDefault(value: Int?): Int =
+        if (value != null && value in MIN_CUSTOM_MODEL_CONTEXT..MAX_CUSTOM_MODEL_CONTEXT) value else CUSTOM_MODEL_CONTEXT
+
+    /** Saved value or the safe default when it is missing or out of range (old or damaged file). */
+    fun outputTokensOrDefault(value: Int?): Int =
+        if (value != null && value in MIN_CUSTOM_MODEL_OUTPUT..MAX_CUSTOM_MODEL_OUTPUT) value else CUSTOM_MODEL_OUTPUT
+
     fun buildJson(config: OpenCodeConfig): JsonObject = buildJsonObject {
         put("\$schema", "https://opencode.ai/config.json")
         put("update", "disable")
@@ -100,8 +135,8 @@ object OpenCodeConfigWriter {
                         putJsonObject(modelId) {
                             put("name", modelId)
                             putJsonObject("limit") {
-                                put("context", CUSTOM_MODEL_CONTEXT)
-                                put("output", CUSTOM_MODEL_OUTPUT)
+                                put("context", validateContextTokens(custom.contextTokens))
+                                put("output", validateOutputTokens(custom.outputTokens))
                             }
                         }
                     }
@@ -141,6 +176,9 @@ class OpenCodeCustomProviderStore(
                 OpenCodeCustomProviderConfig(
                     OpenCodeConfigWriter.validateBaseUrl(baseUrl),
                     OpenCodeConfigWriter.validateModelId(modelId),
+                    // Files written before the limits existed keep the safe defaults.
+                    OpenCodeConfigWriter.contextTokensOrDefault((o["contextTokens"] as? JsonPrimitive)?.intOrNull),
+                    OpenCodeConfigWriter.outputTokensOrDefault((o["outputTokens"] as? JsonPrimitive)?.intOrNull),
                 ),
                 OpenCodeConfigWriter.validateApiKey(apiKey),
             )
@@ -151,10 +189,14 @@ class OpenCodeCustomProviderStore(
         val baseUrl = OpenCodeConfigWriter.validateBaseUrl(provider.config.baseUrl)
         val modelId = OpenCodeConfigWriter.validateModelId(provider.config.modelId)
         val apiKey = OpenCodeConfigWriter.validateApiKey(provider.apiKey)
+        val contextTokens = OpenCodeConfigWriter.validateContextTokens(provider.config.contextTokens)
+        val outputTokens = OpenCodeConfigWriter.validateOutputTokens(provider.config.outputTokens)
         val json = buildJsonObject {
             put("baseUrl", baseUrl)
             put("modelId", modelId)
             put("apiKey", apiKey)
+            put("contextTokens", contextTokens)
+            put("outputTokens", outputTokens)
         }.toString()
         file.parentFile?.mkdirs()
         AtomicFiles.write(file, cipher.encrypt(json.toByteArray(Charsets.UTF_8)), durable = true)

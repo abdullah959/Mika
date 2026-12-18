@@ -156,15 +156,57 @@ class OpenCodeRuntimeTest {
         assertTrue(text.contains("{env:NUSA_OC_CUSTOM_API_KEY}"))
         assertTrue(text.contains("https://api.example.test/v1"))
         assertTrue(text.contains("@opencode/ai/providers/openai-compatible"))
-        // Custom provider models need explicit limits; providers like Groq reject max_completion_tokens > 16384.
+        // Custom provider models need explicit limits: OpenCode sends `max_completion_tokens` from
+        // `limit.output`, and free/on-demand providers with a 1000-token-per-minute output ceiling
+        // (Groq: "OTPM: Limit 1000") reject anything larger before the answer even starts.
         assertTrue(text.contains("\"limit\": {"))
         assertTrue(text.contains("\"context\": 131072"))
-        assertTrue(text.contains("\"output\": 16384"))
+        assertTrue(text.contains("\"output\": 512"))
         assertFalse(text.contains("\"provider\"")) // new providers object, not deprecated provider
         val plain = OpenCodeConfigWriter.render(OpenCodeConfig("opencode/big-pickle"))
         assertTrue(plain.contains("\"update\": \"disable\""))
         assertTrue(plain.contains("\"model\": \"opencode/big-pickle\""))
         assertFalse(plain.contains("providers"))
+    }
+
+    @Test fun customProviderLimitsAreWrittenAndValidated() {
+        val config = OpenCodeConfig(
+            model = OpenCodeConfigWriter.customModelRef("my-model"),
+            customProvider = OpenCodeCustomProviderConfig(
+                "https://api.example.test/v1",
+                "my-model",
+                contextTokens = 32_768,
+                outputTokens = 256,
+            ),
+        )
+        val text = OpenCodeConfigWriter.render(config)
+        assertTrue("custom limits missing: $text", text.contains("\"context\": 32768"))
+        assertTrue("custom limits missing: $text", text.contains("\"output\": 256"))
+
+        assertEquals(32_768L, OpenCodeConfigWriter.validateContextTokens(32_768).toLong())
+        assertEquals(256L, OpenCodeConfigWriter.validateOutputTokens(256).toLong())
+        for (bad in listOf(0, -1, 10, OpenCodeConfigWriter.MAX_CUSTOM_MODEL_CONTEXT + 1)) {
+            try {
+                OpenCodeConfigWriter.validateContextTokens(bad); fail("context accepted: $bad")
+            } catch (_: IllegalArgumentException) {
+            }
+        }
+        for (bad in listOf(0, -1, OpenCodeConfigWriter.MAX_CUSTOM_MODEL_OUTPUT + 1)) {
+            try {
+                OpenCodeConfigWriter.validateOutputTokens(bad); fail("output accepted: $bad")
+            } catch (_: IllegalArgumentException) {
+            }
+        }
+    }
+
+    @Test fun defaultCustomModelOutputFitsAThousandTokenPerMinuteProvider() {
+        // Groq's on-demand tier allows 1000 output tokens per minute; a bigger default is refused
+        // with `provider.rate-limit` before the model answers.
+        assertTrue(
+            "default output cap must stay at or below 1000 tokens",
+            OpenCodeConfigWriter.CUSTOM_MODEL_OUTPUT <= 1000,
+        )
+        assertEquals(512L, OpenCodeConfigWriter.CUSTOM_MODEL_OUTPUT.toLong())
     }
 
     @Test fun customProviderStoreEncryptsKeyAndRoundTrips() {
@@ -185,8 +227,42 @@ class OpenCodeRuntimeTest {
             assertEquals("https://api.example.test/v1", loaded!!.config.baseUrl)
             assertEquals("model-1", loaded.config.modelId)
             assertEquals(key, loaded.apiKey)
+            assertEquals(OpenCodeConfigWriter.CUSTOM_MODEL_CONTEXT.toLong(), loaded.config.contextTokens.toLong())
+            assertEquals(OpenCodeConfigWriter.CUSTOM_MODEL_OUTPUT.toLong(), loaded.config.outputTokens.toLong())
             store.clear()
             assertNull(store.load())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test fun customProviderStoreKeepsLimitsAndReadsLegacyFiles() {
+        val dir = Files.createTempDirectory("oc-store-limits").toFile()
+        try {
+            val xor = object : KeyCipher {
+                override fun encrypt(plain: ByteArray): ByteArray = ByteArray(plain.size) { (plain[it].toInt() xor 0x5a).toByte() }
+                override fun decrypt(data: ByteArray): ByteArray = ByteArray(data.size) { (data[it].toInt() xor 0x5a).toByte() }
+            }
+            val file = File(dir, "custom-provider.bin")
+            val store = OpenCodeCustomProviderStore(file, xor)
+            store.save(
+                OpenCodeCustomProvider(
+                    OpenCodeCustomProviderConfig("https://api.example.test/v1", "model-1", 65_536, 1_024),
+                    "sk-fake-secret-abcdef",
+                ),
+            )
+            val loaded = store.load()
+            assertNotNull(loaded)
+            assertEquals(65_536L, loaded!!.config.contextTokens.toLong())
+            assertEquals(1_024L, loaded.config.outputTokens.toLong())
+
+            // A file written before the limits existed must still load, with the safe defaults.
+            val legacy = """{"baseUrl":"https://api.example.test/v1","modelId":"model-1","apiKey":"sk-fake-secret-abcdef"}"""
+            file.writeBytes(xor.encrypt(legacy.toByteArray(Charsets.UTF_8)))
+            val old = store.load()
+            assertNotNull(old)
+            assertEquals(OpenCodeConfigWriter.CUSTOM_MODEL_CONTEXT.toLong(), old!!.config.contextTokens.toLong())
+            assertEquals(OpenCodeConfigWriter.CUSTOM_MODEL_OUTPUT.toLong(), old.config.outputTokens.toLong())
         } finally {
             dir.deleteRecursively()
         }

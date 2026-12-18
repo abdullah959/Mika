@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -34,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.smart.OpenCodeFreeModels
@@ -42,6 +44,7 @@ import com.wangzan101.mika.smart.diag.OpenCodeDiagController
 import com.wangzan101.mika.smart.diag.OpenCodeDiagState
 import com.wangzan101.mika.smart.diag.PromptDiagResult
 import com.wangzan101.mika.smart.diag.openCodePreviewLabelNeeded
+import com.wangzan101.mika.smart.runtime.OpenCodeConfigWriter
 import com.wangzan101.mika.smart.runtime.OpenCodeInstallProgress
 import com.wangzan101.mika.smart.runtime.OpenCodeRuntimeLock
 import com.wangzan101.mika.smart.runtime.OpenCodeSizes
@@ -376,18 +379,32 @@ private fun ProviderSection(state: OpenCodeDiagState, controller: OpenCodeDiagCo
     val c = MikaTheme.colors
     var url by rememberSaveable { mutableStateOf("") }
     var modelId by rememberSaveable { mutableStateOf("") }
+    var contextTokens by rememberSaveable { mutableStateOf("") }
+    var outputTokens by rememberSaveable { mutableStateOf("") }
     // The key stays in plain memory only: never in saved-state, so it cannot land in a state bundle.
     var apiKey by remember { mutableStateOf("") }
-    LaunchedEffect(state.provider?.baseUrl, state.provider?.modelId) {
+    LaunchedEffect(state.provider?.baseUrl, state.provider?.modelId, state.provider?.contextTokens, state.provider?.outputTokens) {
         if (url.isEmpty()) url = state.provider?.baseUrl.orEmpty()
         if (modelId.isEmpty()) modelId = state.provider?.modelId.orEmpty()
+        if (contextTokens.isEmpty()) {
+            contextTokens = (state.provider?.contextTokens ?: OpenCodeConfigWriter.CUSTOM_MODEL_CONTEXT).toString()
+        }
+        if (outputTokens.isEmpty()) {
+            outputTokens = (state.provider?.outputTokens ?: OpenCodeConfigWriter.CUSTOM_MODEL_OUTPUT).toString()
+        }
     }
     GroupLabel(stringResource(R.string.opencode_diag_section_provider))
     GroupCard(Modifier.testTag("opencode-diag-provider")) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val saved = state.provider
             Text(
-                if (saved != null) stringResource(R.string.opencode_diag_provider_saved, saved.baseUrl, saved.modelId)
+                if (saved != null) stringResource(
+                    R.string.opencode_diag_provider_saved,
+                    saved.baseUrl,
+                    saved.modelId,
+                    saved.contextTokens,
+                    saved.outputTokens,
+                )
                 else stringResource(R.string.opencode_diag_provider_none),
                 style = MikaType.Caption,
                 color = if (saved != null) c.ok else c.ink3,
@@ -412,6 +429,27 @@ private fun ProviderSection(state: OpenCodeDiagState, controller: OpenCodeDiagCo
                 enabled = !state.busy,
             )
             MikaTextField(
+                value = contextTokens,
+                onValueChange = { contextTokens = it.filter(Char::isDigit).take(9) },
+                modifier = Modifier.fillMaxWidth().testTag("opencode-diag-provider-context"),
+                label = { Text(stringResource(R.string.opencode_diag_provider_context)) },
+                placeholder = { Text(OpenCodeConfigWriter.CUSTOM_MODEL_CONTEXT.toString()) },
+                singleLine = true,
+                enabled = !state.busy,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+            MikaTextField(
+                value = outputTokens,
+                onValueChange = { outputTokens = it.filter(Char::isDigit).take(6) },
+                modifier = Modifier.fillMaxWidth().testTag("opencode-diag-provider-output"),
+                label = { Text(stringResource(R.string.opencode_diag_provider_output)) },
+                placeholder = { Text(OpenCodeConfigWriter.CUSTOM_MODEL_OUTPUT.toString()) },
+                singleLine = true,
+                enabled = !state.busy,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+            Text(stringResource(R.string.opencode_diag_provider_limits_hint), style = MikaType.Hint, color = c.ink3)
+            MikaTextField(
                 value = apiKey,
                 onValueChange = { apiKey = it },
                 modifier = Modifier.fillMaxWidth().testTag("opencode-diag-provider-key"),
@@ -428,7 +466,9 @@ private fun ProviderSection(state: OpenCodeDiagState, controller: OpenCodeDiagCo
                     // Keep the masked key in the field after saving: clearing it looked like the
                     // save had failed and forced the user to re-enter the key. The controller keeps
                     // it encrypted on disk and only in memory here; "Clear saved provider" wipes both.
-                    controller.saveProvider(url, modelId, apiKey)
+                    val context = contextTokens.trim().toIntOrNull() ?: OpenCodeConfigWriter.CUSTOM_MODEL_CONTEXT
+                    val output = outputTokens.trim().toIntOrNull() ?: OpenCodeConfigWriter.CUSTOM_MODEL_OUTPUT
+                    controller.saveProvider(url, modelId, apiKey, context, output)
                 },
                 Modifier.fillMaxWidth().testTag("opencode-diag-provider-save"),
                 kind = ButtonKind.Primary,

@@ -480,11 +480,13 @@ class OpenCodeDiagController private constructor(private val app: Context) {
     // ---------- custom provider (secure entry) ----------
 
     /** Validates and saves the custom provider encrypted. Returns a user-facing error, or null on success. */
-    fun saveProvider(baseUrl: String, modelId: String, apiKey: String): String? {
+    fun saveProvider(baseUrl: String, modelId: String, apiKey: String, contextTokens: Int, outputTokens: Int): String? {
         return try {
             val config = OpenCodeCustomProviderConfig(
                 OpenCodeConfigWriter.validateBaseUrl(baseUrl),
                 OpenCodeConfigWriter.validateModelId(modelId),
+                OpenCodeConfigWriter.validateContextTokens(contextTokens),
+                OpenCodeConfigWriter.validateOutputTokens(outputTokens),
             )
             val key = OpenCodeConfigWriter.validateApiKey(apiKey)
             providerStore.save(OpenCodeCustomProvider(config, key))
@@ -975,6 +977,8 @@ class OpenCodeDiagController private constructor(private val app: Context) {
             providerConfigured = st.provider != null,
             providerBaseUrl = st.provider?.baseUrl,
             providerModelId = st.provider?.modelId,
+            providerContextTokens = st.provider?.contextTokens,
+            providerOutputTokens = st.provider?.outputTokens,
             procListing = st.procListing,
         )
         val report = OpenCodeGateReport.render(data, ::redact)

@@ -246,6 +246,38 @@ start, ACP protocol unusable), stop and report exact failure/evidence. Do not
 fake it with a host bridge or hide errors. Decide fallback with Abdullah
 before trying another runtime route.
 
+### Device findings — WP1/WP2 prototype (S21 Ultra, 2026-12-18, v1.0.10)
+
+- **Gate A (engine) passes on the phone:** runtime verified (v2.6.3, musl ELF,
+  size + SHA-256 on device), `opencode --version` inside the jail (501 ms),
+  jail `ls -1 /proc` evidence (exit 0), ACP `initialize` (protocolVersion 1,
+  1178–1561 ms), `session/new` with the real model list (`opencode/big-pickle`
+  present), VmRSS after start ≈ 285–294 MB, idle 60 s max ≈ 408 MiB, prompt
+  max ≈ 422–441 MiB. Still to record on the next phone run: clean stop / no
+  orphans and the idle 60 s sample of that same run.
+- **Gate B1 (free model) fails on the provider, not on the engine:**
+  `opencode/big-pickle` answers `provider.free-limit` (429, retry after
+  ≈ 73 min). That is the free tier's quota; the engine handshake is unaffected.
+- **Gate B2 (own provider) fails on the provider's per-minute output ceiling:**
+  Groq answers `provider.rate-limit` (429) with *"Request too large for model
+  `qwen/qwen3.8-27b` … on output tokens per minute (OTPM): Limit 1000,
+  Requested 1797"*. Upstream (`packages/core/src/session/model-request.ts`,
+  `outputLimit()`) sends `max_completion_tokens = min(limit.output,
+  max(1024, floor(context × 0.99) − measured − estimated × 1.15))`, so a
+  request that asks for more output than the provider allows per minute is
+  refused before the model answers.
+- **Fix (v1.0.11):** the custom provider's default `limit.output` drops from
+  16384 to **512** (below Groq's 1000-token-per-minute ceiling) and both
+  limits (`context`, `output`) are editable in the diagnostics screen and shown
+  in the gate report. Host reproduction with the pinned v2.6.3 binary and a mock
+  OpenAI-compatible provider confirms the mapping: `limit.output` 512 →
+  `max_completion_tokens` 512, 16384 → 16384, no `limit` block → 32000.
+- **Open question for the next phone run:** the phone asked for 1797 output
+  tokens while the same config on the host asks for 16384, so the phone's
+  request either carried a much larger prompt or a smaller effective context
+  window. If the phone still asks for more than 1000 output tokens, measure
+  the request size next (the provider's tokens-per-minute error carries it).
+
 ### WP3 — ACP client (pure JVM core + app wiring)
 
 Deliverables:

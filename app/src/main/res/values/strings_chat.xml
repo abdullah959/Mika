@@ -432,10 +432,13 @@
     <string name="opencode_diag_idle_result" translatable="false">Idle 60 s RAM</string>
     <string name="opencode_diag_stop_result" translatable="false">Stop + orphan check</string>
     <string name="opencode_diag_section_provider" translatable="false">Custom provider (B2)</string>
-    <string name="opencode_diag_provider_saved" translatable="false">Saved encrypted: %1$s · model %2$s</string>
+    <string name="opencode_diag_provider_saved" translatable="false">Saved encrypted: %1$s · model %2$s · context %3$d · output %4$d</string>
     <string name="opencode_diag_provider_none" translatable="false">No custom provider saved.</string>
     <string name="opencode_diag_provider_url" translatable="false">Base URL</string>
     <string name="opencode_diag_provider_model" translatable="false">Model ID</string>
+    <string name="opencode_diag_provider_context" translatable="false">Context window (tokens)</string>
+    <string name="opencode_diag_provider_output" translatable="false">Max output tokens</string>
+    <string name="opencode_diag_provider_limits_hint" translatable="false">OpenCode sends “Max output tokens” as max_completion_tokens. Many free providers allow only 1000 output tokens per minute and refuse more, so keep it low unless your provider allows more.</string>
     <string name="opencode_diag_provider_key" translatable="false">API key</string>
     <string name="opencode_diag_provider_hint" translatable="false">Saved encrypted with Android Keystore. The key is sent only as env NUSA_OC_CUSTOM_API_KEY and never displayed in reports. Sandbox shell children can read the process env — prototype only.</string>
     <string name="opencode_diag_provider_save" translatable="false">Save provider (encrypted)</string>
