@@ -317,9 +317,17 @@ Agreed additions from Abdullah's discussion (2026-12-18):
    actions go through the Nusa tool bridge (native harness fallback
    until the MCP bridge exists); with Smart OFF nothing OpenCode-related
    runs. Never let two loops work the same request at once.
-5. **One source of model config:** Nusa's provider/model/key settings
-   feed Smart mode's OpenCode config at launch (no second model setup
-   inside OpenCode); secrets stay keystore-backed and are never logged.
+5. **Model config for Smart mode:** default is an OpenCode free model
+   (Big Pickle, `opencode/big-pickle`) requiring no API key or provider
+   setup; the Smart mode model picker lists the current OpenCode Zen free
+   chat models and also lets the user reuse the Nusa chat main model
+   (global or per-chat override), open the chat model picker, or jump to
+   Nusa's provider/key settings. The choice is stored in SharedPreferences
+   (`smart_mode`) and resolved to the OpenCode model id (`opencode/<id>`)
+   when the engine starts. Nusa provider/key settings remain the single
+   place for own-provider credentials; secrets stay keystore-backed and
+   are never logged. The free-model catalog must be checked against the
+   pinned OpenCode runtime during the prototype (the list changes upstream).
 6. **Clean OFF:** turning Smart off or reaching the time limit must
    actually stop/put to sleep the proot/OpenCode process, background
    service and wakelock (not only flip the UI toggle).
