@@ -72,13 +72,12 @@ class OpenCodeRuntimeTest {
         }
     }
 
-    @Test fun archiveRejectsPathTraversalAbsolutePathsAndEscapingSymlinks() {
+    @Test fun archiveRejectsPathTraversalAndEscapingSymlinksAndNeverWritesAbsoluteOutside() {
         val dir = Files.createTempDirectory("oc-unsafe").toFile()
         try {
             val cases = listOf(
                 "parent" to listOf(OpenCodeTestSupport.EntrySpec("../evil", bytes = "x".toByteArray())),
                 "nested parent" to listOf(OpenCodeTestSupport.EntrySpec("a/../../evil", bytes = "x".toByteArray())),
-                "absolute" to listOf(OpenCodeTestSupport.EntrySpec("/tmp/evil", bytes = "x".toByteArray())),
                 "symlink escape" to listOf(OpenCodeTestSupport.EntrySpec("link", symlinkTarget = "../../etc/passwd")),
                 "absolute symlink" to listOf(OpenCodeTestSupport.EntrySpec("link", symlinkTarget = "/etc/passwd")),
                 "hardlink escape" to listOf(OpenCodeTestSupport.EntrySpec("h", hardlinkTarget = "../outside")),
@@ -90,12 +89,31 @@ class OpenCodeRuntimeTest {
                     OpenCodeArchive.extractTarGz(archive, dest, maxBytes = 1024, maxEntries = 8)
                     fail("$name archive was accepted")
                 } catch (e: Exception) {
-                    assertTrue(name, e.message?.contains("escapes") == true || e.message?.contains("absolute") == true)
+                    assertTrue("$name: ${e.message}", e.message?.contains("escapes") == true || e.message?.contains("absolute") == true)
                 }
                 OpenCodeArchive.deleteTree(dest)
             }
             assertFalse(File(dir, "evil").exists())
-            assertFalse(File("/tmp/evil").exists())
+
+            // An absolutely named tar member must never be written outside the destination.
+            // commons-compress strips the leading slash when reading tar entries, so either the
+            // extractor rejects it or the entry stays confined under dest.
+            val absoluteTarget = File(dir, "absolute-target-marker").absolutePath
+            val absoluteArchive = File(dir, "absolute.tar.gz").apply {
+                writeBytes(OpenCodeTestSupport.tarGz(listOf(OpenCodeTestSupport.EntrySpec(absoluteTarget, bytes = "x".toByteArray()))))
+            }
+            val absoluteDest = File(dir, "out-absolute")
+            val rejected = try {
+                OpenCodeArchive.extractTarGz(absoluteArchive, absoluteDest, maxBytes = 1024, maxEntries = 8)
+                false
+            } catch (e: Exception) {
+                assertTrue(e.message?.contains("absolute") == true || e.message?.contains("escapes") == true)
+                true
+            }
+            assertFalse("absolute tar member wrote outside destination", File(absoluteTarget).exists())
+            if (!rejected) {
+                assertTrue("normalized absolute member must stay under destination", File(absoluteDest, absoluteTarget.trimStart('/')).isFile)
+            }
         } finally {
             OpenCodeArchive.deleteTree(dir)
         }

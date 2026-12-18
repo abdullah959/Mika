@@ -3,21 +3,18 @@ package com.wangzan101.mika.smart.diag
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
-import kotlinx.serialization.json.putJsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -32,10 +29,8 @@ import java.io.EOFException
 import java.io.InputStreamReader
 import java.io.PipedInputStream
 import java.io.PipedOutputStream
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.ExecutionException
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.TimeoutException
 
 class AcpDiagnosticTest {
     @get:Rule val timeoutRule: Timeout = Timeout.seconds(30)
@@ -46,26 +41,32 @@ class AcpDiagnosticTest {
         val serverOut = PipedOutputStream()
         val clientIn = PipedInputStream(serverOut, 1 shl 16)
         private val serverReader = BufferedReader(InputStreamReader(serverIn, Charsets.UTF_8))
+        private val incoming = LinkedBlockingQueue<Any>()
+
+        init {
+            // One long-lived daemon reader: PipedInputStream marks the pipe broken if the reading thread exits.
+            Thread({
+                try {
+                    while (true) {
+                        val line = serverReader.readLine()
+                        if (line == null) {
+                            incoming.put(EOFException("client closed its stdout before replying"))
+                            break
+                        }
+                        incoming.put(line)
+                    }
+                } catch (t: Throwable) {
+                    runCatching { incoming.put(t) }
+                }
+            }, "acp-test-read").apply { isDaemon = true; start() }
+        }
 
         /** Bounded read: a silent client fails the test in [timeoutMs] instead of hanging the worker forever. */
         fun readRequest(timeoutMs: Long = 3_000): JsonObject {
-            val result = CompletableFuture<String>()
-            Thread({
-                try {
-                    val line = serverReader.readLine() ?: throw EOFException("client closed its stdout before replying")
-                    result.complete(line)
-                } catch (t: Throwable) {
-                    result.completeExceptionally(t)
-                }
-            }, "acp-test-read").apply { isDaemon = true; start() }
-            val line = try {
-                result.get(timeoutMs, TimeUnit.MILLISECONDS)
-            } catch (e: TimeoutException) {
-                throw AssertionError("Timed out after $timeoutMs ms waiting for a line from the ACP client")
-            } catch (e: ExecutionException) {
-                throw AssertionError("Reading from ACP client failed: ${e.cause}")
-            }
-            return Json.parseToJsonElement(line).jsonObject
+            val item = incoming.poll(timeoutMs, TimeUnit.MILLISECONDS)
+                ?: throw AssertionError("Timed out after $timeoutMs ms waiting for a line from the ACP client")
+            if (item is Throwable) throw AssertionError("Reading from ACP client failed: $item")
+            return Json.parseToJsonElement(item as String).jsonObject
         }
 
         @Synchronized
@@ -142,75 +143,81 @@ class AcpDiagnosticTest {
     }
 
     @Test fun processExitMidHandshakeFailsPendingRequestWithExitAndStderr() = runBlocking {
-        val p = Pipes()
-        val client = AcpDiagnosticClient(p.clientIn, p.clientOut, exitCode = { 137 }, stderrTail = { "fatal stderr tail" })
-        try {
-            val pending = async(Dispatchers.Default) { client.request("initialize", null, 5_000) }
-            p.readRequest()
-            p.closeServerOut() // simulate stdout EOF/process death mid-handshake
+        supervisorScope {
+            val p = Pipes()
+            val client = AcpDiagnosticClient(p.clientIn, p.clientOut, exitCode = { 137 }, stderrTail = { "fatal stderr tail" })
             try {
-                withTimeout(2_000) { pending.await() }
-                fail("pending request should fail on stdout EOF")
-            } catch (e: AcpProcessClosedException) {
-                assertTrue(e.message!!, e.message!!.contains("closed its stdout"))
-                assertTrue(e.message!!, e.message!!.contains("exit code 137"))
-                assertTrue(e.message!!, e.message!!.contains("fatal stderr tail"))
+                val pending = async(Dispatchers.Default) { client.request("initialize", null, 5_000) }
+                p.readRequest()
+                p.closeServerOut() // simulate stdout EOF/process death mid-handshake
+                try {
+                    withTimeout(2_000) { pending.await() }
+                    fail("pending request should fail on stdout EOF")
+                } catch (e: AcpProcessClosedException) {
+                    assertTrue(e.message!!, e.message!!.contains("closed its stdout"))
+                    assertTrue(e.message!!, e.message!!.contains("exit code 137"))
+                    assertTrue(e.message!!, e.message!!.contains("fatal stderr tail"))
+                }
+                assertTrue(client.closed)
+            } finally {
+                client.close()
             }
-            assertTrue(client.closed)
-        } finally {
-            client.close()
         }
     }
 
     @Test fun requestTimeoutReportsMethodAndLateResponseDoesNotCrash() = runBlocking {
-        val p = Pipes()
-        val client = AcpDiagnosticClient(p.clientIn, p.clientOut)
-        try {
-            val pending = async(Dispatchers.Default) { client.request("initialize", null, 80) }
-            val req = p.readRequest()
-            val id = req["id"]!!.jsonPrimitive.longOrNull!!
+        supervisorScope {
+            val p = Pipes()
+            val client = AcpDiagnosticClient(p.clientIn, p.clientOut)
             try {
-                pending.await()
-                fail("timeout expected")
-            } catch (e: AcpTimeoutException) {
-                assertEquals("initialize", e.method)
-                assertEquals(80L, e.timeoutMs)
+                val pending = async(Dispatchers.Default) { client.request("initialize", null, 80) }
+                val req = p.readRequest()
+                val id = req["id"]!!.jsonPrimitive.longOrNull!!
+                try {
+                    pending.await()
+                    fail("timeout expected")
+                } catch (e: AcpTimeoutException) {
+                    assertEquals("initialize", e.method)
+                    assertEquals(80L, e.timeoutMs)
+                }
+                // Late response for the timed-out id must be ignored; a new request still works.
+                p.write("{\"jsonrpc\":\"2.0\",\"id\":$id,\"result\":{}}\n")
+                val next = async(Dispatchers.Default) { client.request("ping", null, 1_000) }
+                val req2 = p.readRequest()
+                val id2 = req2["id"]!!.jsonPrimitive.longOrNull!!
+                p.write("{\"jsonrpc\":\"2.0\",\"id\":$id2,\"result\":{\"ok\":true}}\n")
+                val res = withTimeout(1_000) { next.await() }.jsonObject
+                assertTrue(res["ok"]!!.jsonPrimitive.booleanOrNull == true)
+            } finally {
+                client.close()
+                p.closeServerOut()
             }
-            // Late response for the timed-out id must be ignored; a new request still works.
-            p.write("{\"jsonrpc\":\"2.0\",\"id\":$id,\"result\":{}}\n")
-            val next = async(Dispatchers.Default) { client.request("ping", null, 1_000) }
-            val req2 = p.readRequest()
-            val id2 = req2["id"]!!.jsonPrimitive.longOrNull!!
-            p.write("{\"jsonrpc\":\"2.0\",\"id\":$id2,\"result\":{\"ok\":true}}\n")
-            val res = withTimeout(1_000) { next.await() }.jsonObject
-            assertTrue(res["ok"]!!.jsonPrimitive.booleanOrNull == true)
-        } finally {
-            client.close()
-            p.closeServerOut()
         }
     }
 
     @Test fun remoteErrorCarriesCodeMessageAndData() = runBlocking {
-        val p = Pipes()
-        val client = AcpDiagnosticClient(p.clientIn, p.clientOut)
-        try {
-            val pending = async(Dispatchers.Default) { client.request("session/prompt", null, 2_000) }
-            val req = p.readRequest()
-            val id = req["id"]!!.jsonPrimitive.longOrNull!!
-            p.write("{\"jsonrpc\":\"2.0\",\"id\":$id,\"error\":{\"code\":-32000,\"message\":\"login required\",\"data\":{\"reason\":\"auth\"}}}\n")
+        supervisorScope {
+            val p = Pipes()
+            val client = AcpDiagnosticClient(p.clientIn, p.clientOut)
             try {
-                pending.await()
-                fail("remote error expected")
-            } catch (e: AcpRemoteError) {
-                assertEquals("session/prompt", e.method)
-                assertEquals(-32000, e.code)
-                assertEquals("login required", e.rpcMessage)
-                assertTrue(e.dataJson!!.contains("\"reason\":\"auth\""))
-                assertTrue(e.message!!.contains("login required"))
+                val pending = async(Dispatchers.Default) { client.request("session/prompt", null, 2_000) }
+                val req = p.readRequest()
+                val id = req["id"]!!.jsonPrimitive.longOrNull!!
+                p.write("{\"jsonrpc\":\"2.0\",\"id\":$id,\"error\":{\"code\":-32000,\"message\":\"login required\",\"data\":{\"reason\":\"auth\"}}}\n")
+                try {
+                    pending.await()
+                    fail("remote error expected")
+                } catch (e: AcpRemoteError) {
+                    assertEquals("session/prompt", e.method)
+                    assertEquals(-32000, e.code)
+                    assertEquals("login required", e.rpcMessage)
+                    assertTrue(e.dataJson!!.contains("\"reason\":\"auth\""))
+                    assertTrue(e.message!!.contains("login required"))
+                }
+            } finally {
+                client.close()
+                p.closeServerOut()
             }
-        } finally {
-            client.close()
-            p.closeServerOut()
         }
     }
 

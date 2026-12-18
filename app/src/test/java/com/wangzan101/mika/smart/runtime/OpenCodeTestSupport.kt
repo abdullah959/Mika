@@ -70,11 +70,12 @@ internal object OpenCodeTestSupport {
             TarArchiveOutputStream(gz).use { tar ->
                 tar.setLongFileMode(TarArchiveOutputStream.LONGFILE_POSIX)
                 for (e in entries) {
+                    val abs = e.name.startsWith("/")
                     val entry = when {
-                        e.symlinkTarget != null -> TarArchiveEntry(e.name, TarConstants.LF_SYMLINK).apply { linkName = e.symlinkTarget }
-                        e.hardlinkTarget != null -> TarArchiveEntry(e.name, TarConstants.LF_LINK).apply { linkName = e.hardlinkTarget }
-                        e.directory -> TarArchiveEntry(if (e.name.endsWith("/")) e.name else "${e.name}/")
-                        else -> TarArchiveEntry(e.name)
+                        e.symlinkTarget != null -> TarArchiveEntry(e.name, TarConstants.LF_SYMLINK, abs).apply { linkName = e.symlinkTarget }
+                        e.hardlinkTarget != null -> TarArchiveEntry(e.name, TarConstants.LF_LINK, abs).apply { linkName = e.hardlinkTarget }
+                        e.directory -> TarArchiveEntry(if (e.name.endsWith("/")) e.name else "${e.name}/", abs)
+                        else -> if (abs) TarArchiveEntry(e.name, true) else TarArchiveEntry(e.name)
                     }
                     if (e.bytes != null) entry.size = e.bytes.size.toLong()
                     entry.mode = e.mode

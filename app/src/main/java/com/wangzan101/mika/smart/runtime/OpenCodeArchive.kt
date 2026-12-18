@@ -22,8 +22,9 @@ import java.nio.file.attribute.PosixFilePermission
  * Strict tar.gz extractor for the OpenCode runtime archive.
  *
  * Unlike the Alpine rootfs (where absolute symlinks are expected inside PRoot), every entry and
- * symlink target must stay inside the destination directory. Absolute paths, `..` escapes,
- * symlink traversal, device/FIFO entries, and oversized archives are rejected.
+ * symlink target must stay inside the destination directory. The tar reader strips leading slashes
+ * from member names, so such entries land inside the destination; absolute link targets, `..`
+ * escapes, symlink traversal, device/FIFO entries, and oversized archives are rejected.
  */
 object OpenCodeArchive {
     fun extractTarGz(file: File, dest: File, maxBytes: Long, maxEntries: Int): Int {
