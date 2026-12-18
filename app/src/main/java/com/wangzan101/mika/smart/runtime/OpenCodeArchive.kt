@@ -179,7 +179,7 @@ object OpenCodeArchive {
 /** Minimal ELF64 little-endian inspector for the pinned musl AArch64 OpenCode binary. */
 object OpenCodeElf {
     private const val ET_DYN = 3
-    private const val PT_INTERP = 3
+    private const val PT_INTERP = 3L
     private const val EM_AARCH64 = 183
     private const val MAX_PHNUM = 128
 

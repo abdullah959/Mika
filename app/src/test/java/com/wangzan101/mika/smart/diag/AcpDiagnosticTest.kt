@@ -216,11 +216,12 @@ class AcpDiagnosticTest {
     @Test fun secretRedactorAndTailBufferRedactExplicitSecrets() {
         val buf = RedactedTailBuffer(maxChars = 100)
         buf.setSecrets(listOf("super-secret-key-123", "short"))
-        buf.append("error: key super-secret-key-123 rejected; short ignored; " + "x".repeat(300))
+        buf.append("x".repeat(300))
+        buf.append(" error: key super-secret-key-123 rejected; short ignored")
         val out = buf.text()
         assertFalse(out.contains("super-secret-key-123"))
         assertTrue(out.contains("[redacted]"))
-        // "short" is < 3 chars? It is 5 chars so also redacted.
+        // "short" is 5 chars, so it is treated as a secret too and redacted.
         assertFalse(out.contains("short"))
         assertTrue(out.length <= 100)
     }

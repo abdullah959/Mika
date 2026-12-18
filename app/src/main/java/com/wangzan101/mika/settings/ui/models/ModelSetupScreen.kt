@@ -65,7 +65,7 @@ import com.wangzan101.mika.settings.ui.JevSettingsScreen
 import com.wangzan101.mika.settings.ui.UsageAllowanceCard
 import com.wangzan101.mika.smart.OpenCodeFreeModels
 import com.wangzan101.mika.smart.SmartModelStore
-import com.wangzan101.mika.smart.diag.OpenCodeDiagScreen
+import com.wangzan101.mika.smart.ui.OpenCodeDiagScreen
 import com.wangzan101.mika.settings.ui.UsageCopy
 import com.wangzan101.mika.setup.ui.Onboarding
 import com.wangzan101.mika.setup.ui.OnboardingStep

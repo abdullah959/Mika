@@ -1,4 +1,4 @@
-package com.wangzan101.mika.smart.diag
+package com.wangzan101.mika.smart.ui
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -37,6 +37,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.smart.OpenCodeFreeModels
+import com.wangzan101.mika.smart.diag.AcpHandshakeResult
+import com.wangzan101.mika.smart.diag.OpenCodeDiagController
+import com.wangzan101.mika.smart.diag.OpenCodeDiagState
+import com.wangzan101.mika.smart.diag.PromptDiagResult
+import com.wangzan101.mika.smart.diag.openCodePreviewLabelNeeded
 import com.wangzan101.mika.smart.runtime.OpenCodeInstallProgress
 import com.wangzan101.mika.smart.runtime.OpenCodeRuntimeLock
 import com.wangzan101.mika.smart.runtime.OpenCodeSizes
