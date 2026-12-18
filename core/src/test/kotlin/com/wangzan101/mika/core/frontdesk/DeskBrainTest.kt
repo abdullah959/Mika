@@ -518,6 +518,17 @@ class DeskBrainTest {
         assertEquals(DeskFollowTrace(judgeVerdicts = listOf("STARTED_NOTHING"), sendBacks = 1), brain.lastTrace)
     }
 
+    // 轻量 judge 可能给判词加粗或加前缀;仍要认出 STARTED_NOTHING 并退回。
+    @Test
+    fun decoratedJudgeVerdictStillSendsBack() = runBlocking {
+        val model = Scripted(promise, dispatch, listOf(Part.Text("")))
+        val ctx = ToolRecorder()
+        val brain = LlmBrain(model, "rules", deskTools, judge = Judge("Verdict: **STARTED_NOTHING**"))
+        brain.reply("打开它把上面的事做了", ctx)
+        assertEquals(listOf(DeskTools.DISPATCH), ctx.calls)
+        assertEquals(DeskFollowTrace(judgeVerdicts = listOf("STARTED_NOTHING"), sendBacks = 1), brain.lastTrace)
+    }
+
     // Repeated fake "started" claims: held back every time; the harness starts the work itself instead of leaving nothing done.
     @Test
     fun repeatedFakeDispatchHarnessStartsTheWork() = runBlocking {

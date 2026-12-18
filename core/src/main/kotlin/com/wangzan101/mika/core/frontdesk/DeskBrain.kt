@@ -465,7 +465,14 @@ class LlmBrain(
             log("desk follow-through check skipped: ${e::class.simpleName}: ${e.message}")
             return "ERROR"
         }
-        return verdict.trim().removePrefix("`").uppercase().lineSequence().firstOrNull().orEmpty().trim().take(60)
+        // Light judges wrap the word in markdown or add a prefix ("Verdict: **STARTED_NOTHING**");
+        // look for the verdict word itself so formatting cannot silently skip the guard.
+        val upper = verdict.uppercase()
+        return when {
+            "STARTED_NOTHING" in upper -> "STARTED_NOTHING"
+            "FINE" in upper -> "FINE"
+            else -> "ERROR"
+        }
     }
 
     /** A background that fails to render only drops this note; the reply itself still goes out. */
