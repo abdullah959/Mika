@@ -330,6 +330,16 @@ Agreed additions from Abdullah's discussion (2026-12-18):
    startup time, wake-from-sleep time, idle RAM and battery impact, plus
    how long phone-tool bridge calls take; accept/reject thresholds are
    set from those measurements, not guessed.
+9. **Prepared base runtime (Abdullah, 2026-12-18):** the goal is
+   OPcoder-like ready performance, so everything a normal Smart task
+   needs must already be present before the user asks — OpenCode binary,
+   shell/coreutils, git, ripgrep, fd, jq, curl, SSH, Node/npm where
+   needed, and the Alpine package manager/network setup. Heavy stacks
+   (Java/Kotlin, Rust/C++, Python extras) stay optional downloadable
+   packs. The model self-installing a missing tool is only a fallback,
+   never the normal path; a basic Smart coding session must work without
+   waiting for tool downloads. Prototype must verify the prepared base
+   tool set is present and works under proot/musl.
 
 ## Abdullah feedback 2026-12-13 (after latest Mika update)
 
