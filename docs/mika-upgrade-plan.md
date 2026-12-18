@@ -69,6 +69,8 @@ Muse reviews the build result before Phase 1 starts.
 
 ## Phase 2 — Plan/Code modes on real OpenCode in Alpine
 
+Detailed implementation plan: [`docs/opencode-smart-mode-plan.md`](opencode-smart-mode-plan.md).
+
 1. Prototype proof first: OpenCode Linux ARM64 musl build inside Mika's
    existing Alpine 3.22.7 proot sandbox (~61 MB compressed / ~245 MB
    unpacked rootfs). Test musl deps, Bun/OpenCode under patched
