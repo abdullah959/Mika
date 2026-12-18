@@ -54,6 +54,7 @@ class DeskBoardTest {
     fun tasksHeadingPointsToTaskCard() {
         assertTrue(DeskBackground.TASKS_HEADING.contains("task card"))
         assertTrue("finished tasks must not read as running", DeskBackground.TASKS_HEADING.contains("not running"))
+        assertTrue("finished tasks must not block new requests", DeskBackground.TASKS_HEADING.contains("never a reason to skip"))
     }
 
     @Test
