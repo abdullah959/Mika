@@ -920,9 +920,13 @@ class OpenCodeDiagController private constructor(private val app: Context) {
         }
     }
 
-    /** `ls -1 /proc` in the same OpenCode jail, bounded and redacted like every other measurement. */
+    /**
+     * `/proc` listing in the same OpenCode jail, bounded and redacted like every other measurement.
+     * Android denies a few `/proc` entries, which makes a bare `ls` exit 1 even though it printed the
+     * visible names; the shell pipeline keeps those names and reports exit 0 when the listing ran.
+     */
     private suspend fun runProcListing(): JailProcDiag {
-        val command = listOf("/bin/ls", "-1", "/proc")
+        val command = listOf("/bin/sh", "-c", "/bin/ls -1 /proc 2>/dev/null || true")
         val result = runOneShot(command)
         val text = result.stdout.trim()
         return JailProcDiag(
