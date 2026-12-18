@@ -264,7 +264,7 @@ class LlmBrain(
                     else followThroughVerdict(userText, said)
                 if (verdict != null) verdicts += verdict
                 if (userText == null || startedWork || verdict == null || !verdict.startsWith("STARTED_NOTHING")) {
-                    if (held.isNotEmpty()) ctx.say(held.toString())
+                    if (held.isNotEmpty()) ctx.say(scrubTaskIds(held.toString()))
                     recordTrace()
                     return
                 }
@@ -287,7 +287,7 @@ class LlmBrain(
                 recordTrace()
                 return
             }
-            if (held.isNotEmpty()) ctx.say(held.toString())
+            if (held.isNotEmpty()) ctx.say(scrubTaskIds(held.toString()))
             val results = mutableListOf<Part>()
             try {
                 // Calls in one reply run together: the model batches independent lookups, and
@@ -389,6 +389,10 @@ class LlmBrain(
         if (lines.isEmpty()) return null
         return "Here are the web results for “${request.take(80)}”:\n" + lines.joinToString("\n")
     }
+
+    /** Never let an internal task UUID reach the user's ears/eyes, even if the model copies it from the background. */
+    private fun scrubTaskIds(text: String): String =
+        TASK_ID.replace(text, "").replace(TRAILING_SPACES, "").replace(HORIZONTAL_GAP, " ").trim()
 
     private fun plainText(value: JsonElement?): String =
         ((value as? JsonPrimitive)?.contentOrNull ?: "").lineSequence()
@@ -627,6 +631,9 @@ class LlmBrain(
         /** Statuses that mean the harness fallback's dispatch_task call really started or queued the work. */
         private val FALLBACK_STARTED = setOf("started", "queued", "already_dispatched", "ok")
         private val URL_PATTERN = Regex("""https?://[^\s<>"']+""")
+        private val TASK_ID = Regex("""`?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}`?""")
+        private val TRAILING_SPACES = Regex("""[ \t]+$""", RegexOption.MULTILINE)
+        private val HORIZONTAL_GAP = Regex("""[ \t]{2,}""")
 
         const val NOT_STARTED_NOTE = "[not started] Your reply called no tool, so nothing has started. A clear request " +
             "needs either a direct read tool now (web_search, web_fetch, memory_search, phone_list_apps, mika_status) " +

@@ -518,6 +518,19 @@ class DeskBrainTest {
         assertEquals(DeskFollowTrace(judgeVerdicts = listOf("STARTED_NOTHING"), sendBacks = 1), brain.lastTrace)
     }
 
+    // 后台会给任务编号;前台模型照抄时也不能把内部 UUID 说给用户。
+    @Test
+    fun taskIdsAreScrubbedFromFrontDeskReply() = runBlocking {
+        val leak = "Task 08cad052-2571-4640-8b6f-c2c203d11d06 is failed and `7292afa4-11c3-4165-bf15-2e3e4555f51f` is done."
+        val model = FakeModel(leak)
+        val ctx = Recorder()
+        LlmBrain(model, "rules", deskTools, judge = Judge("FINE")).reply("what happened to my tasks?", ctx)
+        val said = ctx.said.toString()
+        assertFalse(said, said.contains("08cad052"))
+        assertFalse(said, said.contains("7292afa4"))
+        assertTrue(said, said.contains("is failed") && said.contains("is done"))
+    }
+
     // 轻量 judge 可能给判词加粗或加前缀;仍要认出 STARTED_NOTHING 并退回。
     @Test
     fun decoratedJudgeVerdictStillSendsBack() = runBlocking {
