@@ -75,8 +75,10 @@ object ProcRunner {
 
     /**
      * OpenCode-specific PRoot argv. It deliberately does NOT bind `/root` (host `files/sandbox/home`),
-     * skills, or the MCP cache: OpenCode may see only the chosen workspace, its read-only runtime at
-     * `/opt/nusa/opencode`, and its own config/data/cache directories. `/sdcard` is never bound.
+     * skills, `/sys`, fake proc stand-ins, or the MCP cache: OpenCode may see only the chosen workspace,
+     * its read-only runtime at `/opt/nusa/opencode`, its own config/data/cache directories, and host
+     * `/proc`. `/proc` is required because the pinned OpenCode 2.6.3 (Bun 1.4.4) resolves paths through
+     * procfs; without it startup fails with `ENOENT ... realpath '/tmp/opencode'`. `/sdcard` is never bound.
      * [timeoutSec] 0 means no launcher timeout (long-lived ACP process).
      */
     fun openCodeArgv(
@@ -92,9 +94,11 @@ object ProcRunner {
         add("--")
         add(dirs.lib("libproot.so").path)
         addAll(listOf("--kill-on-exit", "--link2symlink", "-0", "-r", dirs.rootfs.path))
-        // Only the narrow OpenCode jail: device nodes and the four explicit host dirs below.
-        // Host /proc, /sys, fake proc stand-ins, /root (home), skills and mcp-cache are NOT bound.
+        // Narrow OpenCode jail: device nodes, host /proc (needed by Bun's path resolution), and the
+        // five explicit host dirs below. /sys, fake proc stand-ins, /root (home), skills and
+        // mcp-cache are NOT bound.
         addAll(devices)
+        addAll(listOf("-b", "/proc"))
         addAll(
             listOf(
                 "-b", "${workspace.path}:${SandboxPaths.WORKSPACE}",

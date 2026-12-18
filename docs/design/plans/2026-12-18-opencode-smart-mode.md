@@ -108,7 +108,11 @@ AndroidSandbox.openOpenCode(workspace, ...)
                files/opencode/config → /root/.config/opencode,
                files/opencode/data → /root/.local/share/opencode,
                files/opencode/cache → /root/.cache/opencode,
-               existing home/skills/mcp-cache binds as today
+               host /proc (required by the Bun-based engine's path resolution;
+               Gate A device finding: without /proc, startup fails with
+               `ENOENT ... realpath '/tmp/opencode'`).
+               NOT bound: host home, skills, mcp-cache, /sys, fake proc
+               stand-ins, /sdcard, app private data.
         runs: /opt/nusa/opencode/opencode acp
         stdio: ACP NDJSON to app; stderr: redacted bounded log
 ```
@@ -168,9 +172,11 @@ Deliverables:
    - Same PRoot/mikarun path as `openProcess`, but **no timeout** (or a
      configurable long timeout) because OpenCode is long-lived; keep tree
      lease/revocation behavior so reset/reset-workspace kills it safely.
-   - Extra binds only for the OpenCode runtime/config/data/cache dirs; keep
-     the chosen workspace as the only writable user directory; never bind
-     `/sdcard` or app data.
+   - Extra binds only for the OpenCode runtime/config/data/cache dirs and host
+     `/proc` (Bun's `realpath` needs procfs; confirmed on the S21 Ultra: without
+     it, `opencode --version` exits 1 with `ENOENT: ... realpath '/tmp/opencode'`);
+     keep the chosen workspace as the only writable user directory; never bind
+     `/sdcard`, `/sys`, fake proc stand-ins, host home/skills/mcp-cache, or app data.
    - Environment: existing allowlist plus `HOME=/root`,
      `XDG_CONFIG_HOME=/root/.config`, `XDG_DATA_HOME=/root/.local/share`,
      `XDG_CACHE_HOME=/root/.cache`, proxy/no_proxy as today, and explicit

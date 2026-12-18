@@ -278,8 +278,9 @@ class AndroidSandbox internal constructor(
      * Starts the pinned OpenCode binary (usually `opencode acp`) in the Alpine/PRoot sandbox.
      *
      * Compared with [openProcess], this launcher keeps the OpenCode jail narrow: only the chosen
-     * workspace, the read-only runtime at `/opt/nusa/opencode`, and OpenCode's own config/data/cache
-     * are bound. Host home, skills, mcp-cache and `/sdcard` are NOT bound. It has no 1-hour timeout
+     * workspace, the read-only runtime at `/opt/nusa/opencode`, OpenCode's own config/data/cache,
+     * host `/proc` (required by the Bun-based engine), and device nodes are bound. Host home, skills,
+     * mcp-cache, `/sys`, fake proc stand-ins and `/sdcard` are NOT bound. It has no 1-hour timeout
      * by default (`timeoutSec = 0`), holds a tree lease for its whole lifetime so reset/workspace
      * deletion stops it, and keeps stdin/stdout/stderr separate for ACP + bounded redacted stderr.
      */

@@ -148,6 +148,9 @@ class OpenCodeDiagController private constructor(private val app: Context) {
                 sizes = sizes,
                 sizesBaseline = st.sizesBaseline ?: sizes,
                 provider = loaded?.config ?: st.provider,
+                providerNotice = st.providerNotice ?: if (loaded == null && dirs.customProviderFile.isFile) {
+                    "A saved custom provider file exists but could not be read. Re-enter the API key and tap Save provider."
+                } else null,
             )
         }
     }

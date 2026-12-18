@@ -416,8 +416,10 @@ private fun ProviderSection(state: OpenCodeDiagState, controller: OpenCodeDiagCo
             MikaButton(
                 stringResource(R.string.opencode_diag_provider_save),
                 {
-                    val error = controller.saveProvider(url, modelId, apiKey)
-                    if (error == null) apiKey = ""
+                    // Keep the masked key in the field after saving: clearing it looked like the
+                    // save had failed and forced the user to re-enter the key. The controller keeps
+                    // it encrypted on disk and only in memory here; "Clear saved provider" wipes both.
+                    controller.saveProvider(url, modelId, apiKey)
                 },
                 Modifier.fillMaxWidth().testTag("opencode-diag-provider-save"),
                 kind = ButtonKind.Primary,

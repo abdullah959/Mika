@@ -32,20 +32,22 @@ class OpenCodeProcRunnerTest {
         assertTrue(argv.hasPair("-b", "$config:/root/.config/opencode"))
         assertTrue(argv.hasPair("-b", "$data:/root/.local/share/opencode"))
         assertTrue(argv.hasPair("-b", "$cache:/root/.cache/opencode"))
+        // Host /proc is needed by the Bun-based engine's path resolution (Gate A finding on device).
+        assertTrue(argv.hasPair("-b", "/proc"))
         assertTrue(argv.hasPair("-w", "/workspace/sub"))
         assertEquals(listOf("/opt/nusa/opencode/opencode", "acp"), argv.takeLast(2))
 
-        // Narrow jail audit: no home, skills, mcp-cache, /sdcard, or other app data binds.
+        // Narrow jail audit: no home, skills, mcp-cache, /sys, fake proc stand-ins, /sdcard, or other app data binds.
         val all = argv.joinToString("\n")
         for (forbidden in listOf(
             "/data/m/files/sandbox/home", "/data/m/files/sandbox/skills", "/data/m/files/sandbox/mcp-cache",
             "/sdcard", "/storage", "/data/data", "/data/user", "MIKA_TOKEN", "MIKA_BRIDGE",
-            "/proc", "/sys", "/data/m/files/sandbox/proc",
+            "/sys", "/data/m/files/sandbox/proc",
         )) {
             assertFalse("unexpected bind/leak: $forbidden", all.contains(forbidden))
         }
-        // Exactly the four guest data binds (workspace, runtime, config, data, cache) and nothing else from the app.
-        assertEquals(5, argv.indices.count { argv[it] == "-b" })
+        // Exactly the five guest data binds (workspace, runtime, config, data, cache) plus /proc.
+        assertEquals(6, argv.indices.count { argv[it] == "-b" })
     }
 
     @Test fun openCodeArgvSupportsExplicitLongTimeoutAndNoNetwork() {
