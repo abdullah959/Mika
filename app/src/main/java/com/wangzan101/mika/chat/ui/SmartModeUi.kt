@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -78,6 +79,7 @@ internal fun SmartModePill(
  * Smart mode settings: ON/OFF switch, how long it stays active, and the model it uses.
  * Tapping the Model row opens [SmartModelSheet] where OpenCode free models or the chat main model can be chosen.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SmartModeSheet(
     enabled: Boolean,
@@ -158,6 +160,7 @@ internal fun SmartModeSheet(
  * Model picker for Smart mode. OpenCode's own free models are listed first (no API key needed);
  * the Nusa chat main model and provider settings stay reachable from the same sheet.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SmartModelSheet(
     config: SmartModelConfig,
