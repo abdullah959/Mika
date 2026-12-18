@@ -69,7 +69,10 @@ import com.wangzan101.mika.settings.Prerequisites
 import com.wangzan101.mika.settings.RecommendedTask
 import com.wangzan101.mika.settings.TaskTemplate
 import com.wangzan101.mika.settings.RecommendedTaskStore
+import com.wangzan101.mika.smart.OpenCodeFreeModels
 import com.wangzan101.mika.smart.SmartModeStore
+import com.wangzan101.mika.smart.SmartModelSource
+import com.wangzan101.mika.smart.SmartModelStore
 import com.wangzan101.mika.ui.components.ActionSheet
 import com.wangzan101.mika.ui.components.SheetAction
 import com.wangzan101.mika.ui.components.MikaDialog
@@ -172,6 +175,8 @@ fun ChatScreen(
     var smartState by remember { mutableStateOf(SmartModeStore.get(appContext)) }
     var smartNow by remember { mutableStateOf(System.currentTimeMillis()) }
     var showSmartSheet by rememberSaveable { mutableStateOf(false) }
+    var smartModelConfig by remember { mutableStateOf(SmartModelStore.get(appContext)) }
+    var showSmartModelSheet by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(smartState.enabled, smartState.activeUntil) {
         if (!smartState.enabled || smartState.activeUntil == null) return@LaunchedEffect
         while (true) {
@@ -677,11 +682,21 @@ fun ChatScreen(
             )
         }
         if (showSmartSheet) {
+            val smartModelSummary = when (smartModelConfig.source) {
+                SmartModelSource.ChatMain -> stringResource(
+                    R.string.smart_model_chat_summary,
+                    ui.mainModel.label ?: stringResource(R.string.smart_mode_model_none),
+                )
+                SmartModelSource.OpenCodeFree -> stringResource(
+                    R.string.smart_model_free_summary,
+                    OpenCodeFreeModels.label(smartModelConfig.openCodeModelId),
+                )
+            }
             SmartModeSheet(
                 enabled = smartState.enabled,
                 duration = smartState.duration,
                 countdown = smartState.countdown(smartNow),
-                modelLabel = ui.mainModel.label,
+                modelSummary = smartModelSummary,
                 onToggle = { on ->
                     val now = System.currentTimeMillis()
                     SmartModeStore.setEnabled(appContext, on, now)
@@ -694,8 +709,25 @@ fun ChatScreen(
                     smartNow = now
                     smartState = SmartModeStore.get(appContext, now)
                 },
-                onModel = { showSmartSheet = false; showMainModel = true },
+                onModel = { showSmartSheet = false; showSmartModelSheet = true },
                 onDismiss = { showSmartSheet = false },
+            )
+        }
+        if (showSmartModelSheet) {
+            SmartModelSheet(
+                config = smartModelConfig,
+                chatModelLabel = ui.mainModel.label,
+                onPickFree = { id ->
+                    SmartModelStore.setOpenCodeFree(appContext, id)
+                    smartModelConfig = SmartModelStore.get(appContext)
+                },
+                onPickChatMain = {
+                    SmartModelStore.setChatMain(appContext)
+                    smartModelConfig = SmartModelStore.get(appContext)
+                },
+                onChangeChatModel = { showSmartModelSheet = false; showMainModel = true },
+                onManageProviders = { showSmartModelSheet = false; openSettings() },
+                onDismiss = { showSmartModelSheet = false },
             )
         }
         if (showThinking) {

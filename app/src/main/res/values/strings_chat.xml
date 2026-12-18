@@ -76,8 +76,19 @@
     <string name="smart_mode_duration_30" translatable="false">30 minutes</string>
     <string name="smart_mode_duration_until_off" translatable="false">Until I turn it off</string>
     <string name="smart_mode_model_title" translatable="false">Model</string>
-    <string name="smart_mode_model_note" translatable="false">Same main model as this chat; changing it here updates both</string>
+    <string name="smart_mode_model_note" translatable="false">OpenCode free models need no key; chat main uses your Nusa provider</string>
     <string name="smart_mode_model_none" translatable="false">Not selected</string>
+    <string name="smart_model_sheet_title" translatable="false">Smart mode model</string>
+    <string name="smart_model_sheet_note" translatable="false">OpenCode free models work without any API key. Pick one here and Smart mode uses it when its OpenCode engine starts.</string>
+    <string name="smart_model_free_heading" translatable="false">OpenCode free models · no key needed</string>
+    <string name="smart_model_own_heading" translatable="false">Your Nusa model</string>
+    <string name="smart_model_chat_main" translatable="false">Same as chat main model</string>
+    <string name="smart_model_free_summary" translatable="false">OpenCode free · %1$s</string>
+    <string name="smart_model_chat_summary" translatable="false">Chat main · %1$s</string>
+    <string name="smart_model_change_chat" translatable="false">Change chat main model</string>
+    <string name="smart_model_change_chat_subtitle" translatable="false">Open the chat model picker</string>
+    <string name="smart_model_manage_providers" translatable="false">Manage providers and API keys</string>
+    <string name="smart_model_manage_providers_subtitle" translatable="false">Opens Models in Nusa Settings</string>
     <string name="smart_mode_active" translatable="false">Active · %1$s</string>
     <string name="smart_mode_active_until_off" translatable="false">Active</string>
     <!-- Answer length + final duration. English-only initial strings with translatable="false" pending localization. -->

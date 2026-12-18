@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -21,7 +24,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
+import com.wangzan101.mika.smart.OpenCodeFreeModels
 import com.wangzan101.mika.smart.SmartModeDuration
+import com.wangzan101.mika.smart.SmartModelConfig
+import com.wangzan101.mika.smart.SmartModelSource
 import com.wangzan101.mika.ui.components.ListRow
 import com.wangzan101.mika.ui.components.MikaSheet
 import com.wangzan101.mika.ui.components.MikaSwitch
@@ -70,14 +76,14 @@ internal fun SmartModePill(
 
 /**
  * Smart mode settings: ON/OFF switch, how long it stays active, and the model it uses.
- * The model row reuses the chat's main-model picker, so Smart mode and chat never drift apart.
+ * Tapping the Model row opens [SmartModelSheet] where OpenCode free models or the chat main model can be chosen.
  */
 @Composable
 internal fun SmartModeSheet(
     enabled: Boolean,
     duration: SmartModeDuration,
     countdown: String?,
-    modelLabel: String?,
+    modelSummary: String,
     onToggle: (Boolean) -> Unit,
     onDuration: (SmartModeDuration) -> Unit,
     onModel: () -> Unit,
@@ -139,13 +145,100 @@ internal fun SmartModeSheet(
             ListRow(
                 MikaIcons.Spark,
                 stringResource(R.string.smart_mode_model_title),
-                subtitle = listOfNotNull(
-                    modelLabel ?: stringResource(R.string.smart_mode_model_none),
-                    stringResource(R.string.smart_mode_model_note),
-                ).joinToString(" · "),
+                subtitle = modelSummary,
+                note = stringResource(R.string.smart_mode_model_note),
                 onClick = onModel,
                 modifier = Modifier.testTag("smart-mode-model"),
             )
+        }
+    }
+}
+
+/**
+ * Model picker for Smart mode. OpenCode's own free models are listed first (no API key needed);
+ * the Nusa chat main model and provider settings stay reachable from the same sheet.
+ */
+@Composable
+internal fun SmartModelSheet(
+    config: SmartModelConfig,
+    chatModelLabel: String?,
+    onPickFree: (String) -> Unit,
+    onPickChatMain: () -> Unit,
+    onChangeChatModel: () -> Unit,
+    onManageProviders: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val c = MikaTheme.colors
+    MikaSheet(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp).testTag("smart-model-sheet"),
+        ) {
+            Text(
+                stringResource(R.string.smart_model_sheet_title),
+                Modifier.padding(horizontal = 16.dp),
+                style = MikaType.BodyStrong,
+                color = c.ink,
+            )
+            Text(
+                stringResource(R.string.smart_model_sheet_note),
+                Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                style = MikaType.Caption,
+                color = c.ink3,
+            )
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
+                item(key = "free-heading") {
+                    Text(
+                        stringResource(R.string.smart_model_free_heading),
+                        Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        style = MikaType.Caption,
+                        color = c.ink3,
+                    )
+                }
+                items(OpenCodeFreeModels.all, key = { it.id }) { model ->
+                    RadioRow(
+                        title = model.label,
+                        subtitle = model.id,
+                        selected = config.source == SmartModelSource.OpenCodeFree && config.openCodeModelId == model.id,
+                        onClick = { onPickFree(model.id); onDismiss() },
+                        modifier = Modifier.testTag("smart-model-free-${model.id}"),
+                    )
+                }
+                item(key = "own-heading") {
+                    Text(
+                        stringResource(R.string.smart_model_own_heading),
+                        Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        style = MikaType.Caption,
+                        color = c.ink3,
+                    )
+                }
+                item(key = "chat-main") {
+                    RadioRow(
+                        title = stringResource(R.string.smart_model_chat_main),
+                        subtitle = chatModelLabel ?: stringResource(R.string.smart_mode_model_none),
+                        selected = config.source == SmartModelSource.ChatMain,
+                        onClick = { onPickChatMain(); onDismiss() },
+                        modifier = Modifier.testTag("smart-model-chat-main"),
+                    )
+                }
+                item(key = "change-chat") {
+                    ListRow(
+                        MikaIcons.Spark,
+                        stringResource(R.string.smart_model_change_chat),
+                        subtitle = stringResource(R.string.smart_model_change_chat_subtitle),
+                        onClick = onChangeChatModel,
+                        modifier = Modifier.testTag("smart-model-change-chat"),
+                    )
+                }
+                item(key = "manage") {
+                    ListRow(
+                        MikaIcons.Gear,
+                        stringResource(R.string.smart_model_manage_providers),
+                        subtitle = stringResource(R.string.smart_model_manage_providers_subtitle),
+                        onClick = onManageProviders,
+                        modifier = Modifier.testTag("smart-model-manage-providers"),
+                    )
+                }
+            }
         }
     }
 }
