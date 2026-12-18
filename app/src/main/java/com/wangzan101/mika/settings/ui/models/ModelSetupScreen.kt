@@ -63,6 +63,8 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import com.wangzan101.mika.settings.ui.JevSettingsScreen
 import com.wangzan101.mika.settings.ui.UsageAllowanceCard
+import com.wangzan101.mika.smart.OpenCodeFreeModels
+import com.wangzan101.mika.smart.SmartModelStore
 import com.wangzan101.mika.settings.ui.UsageCopy
 import com.wangzan101.mika.setup.ui.Onboarding
 import com.wangzan101.mika.setup.ui.OnboardingStep
@@ -137,6 +139,9 @@ fun ModelSetupScreen(
     var showProviders by rememberSaveable { mutableStateOf(false) }
     // 「高级设置」开着时,从它进去的各页返回落回它
     var advancedOpen by rememberSaveable { mutableStateOf(false) }
+    // Settings › Model › OpenCode models picker (shares SmartModelStore with Smart mode).
+    var openCodeModelsOpen by rememberSaveable { mutableStateOf(false) }
+    var openCodeModelId by remember { mutableStateOf(OpenCodeFreeModels.normalizeId(SmartModelStore.get(context).openCodeModelId)) }
     // 账号登录的面板:在添加表单和服务商详情里都能打开,登录中关掉也不打断登录
     var signInSheet by rememberSaveable { mutableStateOf<SignInKind?>(null) }
 
@@ -182,6 +187,7 @@ fun ModelSetupScreen(
         openVoiceCatalog = onOpenVoiceCatalog, openCallMode = onOpenCallMode,
         openDecision = { openDecision = true }, openSignIn = { signInSheet = it },
         openAdvanced = { advancedOpen = true }, openWebSearch = onOpenWebSearch,
+        openOpenCodeModels = if (onboarding) null else { { openCodeModelsOpen = true } },
         setReasoningEffort = vm::setReasoningEffort, setModelContext = vm::setModelContext,
     )
     // 内部子页:标识稳定(换数据不重演动画)、带着层级(决定滑动方向)
@@ -196,6 +202,7 @@ fun ModelSetupScreen(
         fallbacksOpen -> ModelSubPage.Fallbacks
         role != null -> ModelSubPage.RolePick(role)
         advancedOpen -> ModelSubPage.Advanced
+        openCodeModelsOpen -> ModelSubPage.OpenCodeModels
         else -> ModelSubPage.Main
     }
     val subPage = if (ui.formOpen) ModelSubPage.AddProvider(origin.depth + 1) else origin
@@ -265,6 +272,18 @@ fun ModelSetupScreen(
             Page(stringResource(R.string.models_advanced), onBack = { advancedOpen = false }) {
                 AdvancedModelsContent(ui, actions)
             }
+        }
+        is ModelSubPage.OpenCodeModels -> {
+            BackHandler { openCodeModelsOpen = false }
+            OpenCodeModelsPickerScreen(
+                selectedId = openCodeModelId,
+                onPick = { id ->
+                    SmartModelStore.setOpenCodeFree(context, id)
+                    openCodeModelId = OpenCodeFreeModels.normalizeId(id)
+                    openCodeModelsOpen = false
+                },
+                onBack = { openCodeModelsOpen = false },
+            )
         }
         is ModelSubPage.Fallbacks -> {
             BackHandler { fallbacksOpen = false }
@@ -391,6 +410,8 @@ private sealed class ModelSubPage(val depth: Int) {
     data object Main : ModelSubPage(0)
     /** 「高级设置」:轻量模型、思考强度、上下文、备用模型、模型组、决策模型的入口。 */
     data object Advanced : ModelSubPage(1)
+    /** 「OpenCode models」: Settings › Model 里的 OpenCode 免费模型选择页。 */
+    data object OpenCodeModels : ModelSubPage(1)
     data object Decision : ModelSubPage(2)
     data object Providers : ModelSubPage(1)
     data object Groups : ModelSubPage(2)
@@ -459,6 +480,8 @@ class ModelSetupActions(
     val openAdvanced: () -> Unit = {},
     /** 打开「网页搜索」;为 null 时不显示这一行(上手流程)。 */
     val openWebSearch: (() -> Unit)? = null,
+    /** 打开「OpenCode models」选择页;为 null 时不显示这一行(上手流程)。 */
+    val openOpenCodeModels: (() -> Unit)? = null,
     val setReasoningEffort: (ModelRole, String?) -> Unit = { _, _ -> },
     val setModelContext: (String, ModelContextSettings) -> Boolean = { _, _ -> false },
 )
@@ -531,6 +554,7 @@ fun ModelSetupContent(
                         VoiceCatalogSection(actions.openVoiceCatalog)
                     }
                     WebSearchSection(actions.openWebSearch)
+                    OpenCodeModelsSection(openCodeModelId, actions.openOpenCodeModels)
                     // 不设也能正常用的调法(轻量模型、思考强度、上下文、备用模型、模型组、决策模型)收在一页里
                     GroupCard {
                         ListRow(MikaIcons.Sliders, stringResource(R.string.models_advanced), stringResource(R.string.models_advanced_sub),

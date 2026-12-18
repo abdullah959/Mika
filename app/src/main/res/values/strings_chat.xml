@@ -89,6 +89,12 @@
     <string name="smart_model_change_chat_subtitle" translatable="false">Open the chat model picker</string>
     <string name="smart_model_manage_providers" translatable="false">Manage providers and API keys</string>
     <string name="smart_model_manage_providers_subtitle" translatable="false">Opens Models in Nusa Settings</string>
+    <!-- Settings › Model › OpenCode models picker (for testing Smart mode's OpenCode model choice). -->
+    <string name="opencode_models_section" translatable="false">OpenCode</string>
+    <string name="opencode_models_title" translatable="false">OpenCode models</string>
+    <string name="opencode_models_row_subtitle" translatable="false">Free models · no API key needed</string>
+    <string name="opencode_models_hint" translatable="false">OpenCode\'s free models work without an API key. Pick the one OpenCode should use; Smart mode uses this choice too.</string>
+    <string name="opencode_models_footer" translatable="false">Saved now. The OpenCode engine is connected in a later step, so this only sets the model for testing.</string>
     <string name="smart_mode_active" translatable="false">Active · %1$s</string>
     <string name="smart_mode_active_until_off" translatable="false">Active</string>
     <!-- Answer length + final duration. English-only initial strings with translatable="false" pending localization. -->
