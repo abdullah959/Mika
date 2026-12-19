@@ -332,7 +332,7 @@ class OpenCodeDiagController private constructor(private val app: Context) {
         _state.update { it.copy(session = session, engineAlive = !live.client.closed, engineModel = live.config.model) }
     }
 
-    fun runFreePrompt() = launchOp(label = "Running free-model test prompt (opencode/big-pickle)…", retry = DiagRetry.PROMPT_FREE) {
+    fun runFreePrompt() = launchOp(label = "Running free-model rotation test (Gate B1)…", retry = DiagRetry.PROMPT_FREE) {
         runPromptInternal(useCustom = false)
     }
 
@@ -711,7 +711,73 @@ class OpenCodeDiagController private constructor(private val app: Context) {
         )
     }
 
+    /**
+     * Gate B entry. B2 (custom provider) is a single prompt. B1 rotates through the live
+     * free models from `session/new` configOptions until one returns real text; a 429 /
+     * free-limit / auth failure on one model is not a B1 verdict. Each candidate runs on a
+     * fresh engine whose config names that model (the proven B2 config path), so the model
+     * OpenCode actually uses is never guessed from a stale catalog.
+     */
     private suspend fun runPromptInternal(useCustom: Boolean) {
+        if (useCustom) {
+            val result = runSinglePrompt(useCustom = true)
+            publishPromptResult(useCustom = true, result = result)
+            return
+        }
+        // Discover the live model list first (session/new configOptions), starting from the
+        // current/default engine config. Candidates come from that list only.
+        val saved = loadProviderSafely()
+        val discovery = ensureSessionFor(EngineConfig(OpenCodeFreeModels.DEFAULT_ID, saved), DiagRetry.PROMPT_FREE)
+        val liveValues = discovery.session?.modelOptionValues.orEmpty()
+        val candidates = freeModelRotationOrder(liveValues)
+        if (candidates.isEmpty()) {
+            throw DiagFailure(
+                "session/new listed no opencode/*-free models to rotate through (live models: ${liveValues.joinToString(", ").ifEmpty { "none" }}).",
+                DiagRetry.PROMPT_FREE,
+            )
+        }
+        val attempts = mutableListOf<PromptAttemptDiag>()
+        var last: PromptDiagResult? = null
+        for (candidate in candidates) {
+            _state.update { it.copy(busyLabel = "Gate B1: trying $candidate (${attempts.size + 1}/${candidates.size})…") }
+            val result = runSinglePrompt(useCustom = false, modelOverride = candidate)
+            attempts += PromptAttemptDiag(
+                model = result.model,
+                ok = result.ok,
+                elapsedMs = result.elapsedMs,
+                text = result.text,
+                errorText = result.errorText,
+                failureKind = result.failureKind,
+            )
+            last = result
+            if (promptAttemptPassed(result.ok, result.text)) break
+            if (!shouldRotateFreeModel(result)) break
+        }
+        val final = (last ?: throw DiagFailure("Gate B1 rotation ran no model.", DiagRetry.PROMPT_FREE))
+            .copy(attempts = attempts.toList())
+        publishPromptResult(useCustom = false, result = final)
+    }
+
+    private suspend fun publishPromptResult(useCustom: Boolean, result: PromptDiagResult) {
+        val sizesNow = dirs.sizes()
+        val processFailed = result.processFailed
+        _state.update { st ->
+            st.copy(
+                freePrompt = if (useCustom) st.freePrompt else result,
+                ownPrompt = if (useCustom) result else st.ownPrompt,
+                sizes = sizesNow,
+                error = if (processFailed) {
+                    DiagError(
+                        "Test prompt failed",
+                        (result.errorText ?: "OpenCode process failed") + " · engine stopped; see Copy gate report for stderr tail.",
+                        if (useCustom) DiagRetry.PROMPT_OWN else DiagRetry.PROMPT_FREE,
+                    )
+                } else st.error,
+            )
+        }
+    }
+
+    private suspend fun runSinglePrompt(useCustom: Boolean, modelOverride: String? = null): PromptDiagResult {
         val retry = if (useCustom) DiagRetry.PROMPT_OWN else DiagRetry.PROMPT_FREE
         val saved = loadProviderSafely()
         val custom = if (useCustom) {
@@ -722,7 +788,8 @@ class OpenCodeDiagController private constructor(private val app: Context) {
         } else {
             saved
         }
-        val model = if (useCustom) OpenCodeConfigWriter.customModelRef(custom!!.config.modelId) else OpenCodeFreeModels.DEFAULT_ID
+        val model = if (useCustom) OpenCodeConfigWriter.customModelRef(custom!!.config.modelId)
+            else modelOverride ?: OpenCodeFreeModels.DEFAULT_ID
         val config = EngineConfig(model, custom)
         val live = ensureSessionFor(config, retry)
         val sessionId = live.session?.sessionId
@@ -837,31 +904,10 @@ class OpenCodeDiagController private constructor(private val app: Context) {
             rssProbeAvailable = probeAvailable.get(),
             rssMaxKb = rssMax.get(),
             rssLastKb = rssLast.get(),
+            processFailed = processFailure != null,
         )
-        val sizesNow = dirs.sizes()
-        if (processFailure != null) {
-            stopEngineInternal()
-            _state.update { st ->
-                st.copy(
-                    freePrompt = if (useCustom) st.freePrompt else result,
-                    ownPrompt = if (useCustom) result else st.ownPrompt,
-                    sizes = sizesNow,
-                    error = DiagError(
-                        "Test prompt failed",
-                        (result.errorText ?: "OpenCode process failed") + " · engine stopped; see Copy gate report for stderr tail.",
-                        retry,
-                    ),
-                )
-            }
-        } else {
-            _state.update { st ->
-                st.copy(
-                    freePrompt = if (useCustom) st.freePrompt else result,
-                    ownPrompt = if (useCustom) result else st.ownPrompt,
-                    sizes = sizesNow,
-                )
-            }
-        }
+        if (processFailure != null) stopEngineInternal()
+        return result
     }
 
     private suspend fun stopEngineInternal(): StopOutcome? {

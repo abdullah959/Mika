@@ -142,6 +142,16 @@ class AcpDiagnosticTest {
         }
     }
 
+    @Test fun updateTextCountsOnlyAgentMessageChunks() {
+        fun params(kind: String) = kotlinx.serialization.json.Json.parseToJsonElement(
+            "{\"sessionId\":\"s1\",\"update\":{\"sessionUpdate\":\"$kind\",\"content\":{\"type\":\"text\",\"text\":\"NUSA_OPENCODE_OK\"}}}",
+        )
+        assertEquals("NUSA_OPENCODE_OK", AcpResultParser.updateText(params("agent_message_chunk")))
+        // Prompt echo and reasoning must never count as the model's real reply.
+        assertEquals("", AcpResultParser.updateText(params("user_message_chunk")))
+        assertEquals("", AcpResultParser.updateText(params("agent_thought_chunk")))
+    }
+
     @Test fun processExitMidHandshakeFailsPendingRequestWithExitAndStderr() = runBlocking {
         supervisorScope {
             val p = Pipes()

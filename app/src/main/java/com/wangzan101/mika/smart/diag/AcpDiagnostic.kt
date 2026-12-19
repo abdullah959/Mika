@@ -369,6 +369,11 @@ object AcpResultParser {
 
     fun updateText(params: JsonElement?): String {
         val update = (params as? JsonObject)?.get("update") as? JsonObject ?: return ""
+        // ACP session/update kinds: only agent_message_chunk is the model's reply text.
+        // user_message_chunk echoes our prompt and agent_thought_chunk is reasoning; counting
+        // either would fake a real reply (Gate B passes on real text only).
+        val kind = (update["sessionUpdate"] as? JsonPrimitive)?.contentOrNull
+        if (kind != null && kind != "agent_message_chunk") return ""
         val content = update["content"] as? JsonObject ?: return ""
         val type = (content["type"] as? JsonPrimitive)?.contentOrNull
         if (type != null && type != "text") return ""

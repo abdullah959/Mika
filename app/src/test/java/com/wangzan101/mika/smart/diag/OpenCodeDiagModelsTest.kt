@@ -153,6 +153,70 @@ class OpenCodeDiagModelsTest {
         assertTrue("a failed /proc listing must count as missing Gate A evidence", failedMissing.contains("jail ls /proc evidence"))
     }
 
+    @Test fun freeRotationOrderUsesLiveModelsOnly() {
+        // Live session/new list from the 1.0.11 device report (tidepool absent, custom present).
+        val live = listOf(
+            "nusa-custom/qwen/qwen3.8-27b", "opencode/big-pickle",
+            "opencode/deepseek-v4.1-flash-free", "opencode/flint-v1.1-free",
+            "opencode/hy4-flash-free", "opencode/iceman-free", "opencode/mimo-v2.6-flash-free",
+            "opencode/muse-ember-1.1-free", "opencode/nemotron-3.5-lightning-free",
+            "opencode/nemotron-3.5-super-vl-free", "opencode/subq-savant-1.4-free",
+        )
+        assertEquals(
+            listOf(
+                "opencode/muse-ember-1.1-free", "opencode/deepseek-v4.1-flash-free",
+                "opencode/flint-v1.1-free", "opencode/hy4-flash-free", "opencode/iceman-free",
+                "opencode/mimo-v2.6-flash-free", "opencode/nemotron-3.5-lightning-free",
+                "opencode/nemotron-3.5-super-vl-free", "opencode/subq-savant-1.4-free",
+            ),
+            freeModelRotationOrder(live),
+        )
+        // A model OpenCode no longer lists is never tried from the stale catalog.
+        assertFalse(freeModelRotationOrder(live).contains("opencode/tidepool-alpha-free"))
+        assertFalse(freeModelRotationOrder(live).contains("opencode/big-pickle"))
+        assertTrue(freeModelRotationOrder(listOf("opencode/big-pickle")).isEmpty())
+    }
+
+    @Test fun rotationContinuesPastLimitAndEmptyReplyOnly() {
+        fun result(ok: Boolean, text: String, kind: PromptFailureKind) = PromptDiagResult(
+            gate = "B1", title = "Free model", model = "opencode/x-free", ok = ok,
+            stopReason = if (ok) "end_turn" else null, elapsedMs = 10, firstUpdateMs = null,
+            updateCount = 0, text = text, errorText = null, failureKind = kind,
+            permissionRequestsCancelled = 0, malformedLines = 0, sessionId = "s",
+            rssProbeAvailable = false, rssMaxKb = null, rssLastKb = null,
+        )
+        assertTrue(shouldRotateFreeModel(result(false, "", PromptFailureKind.AUTH_OR_LIMIT)))
+        assertTrue(shouldRotateFreeModel(result(true, "", PromptFailureKind.NONE)))
+        assertFalse(shouldRotateFreeModel(result(true, "NUSA_OPENCODE_OK", PromptFailureKind.NONE)))
+        assertFalse(shouldRotateFreeModel(result(false, "", PromptFailureKind.ENGINE)))
+        assertEquals(
+            PromptFailureKind.AUTH_OR_LIMIT,
+            classifyPromptFailure("session/prompt failed", "{\"errorName\":\"provider.free-limit\",\"status\":429,\"retryAfterMs\":4029000}"),
+        )
+    }
+
+    @Test fun gateReportShowsEveryB1AttemptAndCleanLeftoverLabel() {
+        val attempts = listOf(
+            PromptAttemptDiag("opencode/muse-ember-1.1-free", false, 700, "", "429 provider.free-limit retryAfterMs=1000", PromptFailureKind.AUTH_OR_LIMIT),
+            PromptAttemptDiag("opencode/deepseek-v4.1-flash-free", true, 900, "NUSA_OPENCODE_OK", null, PromptFailureKind.NONE),
+        )
+        val free = PromptDiagResult(
+            gate = "B1", title = "Free model", model = "opencode/deepseek-v4.1-flash-free", ok = true,
+            stopReason = "end_turn", elapsedMs = 900, firstUpdateMs = 5, updateCount = 2,
+            text = "NUSA_OPENCODE_OK", errorText = null, failureKind = PromptFailureKind.NONE,
+            permissionRequestsCancelled = 0, malformedLines = 0, sessionId = "s1",
+            rssProbeAvailable = true, rssMaxKb = 1000, rssLastKb = 900, attempts = attempts,
+        )
+        val stop = StopDiag(true, 0, true, false, 100, true, 0, true, "none")
+        val report = OpenCodeGateReport.render(gateData(freePrompt = free, stop = stop)) { it }
+        assertTrue(report.contains("GATE B1 — FREE MODEL ROTATION"))
+        assertTrue(report.contains("attempts (2, in rotation order)"))
+        assertTrue(report.contains("opencode/muse-ember-1.1-free: FAILED (AUTH_OR_LIMIT)"))
+        assertTrue(report.contains("opencode/deepseek-v4.1-flash-free: REAL TEXT"))
+        assertTrue(report.contains("leftover=NONE"))
+        assertFalse(report.contains("leftover=YES"))
+    }
+
     @Test fun planRecordsPrototypeProcReleaseBlocker() {
         assertTrue("plan doc missing: ${planFile.absolutePath}", planFile.isFile)
         val text = planFile.readText()

@@ -93,6 +93,16 @@ data class AcpSessionDiag(
     val modeOption: AcpConfigOption? get() = configOptions.firstOrNull { it.id == "mode" }
 }
 
+/** One Gate B1 attempt against one free model, in rotation order. */
+data class PromptAttemptDiag(
+    val model: String,
+    val ok: Boolean,
+    val elapsedMs: Long,
+    val text: String,
+    val errorText: String?,
+    val failureKind: PromptFailureKind,
+)
+
 data class PromptDiagResult(
     /** "B1" for the free model, "B2" for the custom provider. */
     val gate: String,
@@ -112,6 +122,9 @@ data class PromptDiagResult(
     val rssProbeAvailable: Boolean,
     val rssMaxKb: Long?,
     val rssLastKb: Long?,
+    /** Gate B1 only: every free model tried, in order. Empty for B2 / single-model runs. */
+    val attempts: List<PromptAttemptDiag> = emptyList(),
+    val processFailed: Boolean = false,
 ) {
     val statusLabel: String
         get() = when {
@@ -147,8 +160,8 @@ data class StopDiag(
 ) {
     val cleanLabel: String
         get() = when (clean) {
-            true -> "YES (no leftover processes)"
-            false -> "NO — $leftoverCount leftover process(es)"
+            true -> "NONE"
+            false -> "$leftoverCount leftover process(es)"
             null -> "UNKNOWN (process scan unavailable: $probeText)"
         }
 }
@@ -242,9 +255,34 @@ fun classifyPromptFailure(errorMessage: String?, dataJson: String?): PromptFailu
     return if (ProviderFailurePattern.containsMatchIn(text)) PromptFailureKind.AUTH_OR_LIMIT else PromptFailureKind.ENGINE
 }
 
+/**
+ * Gate B1 rotation order, built ONLY from the live `session/new` model configOptions values —
+ * never from the hardcoded catalog, which can go stale when OpenCode's free list changes.
+ * Preferred strong models first, then every remaining live `opencode/*-free` model in the order
+ * OpenCode listed it. `opencode/big-pickle` is skipped: it is the model whose free limit
+ * blocked B1 on device, and it does not carry the `-free` suffix.
+ */
+fun freeModelRotationOrder(liveModelValues: List<String>): List<String> {
+    val live = liveModelValues.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+    val preferred = listOf(
+        "opencode/muse-ember-1.1-free",
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/flint-v1.1-free",
+    ).filter { it in live }
+    val rest = live.filter { it.startsWith("opencode/") && it.endsWith("-free") && it !in preferred }
+    return preferred + rest
+}
+
+/** B1 passes only on a real text reply; rotation continues past auth/limit and empty replies. */
+fun promptAttemptPassed(ok: Boolean, text: String): Boolean = ok && text.isNotBlank()
+
+fun shouldRotateFreeModel(result: PromptDiagResult): Boolean =
+    !promptAttemptPassed(result.ok, result.text) &&
+        (result.failureKind == PromptFailureKind.AUTH_OR_LIMIT || result.ok)
+
 private val ProviderFailurePattern = Regex(
     "(auth(entication|orization)?|unauthori[sz]ed|forbidden|login|log in|sign in|api[ _-]?key|invalid key|" +
-        "401|402|403|429|rate[ _-]?limit|too many requests|quota|usage limit|free limit|credits?|billing|payment|subscription|insufficient balance)",
+        "401|402|403|429|rate[ _-]?limit|too many requests|quota|usage limit|free[ _-]?limit|provider\.free-limit|credits?|billing|payment|subscription|insufficient balance)",
     RegexOption.IGNORE_CASE,
 )
 
@@ -364,7 +402,7 @@ object OpenCodeGateReport {
         if (st?.clean != true) missing += "clean stop / no orphans"
         line("Gate A automatic completeness: ${if (missing.isEmpty()) "ALL RECORDED — Muse review required" else "INCOMPLETE — missing: ${missing.joinToString(", ")}"}")
 
-        section("GATE B1 — FREE MODEL (opencode/big-pickle)")
+        section("GATE B1 — FREE MODEL ROTATION (live session/new models)")
         out.renderPrompt(data.freePrompt, "B1 free model")
 
         section("GATE B2 — CUSTOM PROVIDER (NUSA_OC_CUSTOM_API_KEY)")
@@ -397,7 +435,17 @@ object OpenCodeGateReport {
         appendLine("  text preview: ${p.text.trim().take(600).ifEmpty { "(empty)" }}")
         p.errorText?.takeIf { it.isNotBlank() }?.let { appendLine("  error: ${it.take(2000)}") }
         appendLine("  RAM probe: ${if (p.rssProbeAvailable) "max=${kbLabel(p.rssMaxKb)} last=${kbLabel(p.rssLastKb)}" else "unavailable"}")
-        if (p.failureKind == PromptFailureKind.AUTH_OR_LIMIT) {
+        if (p.attempts.isNotEmpty()) {
+            appendLine("  attempts (${p.attempts.size}, in rotation order):")
+            for (a in p.attempts) {
+                val verdict = if (promptAttemptPassed(a.ok, a.text)) "REAL TEXT" else "FAILED (${a.failureKind})"
+                appendLine("    - ${a.model}: $verdict · elapsed=${a.elapsedMs} ms · text preview: ${a.text.trim().take(200).ifEmpty { "(empty)" }}")
+                a.errorText?.takeIf { it.isNotBlank() }?.let { appendLine("      error: ${it.take(1200)}") }
+            }
+            if (!promptAttemptPassed(p.ok, p.text)) {
+                appendLine("  verdict: no free model tried returned real text (see per-model errors above); engine proof (Gate A) is unaffected.")
+            }
+        } else if (p.failureKind == PromptFailureKind.AUTH_OR_LIMIT) {
             appendLine("  verdict: provider proof failed (auth/login/limit); engine proof (Gate A) is unaffected.")
         }
     }
