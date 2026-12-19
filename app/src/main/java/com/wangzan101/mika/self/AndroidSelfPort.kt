@@ -1,5 +1,6 @@
 package com.wangzan101.mika.self
 
+import android.app.ActivityManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -8,6 +9,7 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Build
 import android.os.PowerManager
+import android.os.StatFs
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.webkit.WebViewCompat
@@ -67,6 +69,9 @@ class AndroidSelfPort(
             appBuild = BuildConfig.GIT_HASH,
             beta = BuildConfig.BETA,
             sdk = Build.VERSION.SDK_INT,
+            packageName = app.packageName,
+            androidRelease = Build.VERSION.RELEASE,
+            deviceModel = runCatching { Build.MODEL }.getOrDefault(""),
             foreground = app.foreground.visible.value,
             mainModel = config?.let(ProviderConnection::displayName),
             accessibility = when (system.accessibility) {
@@ -93,6 +98,16 @@ class AndroidSelfPort(
             mcpInbound = app.mcp.settings.enabled.value || app.mcp.usb.enabled.value,
             mcpServers = app.mcpServers.servers.value.map { it.name },
             relayEnabled = app.mcp.relaySettings.config.value.enabled,
+            storageFreeBytes = runCatching {
+                val dir = app.getExternalFilesDir(null) ?: app.filesDir
+                StatFs(dir.path).availableBytes
+            }.getOrNull(),
+            ramAvailableBytes = runCatching {
+                val am = app.getSystemService(ActivityManager::class.java) ?: return@runCatching null
+                val mem = ActivityManager.MemoryInfo()
+                am.getMemoryInfo(mem)
+                mem.availMem
+            }.getOrNull(),
         )
     }
 

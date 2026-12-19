@@ -122,6 +122,10 @@ data class SelfStatus(
     val appBuild: String = "",
     val beta: Boolean = false,
     val sdk: Int = 0,
+    /** Package id, Android release label and device model; never a user secret. */
+    val packageName: String = "",
+    val androidRelease: String = "",
+    val deviceModel: String = "",
     val foreground: Boolean = false,
     val mainModel: String? = null,
     val accessibility: String = "",
@@ -144,6 +148,10 @@ data class SelfStatus(
     /** 有新版时的版本号;没有为 null。 */
     val updateVersion: String? = null,
     val sandbox: String = "",
+    /** Free bytes on the storage that holds app data; null when unknown. Never a user secret. */
+    val storageFreeBytes: Long? = null,
+    /** Available RAM in bytes; null when unknown. */
+    val ramAvailableBytes: Long? = null,
     val mcpInbound: Boolean = false,
     /** 外部 MCP server 的名字;不写地址、Token。 */
     val mcpServers: List<String> = emptyList(),
@@ -156,6 +164,9 @@ fun SelfStatus.toJson(): JsonObject = buildJsonObject {
         put("build", appBuild)
         put("beta", beta)
         put("sdk", sdk)
+        packageName.takeIf { it.isNotBlank() }?.let { put("package", it) }
+        androidRelease.takeIf { it.isNotBlank() }?.let { put("androidRelease", it) }
+        deviceModel.takeIf { it.isNotBlank() }?.let { put("deviceModel", it) }
     }
     putJsonObject("self") {
         put("foreground", foreground)
@@ -182,6 +193,12 @@ fun SelfStatus.toJson(): JsonObject = buildJsonObject {
         put("keptPages", keptPages)
     }
     putJsonObject("sandbox") { put("status", sandbox) }
+    if (storageFreeBytes != null || ramAvailableBytes != null) {
+        putJsonObject("device") {
+            storageFreeBytes?.let { put("storageFreeBytes", it) }
+            ramAvailableBytes?.let { put("ramAvailableBytes", it) }
+        }
+    }
     putJsonObject("mcp") {
         put("inbound", mcpInbound)
         putJsonArray("servers") { mcpServers.forEach { add(JsonPrimitive(it)) } }
