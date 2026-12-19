@@ -50,7 +50,7 @@ class DeskToolExecutor(
         DeskTools.ANSWER -> withVerifiedTask(args) { id, words -> accepted(tasks.answer(id, words)) }
         DeskTools.CANCEL -> cancel(args)
         DeskTools.READ_RESULT -> readResult(args)
-        DeskTools.WEB_SEARCH, DeskTools.WEB_FETCH, DeskTools.MEMORY_SEARCH, DeskTools.PHONE_LIST_APPS, DeskTools.MIKA_STATUS ->
+        DeskTools.WEB_SEARCH, DeskTools.WEB_FETCH, DeskTools.MEMORY_SEARCH, DeskTools.PHONE_LIST_APPS, DeskTools.MIKA_STATUS, DeskTools.SYSTEM_INFO ->
             reads?.execute(name, args) ?: status("unsupported")
         else -> status("unsupported")
     }

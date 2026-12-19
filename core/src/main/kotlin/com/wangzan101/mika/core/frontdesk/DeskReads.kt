@@ -29,6 +29,8 @@ class DeskReads(
     private val installedApps: (suspend () -> List<Pair<String, String>>)? = null,
     /** Own status as a JSON object; null when unavailable here. */
     private val status: (suspend () -> JsonObject)? = null,
+    /** Live phone state (battery, network, RAM, storage) as a JSON object; null when unavailable here. */
+    private val systemInfo: (suspend () -> JsonObject)? = null,
 ) {
     suspend fun execute(name: String, args: JsonObject): JsonObject = try {
         when (name) {
@@ -37,6 +39,7 @@ class DeskReads(
             DeskTools.MEMORY_SEARCH -> memorySearch(args)
             DeskTools.PHONE_LIST_APPS -> listApps(args)
             DeskTools.MIKA_STATUS -> ownStatus()
+            DeskTools.SYSTEM_INFO -> ownSystemInfo()
             else -> buildJsonObject { put("status", "unsupported") }
         }
     } catch (e: CancellationException) {
@@ -158,6 +161,14 @@ class DeskReads(
             "Reading own status directly is not available here. Start it with dispatch_task instead.",
         )
         return buildJsonObject { put("ok", true); put("status", port()) }
+    }
+
+    private suspend fun ownSystemInfo(): JsonObject {
+        val port = systemInfo ?: return failure(
+            "system_info_unavailable",
+            "Reading phone system state directly is not available here. Start it with dispatch_task instead.",
+        )
+        return buildJsonObject { put("ok", true); put("system", port()) }
     }
 
     private fun failure(code: String, message: String) = buildJsonObject {

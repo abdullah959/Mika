@@ -7,9 +7,14 @@ import android.app.PendingIntent
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.content.IntentFilter
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
 import android.os.StatFs
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.webkit.WebViewCompat
@@ -30,6 +35,7 @@ import com.wangzan101.mika.core.self.SelfResult
 import com.wangzan101.mika.core.self.SelfScreen
 import com.wangzan101.mika.core.self.SelfSite
 import com.wangzan101.mika.core.self.SelfStatus
+import com.wangzan101.mika.core.self.SelfSystemInfo
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
 import com.wangzan101.mika.core.cap.web.WebUrlPolicy
 import com.wangzan101.mika.settings.AccessibilityState
@@ -108,6 +114,51 @@ class AndroidSelfPort(
                 am.getMemoryInfo(mem)
                 mem.availMem
             }.getOrNull(),
+        )
+    }
+
+    override suspend fun systemInfo(): SelfSystemInfo = withContext(Dispatchers.IO) {
+        val battery = runCatching {
+            app.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        }.getOrNull()
+        val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+        val power = app.getSystemService(PowerManager::class.java)
+        val batteryManager = app.getSystemService(BatteryManager::class.java)
+        val activity = app.getSystemService(ActivityManager::class.java)
+        val mem = ActivityManager.MemoryInfo().also { info -> activity?.getMemoryInfo(info) }
+        val storageDir = app.getExternalFilesDir(null) ?: app.filesDir
+        val fs = runCatching { StatFs(storageDir.path) }.getOrNull()
+        val cm = app.getSystemService(ConnectivityManager::class.java)
+        val caps = runCatching { cm?.activeNetwork?.let { cm.getNetworkCapabilities(it) } }.getOrNull()
+        SelfSystemInfo(
+            batteryPercent = if (level >= 0 && scale > 0) level * 100 / scale else null,
+            charging = batteryManager?.isCharging ?: battery?.let { intent ->
+                when (intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)) {
+                    BatteryManager.BATTERY_STATUS_CHARGING, BatteryManager.BATTERY_STATUS_FULL -> true
+                    BatteryManager.BATTERY_STATUS_DISCHARGING, BatteryManager.BATTERY_STATUS_NOT_CHARGING -> false
+                    else -> null
+                }
+            },
+            powerSave = power?.isPowerSaveMode,
+            screenOn = power?.isInteractive,
+            network = cm?.let {
+                when {
+                    caps == null -> "none"
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "vpn"
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "ethernet"
+                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) -> "other"
+                    else -> "none"
+                }
+            },
+            metered = cm?.isActiveNetworkMetered,
+            uptimeMs = SystemClock.elapsedRealtime(),
+            ramTotalBytes = if (activity != null) mem.totalMem else null,
+            ramAvailableBytes = if (activity != null) mem.availMem else null,
+            storageTotalBytes = fs?.totalBytes,
+            storageFreeBytes = fs?.availableBytes,
         )
     }
 

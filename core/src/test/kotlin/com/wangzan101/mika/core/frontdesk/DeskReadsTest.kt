@@ -61,6 +61,7 @@ class DeskReadsTest {
         val reads = DeskReads(
             installedApps = { listOf("com.example.alpha" to "Alpha", "com.example.beta" to "Beta") },
             status = { buildJsonObject { put("accessibility", "on") } },
+            systemInfo = { buildJsonObject { put("batteryPercent", 78) } },
         )
         val all = reads.execute(DeskTools.PHONE_LIST_APPS, args())
         assertEquals("2", all["count"]!!.jsonPrimitive.content)
@@ -71,6 +72,10 @@ class DeskReadsTest {
         assertEquals(null, countOnly["apps"])
         val status = reads.execute(DeskTools.MIKA_STATUS, args())
         assertEquals("on", status["status"]!!.jsonObject["accessibility"]!!.jsonPrimitive.content)
+        val system = reads.execute(DeskTools.SYSTEM_INFO, args())
+        assertEquals("78", system["system"]!!.jsonObject["batteryPercent"]!!.jsonPrimitive.content)
+        val noSystem = DeskReads().execute(DeskTools.SYSTEM_INFO, args())
+        assertEquals("system_info_unavailable", noSystem["error"]!!.jsonPrimitive.content)
         val missing = DeskReads().execute(DeskTools.PHONE_LIST_APPS, args())
         assertEquals("phone_list_apps_unavailable", missing["error"]!!.jsonPrimitive.content)
     }
@@ -82,6 +87,7 @@ class DeskReadsTest {
         assertTrue(DeskTools.MEMORY_SEARCH in names)
         assertTrue(DeskTools.PHONE_LIST_APPS in names)
         assertTrue(DeskTools.MIKA_STATUS in names)
+        assertTrue(DeskTools.SYSTEM_INFO in names)
         assertTrue(DeskTools.DISPATCH in names)
     }
 }

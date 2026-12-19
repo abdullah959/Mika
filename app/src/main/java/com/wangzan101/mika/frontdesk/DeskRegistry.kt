@@ -95,6 +95,7 @@ class DeskRegistry(
                     }
                 },
                 status = { com.wangzan101.mika.self.AndroidSelfPort(app, "", "").status().toJson() },
+                systemInfo = { com.wangzan101.mika.self.AndroidSelfPort(app, "", "").systemInfo().toJson() },
                 memory = AppDeskMemory(
                     { app.memory.store().let { it.reloadIfNeeded(); it.items.value } },
                 )::recall,

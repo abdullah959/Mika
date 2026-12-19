@@ -54,6 +54,11 @@ interface SelfPort {
 
     /** 常用网站:list / add / remove;[host] 在 add/remove 时必填。返回改动后的列表。 */
     suspend fun favorites(op: String, host: String?): List<SelfFavorite> = emptyList()
+
+    // ---- 系统信息(设备此刻的运行状态) ----
+
+    /** 电池、充电、省电、屏幕、网络、开机时长、内存与存储;只读,不含能认出人的东西。 */
+    suspend fun systemInfo(): SelfSystemInfo = SelfSystemInfo()
 }
 
 /** 用户浏览器此刻的样子;不含历史。 */

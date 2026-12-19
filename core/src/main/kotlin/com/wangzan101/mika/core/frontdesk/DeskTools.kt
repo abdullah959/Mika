@@ -27,6 +27,7 @@ object DeskTools {
     const val MEMORY_SEARCH = "memory_search"
     const val PHONE_LIST_APPS = "phone_list_apps"
     const val MIKA_STATUS = "mika_status"
+    const val SYSTEM_INFO = "system_info"
 
     /** 用户定的原文,逐字使用。 */
     private const val WORDS_DESCRIPTION = "用户说过的原话，逐字照抄，不要改写"
@@ -45,7 +46,7 @@ object DeskTools {
         "a Linux environment (shell, curl, Python, Node), reads, converts and writes files, and writes, runs and tests code."
 
     fun specs(set: DeskToolSet): List<JsonObject> = when (set) {
-        DeskToolSet.User -> listOf(dispatch(), add(), answer(), cancel(), readResult(), webSearch(), webFetch(), memorySearch(), phoneListApps(), mikaStatus())
+        DeskToolSet.User -> listOf(dispatch(), add(), answer(), cancel(), readResult(), webSearch(), webFetch(), memorySearch(), phoneListApps(), mikaStatus(), systemInfo())
         DeskToolSet.Phone -> listOf(askOwner())
     }
 
@@ -151,6 +152,15 @@ object DeskTools {
         "Read your own status directly, here in this conversation (version, model, accessibility, " +
             "sandbox, running work). Read-only. Use it when the user asks how you are set up or whether " +
             "something is on, instead of dispatching a task just to look.",
+        required = emptyList(),
+    ) {}
+
+    private fun systemInfo() = tool(
+        SYSTEM_INFO,
+        "Read the phone's live system state directly, here in this conversation: battery level and " +
+            "charging, power saving, screen on or off, network type (wifi, cellular, ethernet, vpn), " +
+            "whether the connection is metered, uptime, and total/available RAM and storage. Read-only, " +
+            "no personal data. Use it for quick questions about the phone itself instead of dispatching a task.",
         required = emptyList(),
     ) {}
 
