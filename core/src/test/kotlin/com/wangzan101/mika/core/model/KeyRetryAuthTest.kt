@@ -67,6 +67,25 @@ class KeyRetryAuthTest {
         assertEquals("a flaky provider must not exhaust the only key", emptyList<String>(), ledger.rejectedKeys)
     }
 
+    @Test fun `after the retry budget a transient 401 falls back to another key without exhausting the flaky one`() = runTest {
+        val ledger = RecordingLedger()
+        val keys = ArrayDeque(listOf("k1", "k2"))
+        var k1Calls = 0
+        val result = withKeyRotationOnFailure(
+            nextKey = keys::removeFirstOrNull,
+            ledger = ledger,
+            send = { key ->
+                if (key == "k1") {
+                    k1Calls++
+                    throw transientAuth()
+                } else "ok"
+            },
+        )
+        assertEquals("ok", result)
+        assertEquals("first try plus two retries on the flaky key", 3, k1Calls)
+        assertEquals("the flaky key must stay usable in the pool", emptyList<String>(), ledger.rejectedKeys)
+    }
+
     @Test fun `http path retries a transient 401 on the same key`() = runTest {
         var call = 0
         val keys = mutableListOf<String?>()

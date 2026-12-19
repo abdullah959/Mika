@@ -53,7 +53,7 @@ object OpenCodeFreeModels {
     /**
      * Only catalog entries the live `session/new` model list actually offers, in live order.
      * A catalog entry OpenCode stopped serving is never offered by the Smart picker; a live
-     * `opencode/*-free` id the catalog does not know is still offered (live wins).
+     * `opencode/` free-suffix id the catalog does not know is still offered (live wins).
      */
     fun offeredBy(liveModelValues: List<String>): List<OpenCodeFreeModel> {
         val live = liveModelValues.map { it.trim() }.filter { it.isNotEmpty() }.distinct()

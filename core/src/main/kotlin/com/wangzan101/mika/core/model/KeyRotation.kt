@@ -70,9 +70,18 @@ suspend fun <T> withKeyRotation(
             if (key != null && succeeded(result)) ledger?.accepted(key)
             return result
         }
-        // 偶发鉴权失败:密钥没坏,同一把先重发,不发记账、不换密钥。
-        if (rejection.transientAuth && sameKeyRetries < TransientAuthRetry.RETRY_SAME_KEY) {
-            delay(TransientAuthRetry.backoffMs(++sameKeyRetries))
+        // 偶发鉴权失败:密钥没坏,同一把先重发;重发预算用完后也不在池里标耗尽,
+        // 只换下一把没试过的密钥,没有别的密钥就把上游原样的结果交回去。
+        if (rejection.transientAuth) {
+            if (sameKeyRetries < TransientAuthRetry.RETRY_SAME_KEY) {
+                delay(TransientAuthRetry.backoffMs(++sameKeyRetries))
+                continue
+            }
+            if (key == null || ledger == null) return result
+            val next = nextKey()
+            if (next.isNullOrBlank() || !attempted.add(next)) return result
+            key = next
+            sameKeyRetries = 0
             continue
         }
         if (key == null || ledger == null) return result
@@ -158,9 +167,18 @@ suspend fun <T> withKeyRotationOnFailure(
             e
         }
         val rejection = keyRejectionOf(failure)
-        // 偶发鉴权失败:密钥没坏,同一把先重发,不发记账、不换密钥。
-        if (rejection?.transientAuth == true && sameKeyRetries < TransientAuthRetry.RETRY_SAME_KEY && mayRetry()) {
-            delay(TransientAuthRetry.backoffMs(++sameKeyRetries))
+        // 偶发鉴权失败:密钥没坏,同一把先重发;重发预算用完后也不在池里标耗尽,
+        // 只换下一把没试过的密钥,没有别的密钥就把上游原样的错误抛回去。
+        if (rejection?.transientAuth == true) {
+            if (sameKeyRetries < TransientAuthRetry.RETRY_SAME_KEY && mayRetry()) {
+                delay(TransientAuthRetry.backoffMs(++sameKeyRetries))
+                continue
+            }
+            if (key == null || ledger == null || !mayRetry()) throw failure
+            val next = nextKey()
+            if (next.isNullOrBlank() || !attempted.add(next)) throw failure
+            key = next
+            sameKeyRetries = 0
             continue
         }
         if (rejection == null || key == null || ledger == null || !mayRetry()) throw failure
