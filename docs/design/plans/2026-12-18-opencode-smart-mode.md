@@ -278,6 +278,41 @@ before trying another runtime route.
   window. If the phone still asks for more than 1000 output tokens, measure
   the request size next (the provider's tokens-per-minute error carries it).
 
+### Device findings — v1.0.13 gate (S21 Ultra, 2026-12-19, reports up to 13:05 UTC)
+
+- **Gate A (engine) is complete on the phone: `ALL RECORDED — Muse review
+  required`.** v1.0.13 (head `7355e6715`) recorded on one device: `opencode
+  --version` OK (200 ms), ACP `initialize` OK (757 ms, protocolVersion 1,
+  malformed lines 0), `session/new` OK (1397 ms, catalog 10/10 present,
+  0/10 absent — tidepool no longer offered by upstream, removed from
+  `OpenCodeFreeModels`), idle 60 s (61 samples, end VmRSS 268.3 MiB, max
+  275.1 MiB), prompt RAM max 435.3 MiB (free test) / 463.5 MiB (custom
+  provider test), Stop + orphan check `process existed · graceful=true ·
+  exit=0 · stopElapsed=100 ms · leftover=NONE`. Earlier 12:16/12:21 reports
+  were partial (missing idle or `session/new`); 13:05 UTC is the complete one.
+- **Gate B1 (free models) still fails on the free pool's shared limit:**
+  all 9 live `opencode/*-free` models return `provider.free-limit` (429,
+  `retryAfterMs` ≈ 3.6–4.4 M, i.e. ~60–75 min). Rotating models does not
+  gain capacity because the pool shares one limit without an OpenCode login;
+  login work is a later phase. v1.0.13 stops the engine before discovery so
+  B1 only tries models in the live `session/new` list; non-live candidates are
+  recorded as skipped, never blamed on the provider. Engine proof unaffected.
+- **Gate B2 (custom provider) still open on v1.0.13:** a Groq custom provider
+  saved with `context=131072`, `output=512` (key reported present/encrypted)
+  answers `session/prompt failed (JSON-RPC -32000): Authentication required:
+  provider authentication required · data={}`; TokenRouter earlier answered
+  the same. An earlier v1.0.11 run had passed B2 on Groq, so this is a real
+  regression risk or device/key state to investigate, not an engine failure.
+- **v1.0.13 provider fixes kept:** MiniMax's flaky 401 body marker
+  (`Invalid unsecured/JWS/JWE header`) is retried twice on the same key
+  (250 ms / 600 ms backoff) before falling back to the next key; a real
+  `invalid_api_key` still exhausts the key immediately. Custom provider
+  defaults are `context=131072`, `output=512`; a context below 32768 is
+  flagged with a warning in the diagnostics screen.
+- **Release blocker unchanged:** the full host `/proc` bind is still
+  prototype-only; replacing it with a minimal synthetic allowlist is required
+  before Smart release or merge to `main`.
+
 ### WP3 — ACP client (pure JVM core + app wiring)
 
 Deliverables:
