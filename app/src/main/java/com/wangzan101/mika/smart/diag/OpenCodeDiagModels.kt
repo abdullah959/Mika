@@ -282,7 +282,7 @@ fun shouldRotateFreeModel(result: PromptDiagResult): Boolean =
 
 private val ProviderFailurePattern = Regex(
     "(auth(entication|orization)?|unauthori[sz]ed|forbidden|login|log in|sign in|api[ _-]?key|invalid key|" +
-        "401|402|403|429|rate[ _-]?limit|too many requests|quota|usage limit|free[ _-]?limit|provider\.free-limit|credits?|billing|payment|subscription|insufficient balance)",
+        "401|402|403|429|rate[ _-]?limit|too many requests|quota|usage limit|free[ _-]?limit|provider\\.free-limit|credits?|billing|payment|subscription|insufficient balance)",
     RegexOption.IGNORE_CASE,
 )
 
