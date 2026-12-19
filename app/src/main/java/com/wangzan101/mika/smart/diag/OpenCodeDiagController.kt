@@ -491,10 +491,14 @@ class OpenCodeDiagController private constructor(private val app: Context) {
             val key = OpenCodeConfigWriter.validateApiKey(apiKey)
             providerStore.save(OpenCodeCustomProvider(config, key))
             registerSecret(key)
+            val smallContext = OpenCodeConfigWriter.contextWarning(contextTokens)
             _state.update {
                 it.copy(
                     provider = config,
-                    providerNotice = "Saved encrypted. The key is sent only through {env:NUSA_OC_CUSTOM_API_KEY}; reports never show it.",
+                    providerNotice = listOfNotNull(
+                        "Saved encrypted. The key is sent only through {env:NUSA_OC_CUSTOM_API_KEY}; reports never show it.",
+                        smallContext,
+                    ).joinToString(" · "),
                 )
             }
             null
@@ -727,6 +731,11 @@ class OpenCodeDiagController private constructor(private val app: Context) {
         // Discover the live model list first (session/new configOptions), starting from the
         // current/default engine config. Candidates come from that list only.
         val saved = loadProviderSafely()
+        // A fresh discovery engine is started on purpose. Reusing whatever engine/session is
+        // already live listed tidepool in the 1.0.12 report while that same report said
+        // session/new did not serve it — the cached list was stale. Stopping first makes the
+        // list come from an engine started for this run.
+        stopEngineInternal()
         val discovery = ensureSessionFor(EngineConfig(OpenCodeFreeModels.DEFAULT_ID, saved), DiagRetry.PROMPT_FREE)
         val liveValues = discovery.session?.modelOptionValues.orEmpty()
         val candidates = freeModelRotationOrder(liveValues)
@@ -737,10 +746,20 @@ class OpenCodeDiagController private constructor(private val app: Context) {
             )
         }
         val attempts = mutableListOf<PromptAttemptDiag>()
+        val skipped = mutableListOf<String>()
         var last: PromptDiagResult? = null
         for (candidate in candidates) {
+            // Guard: every attempt must still be in the live list. The 1.0.12 report showed
+            // tidepool tried while session/new did not serve it, so this check keeps one offline
+            // id from ever burning a rotation slot.
             _state.update { it.copy(busyLabel = "Gate B1: trying $candidate (${attempts.size + 1}/${candidates.size})…") }
             val result = runSinglePrompt(useCustom = false, modelOverride = candidate)
+            if (result.sessionId == null || !result.liveModels.contains(candidate)) {
+                // The engine answered a different list than the one we rotated on. Never blame the
+                // provider for that; record it and move on.
+                skipped += candidate
+                continue
+            }
             attempts += PromptAttemptDiag(
                 model = result.model,
                 ok = result.ok,
@@ -753,8 +772,14 @@ class OpenCodeDiagController private constructor(private val app: Context) {
             if (promptAttemptPassed(result.ok, result.text)) break
             if (!shouldRotateFreeModel(result)) break
         }
-        val final = (last ?: throw DiagFailure("Gate B1 rotation ran no model.", DiagRetry.PROMPT_FREE))
-            .copy(attempts = attempts.toList())
+        val final = (last ?: throw DiagFailure(
+            if (skipped.isNotEmpty()) {
+                "Gate B1 rotation found no model in the live session/new list (skipped: ${skipped.joinToString(", ")})."
+            } else {
+                "Gate B1 rotation ran no model."
+            },
+            DiagRetry.PROMPT_FREE,
+        )).copy(attempts = attempts.toList(), skippedModels = skipped.toList())
         publishPromptResult(useCustom = false, result = final)
     }
 
@@ -890,6 +915,7 @@ class OpenCodeDiagController private constructor(private val app: Context) {
             gate = if (useCustom) "B2" else "B1",
             title = if (useCustom) "Custom provider" else "Free model",
             model = model,
+            liveModels = live.session?.modelOptionValues.orEmpty(),
             ok = ok,
             stopReason = stopReason,
             elapsedMs = elapsedMs,

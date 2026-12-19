@@ -58,6 +58,13 @@ object OpenCodeConfigWriter {
     const val MAX_CUSTOM_MODEL_CONTEXT = 4_194_304
     const val MIN_CUSTOM_MODEL_OUTPUT = 16
     const val MAX_CUSTOM_MODEL_OUTPUT = 131_072
+
+    /**
+     * Below this the saved context window is accepted (the user may know their provider's real
+     * limit) but flagged: a 10 000-token window for a modern model starves normal chats.
+     * 1.0.12 saved 10 000 for DeepSeek via TokenRouter; the safe default is 131 072.
+     */
+    const val WARN_SMALL_CONTEXT = 32_768
     private val pretty = Json { prettyPrint = true }
     private val modelIdPattern = Regex("^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$")
 
@@ -96,6 +103,14 @@ object OpenCodeConfigWriter {
             "Context window must be between $MIN_CUSTOM_MODEL_CONTEXT and $MAX_CUSTOM_MODEL_CONTEXT tokens."
         }
         return value
+    }
+
+    /** A saved value the user probably did not mean (a 10 000 window starves normal chats). */
+    fun contextWarning(value: Int): String? = when {
+        value < WARN_SMALL_CONTEXT ->
+            "Context window $value is small; chats will cut off early. Most current models use " +
+                "$CUSTOM_MODEL_CONTEXT. Leave it unless your provider documents $value."
+        else -> null
     }
 
     /** Answer size in tokens; OpenCode sends it as `max_completion_tokens`. */

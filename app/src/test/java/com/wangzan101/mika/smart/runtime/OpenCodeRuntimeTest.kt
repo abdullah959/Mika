@@ -199,6 +199,17 @@ class OpenCodeRuntimeTest {
         }
     }
 
+    @Test fun smallContextWindowIsAcceptedButFlagged() {
+        // 1.0.12 saved context=10000 for DeepSeek via TokenRouter; that must still load, but the
+        // user gets told, and the default stays a sane large value.
+        assertEquals(131_072L, OpenCodeConfigWriter.CUSTOM_MODEL_CONTEXT.toLong())
+        assertEquals(10_000L, OpenCodeConfigWriter.validateContextTokens(10_000).toLong())
+        assertNotNull("a 10k context must be flagged", OpenCodeConfigWriter.contextWarning(10_000))
+        assertNotNull("anything under the warn threshold is flagged", OpenCodeConfigWriter.contextWarning(32_000))
+        assertNull("a normal context is not flagged", OpenCodeConfigWriter.contextWarning(131_072))
+        assertNull("a large context is not flagged", OpenCodeConfigWriter.contextWarning(4_194_304))
+    }
+
     @Test fun defaultCustomModelOutputFitsAThousandTokenPerMinuteProvider() {
         // Groq's on-demand tier allows 1000 output tokens per minute; a bigger default is refused
         // with `provider.rate-limit` before the model answers.

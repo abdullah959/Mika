@@ -124,6 +124,13 @@ data class PromptDiagResult(
     val rssLastKb: Long?,
     /** Gate B1 only: every free model tried, in order. Empty for B2 / single-model runs. */
     val attempts: List<PromptAttemptDiag> = emptyList(),
+    /** Gate B1 only: candidates the fresh session/new no longer served (never attempted). */
+    val skippedModels: List<String> = emptyList(),
+    /**
+     * The live model list this run's session/new returned, used as a guard right before an
+     * attempt is counted (a candidate not in this list is skipped, never blamed on the provider).
+     */
+    val liveModels: List<String> = emptyList(),
     val processFailed: Boolean = false,
 ) {
     val statusLabel: String
@@ -435,6 +442,9 @@ object OpenCodeGateReport {
         appendLine("  text preview: ${p.text.trim().take(600).ifEmpty { "(empty)" }}")
         p.errorText?.takeIf { it.isNotBlank() }?.let { appendLine("  error: ${it.take(2000)}") }
         appendLine("  RAM probe: ${if (p.rssProbeAvailable) "max=${kbLabel(p.rssMaxKb)} last=${kbLabel(p.rssLastKb)}" else "unavailable"}")
+        if (p.skippedModels.isNotEmpty()) {
+            appendLine("  skipped (not in this run's live session/new list, never attempted): ${p.skippedModels.joinToString(", ")}")
+        }
         if (p.attempts.isNotEmpty()) {
             appendLine("  attempts (${p.attempts.size}, in rotation order):")
             for (a in p.attempts) {

@@ -32,9 +32,12 @@ object OpenCodeFreeModels {
     const val DEFAULT_ID = "opencode/big-pickle"
 
     val all: List<OpenCodeFreeModel> = listOf(
+        // `opencode/tidepool-alpha-free` used to be in this list; from 2026-12-19 OpenCode's
+        // session/new no longer serves it. It was removed so the diagnostics report stops
+        // claiming a missing catalog ID and the Smart picker stops offering it. Live
+        // `session/new` remains the only source of truth (see freeModelRotationOrder).
         OpenCodeFreeModel("opencode/big-pickle", "Big Pickle"),
         OpenCodeFreeModel("opencode/muse-ember-1.1-free", "Muse Ember 1.1 Free"),
-        OpenCodeFreeModel("opencode/tidepool-alpha-free", "Tidepool Alpha Free"),
         OpenCodeFreeModel("opencode/iceman-free", "Iceman Free"),
         OpenCodeFreeModel("opencode/deepseek-v4.1-flash-free", "DeepSeek V4.1 Flash Free"),
         OpenCodeFreeModel("opencode/flint-v1.1-free", "Flint 1.1 Free"),
@@ -46,6 +49,17 @@ object OpenCodeFreeModels {
     )
 
     fun find(id: String?): OpenCodeFreeModel? = all.firstOrNull { it.id == id }
+
+    /**
+     * Only catalog entries the live `session/new` model list actually offers, in live order.
+     * A catalog entry OpenCode stopped serving is never offered by the Smart picker; a live
+     * `opencode/*-free` id the catalog does not know is still offered (live wins).
+     */
+    fun offeredBy(liveModelValues: List<String>): List<OpenCodeFreeModel> {
+        val live = liveModelValues.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        return live.filter { it.startsWith("opencode/") && it.endsWith("-free") }
+            .map { id -> find(id) ?: OpenCodeFreeModel(id, id.removePrefix("opencode/")) }
+    }
 
     /** Friendly name when known, otherwise the stored id (never blank for a valid config). */
     fun label(id: String?): String =

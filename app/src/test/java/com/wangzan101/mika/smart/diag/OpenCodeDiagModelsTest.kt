@@ -177,6 +177,36 @@ class OpenCodeDiagModelsTest {
         assertTrue(freeModelRotationOrder(listOf("opencode/big-pickle")).isEmpty())
     }
 
+    /**
+     * The 1.0.12 device report showed tidepool tried in rotation although session/new did not
+     * list it. The report's own `catalogPresent/absent` and the rotation order must be built from
+     * the same live list, so a catalog id OpenCode stopped serving can never be attempted.
+     */
+    @Test fun rotationNeverTriesAnIdThatSessionNewDidNotList() {
+        val live = listOf(
+            "nusa-custom/qwen/qwen3.8-27b", "opencode/big-pickle",
+            "opencode/deepseek-v4.1-flash-free", "opencode/flint-v1.1-free",
+            "opencode/hy4-flash-free", "opencode/iceman-free", "opencode/mimo-v2.6-flash-free",
+            "opencode/muse-ember-1.1-free", "opencode/nemotron-3.5-lightning-free",
+            "opencode/nemotron-3.5-super-vl-free", "opencode/subq-savant-1.4-free",
+        )
+        val order = freeModelRotationOrder(live)
+        // tidepool was removed from the catalog on 2026-12-19 because OpenCode stopped serving it;
+        // the picker and the report must not offer it any more.
+        assertFalse("tidepool must be gone from the catalog", OpenCodeFreeModels.all.any { it.id == "opencode/tidepool-alpha-free" })
+        assertFalse("rotation must not contain tidepool", order.contains("opencode/tidepool-alpha-free"))
+        // Nothing rotation could produce may fall outside the live list it was built from.
+        for (model in order) assertTrue("rotation produced a model the live list lacks: $model", model in live)
+        assertEquals(order.distinct(), order)
+    }
+
+    @Test fun rotationOrderDropsGoneCatalogIdsButKeepsLiveUnknownFreeModels() {
+        val live = listOf(
+            "opencode/brand-new-free",   // not in the app catalog, but OpenCode serves it today
+        )
+        assertEquals(listOf("opencode/brand-new-free"), freeModelRotationOrder(live))
+    }
+
     @Test fun rotationContinuesPastLimitAndEmptyReplyOnly() {
         fun result(ok: Boolean, text: String, kind: PromptFailureKind) = PromptDiagResult(
             gate = "B1", title = "Free model", model = "opencode/x-free", ok = ok,

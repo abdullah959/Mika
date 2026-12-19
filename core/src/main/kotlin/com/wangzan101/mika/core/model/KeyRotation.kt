@@ -1,12 +1,41 @@
 package com.wangzan101.mika.core.model
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 /**
  * 上游拒了这把密钥:HTTP 状态(429 限流;401/403 无效或被封)和它建议的冷却。
  * [record] 为假时只在这次请求里换下一把没试过的,不在池里记账(不冷却、不标耗尽):这把对别的模型可能还好用。
+ * [transientAuth] 为真时是上游偶发的鉴权失败(见 [TransientAuthRetry]):这把密钥本身是好的,
+ * 先用同一把重试一两次,重试都失败再记账换下一把。
  */
-data class KeyRejection(val status: Int, val retryAfterMs: Long?, val record: Boolean = true)
+data class KeyRejection(
+    val status: Int,
+    val retryAfterMs: Long?,
+    val record: Boolean = true,
+    val transientAuth: Boolean = false,
+)
+
+/**
+ * 上游偶发的鉴权失败(MiniMax 经 NVIDIA 中转时,成功调用一两次后会回
+ * HTTP 401 "Invalid unsecured/JWS/JWE header")。这不是密钥失效:同一把密钥、同一个请求
+ * 隔一会儿重发通常就好。所以这种 401 不标耗尽,先原样重试 [RETRY_SAME_KEY] 次(短退避),
+ * 每次都失败再按普通规则换密钥/换备援,最后把上游的原话交出去。
+ */
+object TransientAuthRetry {
+    /** 同一把密钥最多重发几次(不含第一次)。 */
+    const val RETRY_SAME_KEY = 2
+
+    /** 第 [attempt] 次重发前等多久(毫秒):250ms、600ms。 */
+    fun backoffMs(attempt: Int): Long = if (attempt <= 1) 250L else 600L
+
+    /** 报错原文里有没有这家的偶发鉴权标记;空/null 一律不算。 */
+    fun marked(detail: String?): Boolean {
+        val text = detail?.lowercase() ?: return false
+        if (text.isBlank()) return false
+        return text.contains("jws") && text.contains("jwe")
+    }
+}
 
 /**
  * 一次请求里每把密钥用下来的结果交给密钥池记账,所有轮换入口(见 [withKeyRotation]、[withKeyRotationOnFailure])都经这里报:
@@ -33,6 +62,7 @@ suspend fun <T> withKeyRotation(
 ): T {
     var key = nextKey()
     val attempted = mutableSetOf(key)
+    var sameKeyRetries = 0
     while (true) {
         val result = send(key)
         val rejection = rejectionOf(result)
@@ -40,11 +70,17 @@ suspend fun <T> withKeyRotation(
             if (key != null && succeeded(result)) ledger?.accepted(key)
             return result
         }
+        // 偶发鉴权失败:密钥没坏,同一把先重发,不发记账、不换密钥。
+        if (rejection.transientAuth && sameKeyRetries < TransientAuthRetry.RETRY_SAME_KEY) {
+            delay(TransientAuthRetry.backoffMs(++sameKeyRetries))
+            continue
+        }
         if (key == null || ledger == null) return result
         if (rejection.record) ledger.rejected(key, rejection.retryAfterMs, rejection.status)
         val next = nextKey()
         if (next.isNullOrBlank() || !attempted.add(next)) return result
         key = next
+        sameKeyRetries = 0
     }
 }
 
@@ -78,7 +114,8 @@ fun keyRejectionOf(error: Throwable): KeyRejection? = generateSequence(error) { 
     .take(MAX_CAUSE_DEPTH)
     .firstNotNullOfOrNull { cause ->
         when (cause) {
-            is ModelError.Auth -> KeyRejection(401, null)
+            // 上游偶发的 JWS/JWE 401 不是密钥失效(见 [TransientAuthRetry]):先同一把重发,不标耗尽。
+            is ModelError.Auth -> KeyRejection(401, null, transientAuth = TransientAuthRetry.marked(cause.detail))
             is ModelError.RateLimited -> KeyRejection(429, cause.retryAfterMs)
             is ModelError.QuotaExceeded -> KeyRejection(429, null)
             is ModelError.ModelNotAvailable -> when (cause.status) {
@@ -109,6 +146,7 @@ suspend fun <T> withKeyRotationOnFailure(
 ): T {
     var key = nextKey()
     val attempted = mutableSetOf(key)
+    var sameKeyRetries = 0
     while (true) {
         val failure = try {
             val result = send(key)
@@ -120,10 +158,16 @@ suspend fun <T> withKeyRotationOnFailure(
             e
         }
         val rejection = keyRejectionOf(failure)
+        // 偶发鉴权失败:密钥没坏,同一把先重发,不发记账、不换密钥。
+        if (rejection?.transientAuth == true && sameKeyRetries < TransientAuthRetry.RETRY_SAME_KEY && mayRetry()) {
+            delay(TransientAuthRetry.backoffMs(++sameKeyRetries))
+            continue
+        }
         if (rejection == null || key == null || ledger == null || !mayRetry()) throw failure
         if (rejection.record) ledger.rejected(key, rejection.retryAfterMs, rejection.status)
         val next = nextKey()
         if (next.isNullOrBlank() || !attempted.add(next)) throw failure
         key = next
+        sameKeyRetries = 0
     }
 }
