@@ -303,7 +303,7 @@ before trying another runtime route.
   provider authentication required · data={}`; TokenRouter earlier answered
   the same. An earlier v1.0.11 run had passed B2 on Groq, so this is a real
   regression risk or device/key state to investigate, not an engine failure.
-- **v1.0.13 provider fixes kept:** MiniMax's flaky 401 body marker
+- **Provider fixes kept from v1.0.13:** MiniMax's flaky 401 body marker
   (`Invalid unsecured/JWS/JWE header`) is retried twice on the same key
   (250 ms / 600 ms backoff) before falling back to the next key; a real
   `invalid_api_key` still exhausts the key immediately. Custom provider
