@@ -258,7 +258,7 @@ fun classifyPromptFailure(errorMessage: String?, dataJson: String?): PromptFailu
 /**
  * Gate B1 rotation order, built ONLY from the live `session/new` model configOptions values —
  * never from the hardcoded catalog, which can go stale when OpenCode's free list changes.
- * Preferred strong models first, then every remaining live `opencode/*-free` model in the order
+ * Preferred strong models first, then every remaining live opencode free-suffix model in the order
  * OpenCode listed it. `opencode/big-pickle` is skipped: it is the model whose free limit
  * blocked B1 on device, and it does not carry the `-free` suffix.
  */
