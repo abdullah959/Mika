@@ -1,5 +1,6 @@
 package com.wangzan101.mika.smart.diag
 
+import com.wangzan101.mika.smart.OpenCodeFreeModels
 import com.wangzan101.mika.smart.runtime.OpenCodeSizes
 import com.wangzan101.mika.smart.runtime.OpenCodeVerifyResult
 import org.junit.Assert.assertEquals
